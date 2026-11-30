@@ -225,9 +225,10 @@ As built through Phase 6 (all timestamps are epoch **milliseconds**, not Firesto
   Written inside a transaction: created once on first sign-in, afterwards only `email` and
   `photoURL` refresh; `displayName` is user-editable and is preserved across later sign-ins.
   `totalXp` and `badges` are awarded inside lesson, debug and overview transactions and reset
-  by the authenticated profile reset action. `projectsCreatedCount` is a lifetime counter
-  incremented atomically inside the `createProject` transaction and **never decremented on
-  deletion**, so the 3-project cap cannot be bypassed by deleting and re-adding projects.
+  by the authenticated profile reset action. `projectsCreatedCount` is incremented atomically
+  inside the `createProject` transaction and decremented (clamped at `0`) only when deleting a
+  `Queued` (`stage === "created"`) project inside `deleteProjectAction`. Projects beyond
+  `created` cannot be deleted, so the 3-project cap still cannot be bypassed after analysis begins.
   Existing users without the field parse as `0` (zod `.default(0)`).
   Profile reset clears `totalXp`, `badges`, and each project's `progress/{uid}` document
   (pathway progress, lesson/quiz records, overview sections, XP within progress). It **does not**
@@ -672,10 +673,42 @@ Append-only. Newest last.
 - **2026-11-26 — Ground Repo Roast in pre-computed structural facts and ban missing-file claims (`roast-v2`).**
   Ingestion intentionally excludes `.env*` (including `.env.template`), lockfiles, binaries, and files beyond the 60-file / 150k-char cap, so `README.md` mentioning `.env.template` caused the model to hallucinate a "README/code mismatch" claim that the file was missing from the repo. `computeRoastFacts` now computes deterministic structural facts (`todoFiles`, `duplicateNames`, `largeFiles`, `depCount`, `authFiles`) injected as `VERIFIED FACTS`, `buildRoastUserPrompt` removes the `README/code mismatch` target hint, and both system/user prompts require observations literally visible in the snapshot while forbidding claims that any file is missing. The strict one-roast-per-project cap is preserved without adding a user-facing retry option.
   Rejected: removing the one-roast-per-project cap or adding retry buttons (user requested preserving the strict cap); changing `.env*` exclusion in `ingest.ts` alone (still leaves truncated/capped files vulnerable to missing-file claims).
+- **2026-11-30 — Restrict project deletion to `Queued` (`created`) projects and refund slot on delete.**
+  Only projects still in `stage === "created"` (`Queued`) show `<DeleteProjectButton>` in `ProjectProgressCard` and can be deleted via `deleteProjectAction`. Once ingestion starts or finishes (`ingested`, `architecture`, `lessons1`, `lessons2`, `ready`, or any `failed:*` stage), deletion is hidden in the card and rejected in a Firestore transaction on the server. Deleting a `Queued` project atomically deletes the project document and decrements `users/{uid}.projectsCreatedCount` (clamped at 0), refunding the unused slot before any pipeline work occurs.
+  Rejected: keeping delete visible on all non-`ready` stages (in-progress/failed projects already triggered pipeline steps), UI-only hiding without server enforcement, and keeping `projectsCreatedCount` un-refunded for un-started `Queued` projects.
 
 ## Change Log
 
 Newest first.
+
+- **2026-11-30 — Add feedback form button to `/dashboard` before Latest activity.**
+  Files: `src/app/(app)/dashboard/page.tsx`, `PROJECT_CONTEXT.md`.
+  Why: give signed-in users an easy way to open the Google feedback form directly from their
+  workspace.
+  What: added a `Feedback` card section between the repository connection card and the
+  `Latest activity` section on `/dashboard` with an `Open feedback form` button linking to
+  `https://forms.gle/qkNyf2nFmjmijkD87` (`target="_blank"`, `rel="noopener noreferrer"`).
+  Verify: `npx tsc --noEmit`, `npx vitest run` (17 files, 126 tests), and `npm run lint` green.
+  Manual: sign in and visit `/dashboard`, confirm the feedback card and `Open feedback form`
+  button appear directly above `Latest activity`, and click it to verify it opens
+  `https://forms.gle/qkNyf2nFmjmijkD87` in a new tab.
+
+- **2026-11-30 — Restrict project deletion to `Queued` projects and refund slot.**
+  Files: `src/lib/domain/project.ts`, `src/lib/domain/project.test.ts`,
+  `src/components/projects/project-progress-card.tsx`, `src/app/actions/projects.ts`,
+  `PROJECT_CONTEXT.md`.
+  Why: users should be able to remove a `Queued` project before starting analysis (without losing
+  a slot), while `Ready`, in-progress, and failed projects should no longer be deletable.
+  What: added `canDeleteProject(stage)` (`stage === "created"`) with unit tests; gated
+  `<DeleteProjectButton>` on `canDeleteProject(project.stage)` in `ProjectProgressCard`;
+  updated `deleteProjectAction` to run a Firestore transaction that checks ownership and
+  `canDeleteProject`, deletes the project doc, decrements `users/{uid}.projectsCreatedCount`
+  (clamped at `0`), and cleans up subcollections with `recursiveDelete`.
+  Verify: `npx tsc --noEmit`, `npx vitest run` (17 files, 126 tests), and `npm run lint` green.
+  Manual: connect a repo on `/dashboard` (status `Queued`), visit `/projects` and confirm the
+  trash button is visible on the card and deleting it frees the slot; open another queued
+  project, run the pipeline to `Ready`, return to `/projects`, and confirm the delete button is
+  no longer rendered on the `Ready` card.
 
 - **2026-11-30 — Add LinkedIn link button before Telegram in `SiteFooter`.**
   Files: `src/components/app/site-footer.tsx`, `PROJECT_CONTEXT.md`.

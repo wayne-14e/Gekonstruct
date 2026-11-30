@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { StageBadge } from "@/components/projects/stage-badge";
 import { DeleteProjectButton } from "@/components/projects/delete-project-button";
 import { OVERVIEW_SECTIONS } from "@/lib/domain/event";
+import { canDeleteProject } from "@/lib/domain/project";
 import type { ProjectRecord } from "@/lib/projects";
 import { stackChips } from "@/lib/pipeline/stack";
 
@@ -27,6 +28,7 @@ export function ProjectProgressCard({
 }: ProjectProgressSummary) {
   const chips = project.stack ? stackChips(project.stack) : [];
   const failed = project.stage.startsWith("failed:");
+  const deletable = canDeleteProject(project.stage);
   const debugTotal = Math.max(completedDebug, debugSessionCount);
 
   return (
@@ -100,7 +102,9 @@ export function ProjectProgressCard({
       <div className="mt-4 border-t border-border/70 pt-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
-            <DeleteProjectButton projectId={project.id} projectTitle={project.title} />
+            {deletable ? (
+              <DeleteProjectButton projectId={project.id} projectTitle={project.title} />
+            ) : null}
             <span className="truncate font-mono text-[0.6875rem] text-muted-foreground">
               Updated {formatDate(project.updatedAt)}
             </span>

@@ -32,6 +32,14 @@ export function failedPipelineStage(stage: FailedStage): PipelineStage {
   return stage.slice("failed:".length) as PipelineStage;
 }
 
+/**
+ * Only projects still in the initial Queued (`created`) stage can be deleted.
+ * Once ingestion begins or completes (`ready`, in-progress, or failed), deletion is disabled.
+ */
+export function canDeleteProject(stage: ProjectStage): boolean {
+  return stage === "created";
+}
+
 export const STAGE_LABELS: Record<ProjectStage, string> = {
   created: "Queued",
   ingested: "Ingested",

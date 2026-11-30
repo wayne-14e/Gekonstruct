@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { ExternalLink, MessageSquare } from "lucide-react";
 import { RecentActivityFeed } from "@/components/app/recent-activity-feed";
 import { XpBadge } from "@/components/app/xp-badge";
 import { ConnectRepoForm } from "@/components/projects/connect-repo-form";
+import { Button } from "@/components/ui/button";
 import { getUserProfile } from "@/lib/auth/users";
 import { requireUser } from "@/lib/auth/session";
 import { listRecentActivity } from "@/lib/activity";
@@ -62,6 +64,32 @@ export default async function DashboardPage() {
         <div className="mt-4">
           <ConnectRepoForm atLimit={atLimit} remaining={Math.max(0, MAX_PROJECTS - projects.length)} />
         </div>
+      </section>
+
+      <section
+        aria-labelledby="feedback-heading"
+        className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] sm:p-6"
+      >
+        <div>
+          <p className="label-mono">Feedback</p>
+          <h2 id="feedback-heading" className="mt-2 text-lg font-semibold">
+            Help shape Gekonstruct
+          </h2>
+          <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
+            Share what clicked, what confused you, or what you want to see next.
+          </p>
+        </div>
+        <Button asChild variant="outline">
+          <a
+            href="https://forms.gle/qkNyf2nFmjmijkD87"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <MessageSquare aria-hidden="true" />
+            Open feedback form
+            <ExternalLink className="size-3.5" aria-hidden="true" />
+          </a>
+        </Button>
       </section>
 
       <section aria-labelledby="activity-heading" className="mt-10">

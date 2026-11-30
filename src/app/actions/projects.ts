@@ -8,8 +8,10 @@ import {
   RepoRoastRecordSchema,
 } from "@/lib/domain/repo-roast";
 import {
+  canDeleteProject,
   MAX_PROJECTS,
   ProjectDocSchema,
+  ProjectStageSchema,
   SnapshotDocSchema,
   type ProjectDoc,
 } from "@/lib/domain/project";
@@ -80,7 +82,7 @@ export async function createProject(repoUrlInput: string): Promise<CreateProject
 
   try {
     await db.runTransaction(async (tx) => {
-      // Use the lifetime counter on users/{uid} so deleted projects still count.
+      // Use the counter on users/{uid} (refunded only when deleting a Queued project).
       const userSnap = await tx.get(userDocRef(user.uid));
       const userParsed = UserDocSchema.safeParse(userSnap.data());
       const currentCount = userParsed.success
@@ -114,6 +116,12 @@ export async function createProject(repoUrlInput: string): Promise<CreateProject
   return { ok: true, projectId: projectRef.id };
 }
 
+type DeleteTxOutcome =
+  | { status: "deleted" }
+  | { status: "not_found" }
+  | { status: "forbidden" }
+  | { status: "not_queued" };
+
 export async function deleteProjectAction(projectIdInput: unknown): Promise<DeleteProjectResult> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, error: "Sign in to delete a project." };
@@ -122,14 +130,46 @@ export async function deleteProjectAction(projectIdInput: unknown): Promise<Dele
   if (!parsedId.success) return { ok: false, error: "This project could not be identified." };
 
   try {
-    const projectRef = adminDb().collection("projects").doc(parsedId.data);
-    const projectSnap = await projectRef.get();
-    if (!projectSnap.exists) return { ok: false, error: "This project no longer exists." };
-    if (projectSnap.data()?.ownerUid !== user.uid) {
+    const db = adminDb();
+    const projectRef = db.collection("projects").doc(parsedId.data);
+    const userRef = userDocRef(user.uid);
+
+    const outcome = await db.runTransaction(async (tx): Promise<DeleteTxOutcome> => {
+      const [projectSnap, userSnap] = await Promise.all([tx.get(projectRef), tx.get(userRef)]);
+      if (!projectSnap.exists) return { status: "not_found" };
+
+      const projectData = projectSnap.data();
+      if (projectData?.ownerUid !== user.uid) return { status: "forbidden" };
+
+      const parsedStage = ProjectStageSchema.safeParse(projectData?.stage);
+      if (!parsedStage.success || !canDeleteProject(parsedStage.data)) {
+        return { status: "not_queued" };
+      }
+
+      const userParsed = UserDocSchema.safeParse(userSnap.data());
+      const currentCount = userParsed.success ? userParsed.data.projectsCreatedCount : 0;
+
+      tx.delete(projectRef);
+      if (userSnap.exists) {
+        tx.update(userRef, {
+          projectsCreatedCount: Math.max(0, currentCount - 1),
+        });
+      }
+
+      return { status: "deleted" };
+    });
+
+    if (outcome.status === "not_found") {
+      return { ok: false, error: "This project no longer exists." };
+    }
+    if (outcome.status === "forbidden") {
       return { ok: false, error: "You can only delete projects you own." };
     }
+    if (outcome.status === "not_queued") {
+      return { ok: false, error: "Only queued projects can be deleted." };
+    }
 
-    await adminDb().recursiveDelete(projectRef);
+    await db.recursiveDelete(projectRef);
     revalidatePath("/", "layout");
     return { ok: true };
   } catch (error) {

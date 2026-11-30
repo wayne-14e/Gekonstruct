@@ -677,6 +677,17 @@ Append-only. Newest last.
 
 Newest first.
 
+- **2026-11-30 — Add LinkedIn link button before Telegram in `SiteFooter`.**
+  Files: `src/components/app/site-footer.tsx`, `PROJECT_CONTEXT.md`.
+  Why: expose Gekonstruct's LinkedIn company page alongside the Telegram community link.
+  What: added `LinkedInIcon`, extracted `COMMUNITY_LINK_CLASS`, and added an `<a>` link button
+  to `https://www.linkedin.com/company/gekonstruct/` before the Telegram link button in
+  `SiteFooter`, with `aria-label` attributes on both icon links.
+  Verify: `npx tsc --noEmit`, `npx vitest run` (16 files, 124 tests), and `npm run lint` green.
+  Manual: visit `/` or `/dashboard`, scroll to the footer, and confirm the LinkedIn button
+  appears to the left of the Telegram button with matching styling and opens
+  `https://www.linkedin.com/company/gekonstruct/` in a new tab.
+
 - **2026-11-26 — Remove active step-card sweep line and "Working…" button dot in `PipelineRunner`.**
   Files: `src/components/projects/pipeline-runner.tsx`, `PROJECT_CONTEXT.md`.
   Why: reduce distracting motion during pipeline runs.

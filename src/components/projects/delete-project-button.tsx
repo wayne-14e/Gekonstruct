@@ -17,9 +17,11 @@ import {
 export function DeleteProjectButton({
   projectId,
   projectTitle,
+  isRemixed = false,
 }: {
   projectId: string;
   projectTitle: string;
+  isRemixed?: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -64,8 +66,9 @@ export function DeleteProjectButton({
         <DialogHeader>
           <DialogTitle>Delete {projectTitle}?</DialogTitle>
           <DialogDescription>
-            This permanently deletes the project and all of its snapshot, guidebook, lesson,
-            progress, debug and analytics data. This action cannot be undone.
+            {isRemixed
+              ? "This permanently deletes your remixed copy and your learning progress on it. The original creator's project is not affected."
+              : "This permanently deletes the project and all of its snapshot, guidebook, lesson, progress, debug and analytics data. This action cannot be undone."}
           </DialogDescription>
         </DialogHeader>
         {error ? (

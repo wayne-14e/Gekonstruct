@@ -15,12 +15,14 @@ import { SpeechBubble } from "@/components/brand/speech-bubble";
 import { XpBadge } from "@/components/app/xp-badge";
 import { DebugSymptomForm } from "@/components/projects/debug-symptom-form";
 import { PathwayNav } from "@/components/projects/pathway-nav";
+import { RemixedBadge } from "@/components/projects/remixed-badge";
 import { StageBadge } from "@/components/projects/stage-badge";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/session";
 import { getUserProfile } from "@/lib/auth/users";
 import { getDebugSessionsUsed, listDebugSessions } from "@/lib/debug";
 import { DEBUG_LIMITS, freeDebugSessionsRemaining } from "@/lib/domain/debug";
+import { isRemixedProject } from "@/lib/domain/project";
 import { emptyProgressDoc, type ProgressDoc } from "@/lib/domain/progress";
 import { getProgress } from "@/lib/lessons";
 import { getGuidebook, getProject, getSnapshot } from "@/lib/projects";
@@ -54,6 +56,71 @@ export default async function DebugPage({ params }: { params: Promise<{ id: stri
     (entry) => entry.completed,
   ).length;
   const debugReady = guidebook !== null && snapshot !== null;
+  const isRemixed = isRemixedProject(project);
+
+  if (isRemixed) {
+    return (
+      <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
+        <Link
+          href={`/projects/${project.id}`}
+          className="inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          Back to {project.title}
+        </Link>
+
+        <div className="mt-5 flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="label-mono">Pathway 2</p>
+            <h1 className="mt-2 truncate text-3xl sm:text-4xl">Debug &amp; Learn</h1>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <StageBadge stage={project.stage} />
+              {project.remixedFrom ? (
+                <RemixedBadge ownerName={project.remixedFrom.ownerName} />
+              ) : null}
+              <a
+                href={project.repoUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="path-chip hover:border-input"
+              >
+                {project.owner}/{project.repo}
+                <ExternalLink className="ml-1.5 inline size-3" aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+          <XpBadge totalXp={profile?.totalXp ?? 0} />
+        </div>
+
+        <PathwayNav projectId={project.id} active={null} isRemixed className="mt-6" />
+
+        <section className="mt-8 rounded-2xl border border-border bg-card p-6 sm:p-8">
+          <h2 className="text-xl font-semibold text-foreground">
+            Debug &amp; Learn isn&apos;t included on remixed projects
+          </h2>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+            Remixes include the Architecture Map and Foundations lessons so you can learn the
+            codebase right away without spending analysis credits. Connect your own repository on
+            the dashboard if you want symptom-led debugging.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Button asChild size="sm">
+              <Link href={`/projects/${project.id}/learn`}>
+                Open Foundations
+                <ArrowRight aria-hidden="true" />
+              </Link>
+            </Button>
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/projects/${project.id}/overview`}>
+                Open Architecture map
+                <ArrowRight aria-hidden="true" />
+              </Link>
+            </Button>
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-12">

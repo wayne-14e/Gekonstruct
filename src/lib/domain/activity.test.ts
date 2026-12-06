@@ -63,4 +63,21 @@ describe("describeActivity", () => {
       }),
     ).toBeNull();
   });
+
+  it("labels remixed project creation with the source creator name", () => {
+    expect(
+      describeActivity({
+        type: "project_created",
+        at: 1,
+        meta: {
+          repoUrl: "https://github.com/owner/repo",
+          remixedFromOwnerName: "Ada Lovelace",
+        },
+      }),
+    ).toEqual({
+      title: "Remixed a project",
+      details: ["From Ada Lovelace"],
+      icon: "project",
+    });
+  });
 });

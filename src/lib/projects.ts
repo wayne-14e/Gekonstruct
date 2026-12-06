@@ -63,6 +63,32 @@ export async function getProject(projectId: string, ownerUid: string): Promise<P
   return project;
 }
 
+export async function getProjectByShareId(shareId: string): Promise<ProjectRecord | null> {
+  const snap = await adminDb()
+    .collection("projects")
+    .where("shareId", "==", shareId)
+    .limit(1)
+    .get();
+  const doc = snap.docs[0];
+  if (!doc) return null;
+  return toRecord(doc.id, doc.data());
+}
+
+export async function findRemixedProjectForUser(
+  ownerUid: string,
+  sourceProjectId: string,
+  shareId: string,
+): Promise<ProjectRecord | null> {
+  const projects = await listProjects(ownerUid);
+  return (
+    projects.find(
+      (project) =>
+        project.remixedFrom?.projectId === sourceProjectId ||
+        project.remixedFrom?.shareId === shareId,
+    ) ?? null
+  );
+}
+
 export async function getSnapshot(projectId: string): Promise<SnapshotDoc | null> {
   const snap = await snapshotDocRef(projectId).get();
   if (!snap.exists) return null;

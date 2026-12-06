@@ -59,8 +59,17 @@ export function describeActivity(event: AnalyticsEventDoc): ActivityDescription 
   const { meta, type } = event;
 
   switch (type) {
-    case "project_created":
+    case "project_created": {
+      const remixedFromOwnerName = stringMeta(meta, "remixedFromOwnerName");
+      if (remixedFromOwnerName) {
+        return {
+          title: "Remixed a project",
+          details: [`From ${remixedFromOwnerName}`],
+          icon: "project",
+        };
+      }
       return { title: "Connected a project", details: [], icon: "project" };
+    }
     case "stage_completed": {
       const stage = stringMeta(meta, "stage");
       const title =

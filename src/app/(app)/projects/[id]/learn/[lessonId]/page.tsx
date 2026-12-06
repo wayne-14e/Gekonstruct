@@ -11,12 +11,14 @@ import {
 import { XpBadge } from "@/components/app/xp-badge";
 import { PathwayNav } from "@/components/projects/pathway-nav";
 import { FoundationWorkspace } from "@/components/projects/foundation-workspace";
+import { RemixedBadge } from "@/components/projects/remixed-badge";
 import { StageBadge } from "@/components/projects/stage-badge";
 import { Button } from "@/components/ui/button";
 import { recordLessonViewed } from "@/lib/analytics";
 import { requireUser } from "@/lib/auth/session";
 import { getUserProfile } from "@/lib/auth/users";
 import { emptyProgressDoc } from "@/lib/domain/progress";
+import { isRemixedProject } from "@/lib/domain/project";
 import { getLesson, getLessons, getProgress } from "@/lib/lessons";
 import { getProject, getSnapshot } from "@/lib/projects";
 import { cn } from "@/lib/utils";
@@ -73,6 +75,9 @@ export default async function LessonPage({
           <h1 className="mt-2 text-3xl sm:text-4xl">{lesson.title}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <StageBadge stage={project.stage} />
+            {project.remixedFrom ? (
+              <RemixedBadge ownerName={project.remixedFrom.ownerName} />
+            ) : null}
             <span className="path-chip">
               {project.owner}/{project.repo}
             </span>
@@ -91,7 +96,7 @@ export default async function LessonPage({
         <XpBadge totalXp={profile?.totalXp ?? 0} />
       </div>
 
-      <PathwayNav projectId={project.id} active="learn" className="mt-6" />
+      <PathwayNav projectId={project.id} active="learn" isRemixed={isRemixedProject(project)} className="mt-6" />
 
       <FoundationWorkspace
         projectId={project.id}

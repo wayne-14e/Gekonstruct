@@ -56,8 +56,11 @@ export async function completeDebugSession(input: unknown): Promise<CompleteDebu
   const projectSnap = await projectRef.get();
   if (!projectSnap.exists) return { ok: false, error: "Project not found." };
 
-  const projectData = projectSnap.data() as { ownerUid?: unknown } | undefined;
+  const projectData = projectSnap.data() as { ownerUid?: unknown; remixedFrom?: unknown } | undefined;
   if (projectData?.ownerUid !== user.uid) return { ok: false, error: "Project not found." };
+  if (projectData?.remixedFrom) {
+    return { ok: false, error: "Debug & Learn is not available on remixed projects." };
+  }
 
   const session = await getDebugSession(projectId, sessionId);
   if (!session || session.status !== "done" || !session.quiz || session.quiz.length === 0) {

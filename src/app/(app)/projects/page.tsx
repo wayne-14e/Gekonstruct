@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/session";
 import { listDebugSessions } from "@/lib/debug";
 import { OVERVIEW_SECTIONS } from "@/lib/domain/event";
+import { isRemixedProject } from "@/lib/domain/project";
 import { countPassedLessons, emptyProgressDoc } from "@/lib/domain/progress";
 import { getLessons, getProgress } from "@/lib/lessons";
 import { listProjects } from "@/lib/projects";
@@ -75,7 +76,11 @@ export default async function ProjectsPage() {
       ) : (
         <>
           <p className="mt-8 font-mono text-xs text-muted-foreground">
-            {summaries.length} {summaries.length === 1 ? "project" : "projects"} · newest activity first
+            {summaries.length} {summaries.length === 1 ? "project" : "projects"}
+            {summaries.some((s) => isRemixedProject(s.project))
+              ? ` (${summaries.filter((s) => isRemixedProject(s.project)).length} remixed)`
+              : ""}{" "}
+            · newest activity first
           </p>
           <ul className="mt-4 grid grid-cols-1 items-stretch gap-4 md:grid-cols-2">
             {summaries.map((summary) => (

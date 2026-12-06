@@ -1,6 +1,6 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import {
@@ -9,6 +9,8 @@ import {
 } from "@/lib/domain/repo-roast";
 import {
   canDeleteProject,
+  canShareProject,
+  isRemixedProject,
   MAX_PROJECTS,
   ProjectDocSchema,
   ProjectStageSchema,
@@ -16,11 +18,17 @@ import {
   type ProjectDoc,
 } from "@/lib/domain/project";
 import { getCurrentUser } from "@/lib/auth/session";
+import { getUserProfile, userDocRef } from "@/lib/auth/users";
 import { adminDb } from "@/lib/firebase/admin";
+import { getLessons } from "@/lib/lessons";
 import { normalizeRepoUrl, parseRepoUrl } from "@/lib/pipeline/ingest";
-import { repoRoastDocRef } from "@/lib/projects";
+import {
+  getGuidebook,
+  getProjectByShareId,
+  getSnapshot,
+  repoRoastDocRef,
+} from "@/lib/projects";
 import { runRepoRoast } from "@/lib/pipeline/roast-runner";
-import { userDocRef } from "@/lib/auth/users";
 import { UserDocSchema } from "@/lib/domain/user";
 
 export type CreateProjectResult =
@@ -35,8 +43,17 @@ export type RoastProjectResult =
   | { ok: true; quote: string; file: string }
   | { ok: false; error: string };
 
+export type ShareProjectResult =
+  | { ok: true; shareId: string; sharePath: string }
+  | { ok: false; error: string };
+
+export type RemixProjectResult =
+  | { ok: true; projectId: string; alreadyExisted: boolean }
+  | { ok: false; error: string; existingProjectId?: string };
+
 const RepoUrlInputSchema = z.string().trim().min(1).max(300);
 const ProjectIdSchema = z.string().trim().min(1).max(200);
+const ShareIdSchema = z.string().trim().min(1).max(120);
 
 class ProjectLimitError extends Error {}
 
@@ -78,6 +95,8 @@ export async function createProject(repoUrlInput: string): Promise<CreateProject
     createdAt: now,
     updatedAt: now,
     lessonCount: 0,
+    shareId: null,
+    remixedFrom: null,
   };
 
   try {
@@ -141,8 +160,10 @@ export async function deleteProjectAction(projectIdInput: unknown): Promise<Dele
       const projectData = projectSnap.data();
       if (projectData?.ownerUid !== user.uid) return { status: "forbidden" };
 
+      const parsedProject = ProjectDocSchema.safeParse(projectData);
+      const isRemixed = parsedProject.success && isRemixedProject(parsedProject.data);
       const parsedStage = ProjectStageSchema.safeParse(projectData?.stage);
-      if (!parsedStage.success || !canDeleteProject(parsedStage.data)) {
+      if (!parsedStage.success || !canDeleteProject(parsedStage.data, isRemixed)) {
         return { status: "not_queued" };
       }
 
@@ -150,7 +171,7 @@ export async function deleteProjectAction(projectIdInput: unknown): Promise<Dele
       const currentCount = userParsed.success ? userParsed.data.projectsCreatedCount : 0;
 
       tx.delete(projectRef);
-      if (userSnap.exists) {
+      if (userSnap.exists && !isRemixed) {
         tx.update(userRef, {
           projectsCreatedCount: Math.max(0, currentCount - 1),
         });
@@ -166,7 +187,7 @@ export async function deleteProjectAction(projectIdInput: unknown): Promise<Dele
       return { ok: false, error: "You can only delete projects you own." };
     }
     if (outcome.status === "not_queued") {
-      return { ok: false, error: "Only queued projects can be deleted." };
+      return { ok: false, error: "Only queued or remixed projects can be deleted." };
     }
 
     await db.recursiveDelete(projectRef);
@@ -205,6 +226,9 @@ export async function roastProjectAction(projectIdInput: unknown): Promise<Roast
     const parsedSnapshot = SnapshotDocSchema.safeParse(snapshotSnap.data());
     if (!parsedProject.success || !parsedSnapshot.success) {
       return { ok: false, error: "This project's stored data is invalid. Reconnect the repository." };
+    }
+    if (isRemixedProject(parsedProject.data)) {
+      return { ok: false, error: "Repo Roast is not available on remixed projects." };
     }
 
     const reservationToken = randomUUID();
@@ -289,5 +313,200 @@ export async function roastProjectAction(projectIdInput: unknown): Promise<Roast
   } catch (error) {
     console.error("roastProjectAction failed", error);
     return { ok: false, error: "Geko couldn't finish the roast. Try again." };
+  }
+}
+
+export async function shareProjectAction(projectIdInput: unknown): Promise<ShareProjectResult> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, error: "Sign in to share this project." };
+
+  const parsedId = ProjectIdSchema.safeParse(projectIdInput);
+  if (!parsedId.success) return { ok: false, error: "This project could not be identified." };
+
+  const projectId = parsedId.data;
+
+  try {
+    const [guidebook, lessons] = await Promise.all([
+      getGuidebook(projectId),
+      getLessons(projectId),
+    ]);
+
+    if (!guidebook || lessons.length === 0) {
+      return {
+        ok: false,
+        error: "Only ready projects with a completed architecture map and lessons can be shared.",
+      };
+    }
+
+    const db = adminDb();
+    const projectRef = db.collection("projects").doc(projectId);
+
+    const txResult = await db.runTransaction(
+      async (
+        tx,
+      ): Promise<
+        | { status: "ok"; shareId: string }
+        | { status: "not_found" }
+        | { status: "forbidden" }
+        | { status: "not_ready" }
+        | { status: "invalid" }
+      > => {
+        const snap = await tx.get(projectRef);
+        if (!snap.exists) return { status: "not_found" };
+
+        const data = snap.data();
+        if (data?.ownerUid !== user.uid) return { status: "forbidden" };
+
+        const parsed = ProjectDocSchema.safeParse(data);
+        if (!parsed.success) return { status: "invalid" };
+        if (!canShareProject(parsed.data.stage)) return { status: "not_ready" };
+
+        if (parsed.data.shareId) {
+          return { status: "ok", shareId: parsed.data.shareId };
+        }
+
+        const shareId = randomBytes(12).toString("base64url");
+        tx.update(projectRef, { shareId });
+        return { status: "ok", shareId };
+      },
+    );
+
+    if (txResult.status === "not_found") {
+      return { ok: false, error: "This project no longer exists." };
+    }
+    if (txResult.status === "forbidden") {
+      return { ok: false, error: "You can only share projects you own." };
+    }
+    if (txResult.status === "invalid") {
+      return { ok: false, error: "This project's stored data is invalid." };
+    }
+    if (txResult.status === "not_ready") {
+      return { ok: false, error: "Only ready, fully ingested projects can be shared." };
+    }
+
+    revalidatePath("/projects");
+    return {
+      ok: true,
+      shareId: txResult.shareId,
+      sharePath: `/remix/${txResult.shareId}`,
+    };
+  } catch (error) {
+    console.error("shareProjectAction failed", error);
+    return { ok: false, error: "We couldn't create a share link. Please try again." };
+  }
+}
+
+export async function remixProjectAction(shareIdInput: unknown): Promise<RemixProjectResult> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, error: "Sign in to remix this project." };
+
+  const parsedShareId = ShareIdSchema.safeParse(shareIdInput);
+  if (!parsedShareId.success) {
+    return { ok: false, error: "That remix link is invalid." };
+  }
+
+  const shareId = parsedShareId.data;
+
+  try {
+    const sourceProject = await getProjectByShareId(shareId);
+    if (!sourceProject || !canShareProject(sourceProject.stage)) {
+      return { ok: false, error: "This shared project is no longer available to remix." };
+    }
+
+    if (sourceProject.ownerUid === user.uid) {
+      return {
+        ok: false,
+        error: "You already own this project.",
+        existingProjectId: sourceProject.id,
+      };
+    }
+
+    const [snapshot, guidebook, lessons, sourceOwner] = await Promise.all([
+      getSnapshot(sourceProject.id),
+      getGuidebook(sourceProject.id),
+      getLessons(sourceProject.id),
+      getUserProfile(sourceProject.ownerUid),
+    ]);
+
+    if (!snapshot || !guidebook || lessons.length === 0) {
+      return { ok: false, error: "This shared project is missing its learning content." };
+    }
+
+    const ownerName = sourceOwner?.displayName.trim() || "A Gekonstruct builder";
+    const db = adminDb();
+    const projectsRef = db.collection("projects");
+    const newProjectRef = projectsRef.doc();
+    const now = Date.now();
+
+    const outcome = await db.runTransaction(async (tx) => {
+      const ownedSnap = await tx.get(projectsRef.where("ownerUid", "==", user.uid));
+      for (const doc of ownedSnap.docs) {
+        const parsed = ProjectDocSchema.safeParse(doc.data());
+        if (!parsed.success) continue;
+        if (
+          parsed.data.remixedFrom?.projectId === sourceProject.id ||
+          parsed.data.remixedFrom?.shareId === shareId
+        ) {
+          return { kind: "existing" as const, projectId: doc.id };
+        }
+      }
+
+      const newDoc: ProjectDoc = {
+        ownerUid: user.uid,
+        repoUrl: sourceProject.repoUrl,
+        owner: sourceProject.owner,
+        repo: sourceProject.repo,
+        title: sourceProject.title,
+        stage: "ready",
+        stageError: null,
+        stack: sourceProject.stack,
+        createdAt: now,
+        updatedAt: now,
+        lessonCount: lessons.length,
+        shareId: null,
+        remixedFrom: {
+          projectId: sourceProject.id,
+          ownerUid: sourceProject.ownerUid,
+          ownerName,
+          shareId,
+          remixedAt: now,
+        },
+      };
+
+      tx.set(newProjectRef, newDoc);
+      tx.set(newProjectRef.collection("snapshot").doc("main"), snapshot);
+      tx.set(newProjectRef.collection("guidebook").doc("main"), guidebook);
+      for (const lesson of lessons) {
+        tx.set(newProjectRef.collection("lessons").doc(lesson.id), lesson);
+      }
+      tx.set(newProjectRef.collection("events").doc(), {
+        type: "project_created",
+        at: now,
+        meta: {
+          repoUrl: sourceProject.repoUrl,
+          remixedFromProjectId: sourceProject.id,
+          remixedFromOwnerName: ownerName,
+        },
+      });
+      tx.set(newProjectRef.collection("events").doc(), {
+        type: "analysis_ready",
+        at: now,
+        meta: { remixed: true },
+      });
+
+      return { kind: "created" as const, projectId: newProjectRef.id };
+    });
+
+    revalidatePath("/projects");
+    revalidatePath("/dashboard");
+
+    return {
+      ok: true,
+      projectId: outcome.projectId,
+      alreadyExisted: outcome.kind === "existing",
+    };
+  } catch (error) {
+    console.error("remixProjectAction failed", error);
+    return { ok: false, error: "We couldn't remix this project right now. Please try again." };
   }
 }

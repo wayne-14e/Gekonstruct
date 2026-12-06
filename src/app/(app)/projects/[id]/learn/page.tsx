@@ -14,11 +14,13 @@ import { GekoAvatar } from "@/components/brand/geko-avatar";
 import { SpeechBubble } from "@/components/brand/speech-bubble";
 import { XpBadge } from "@/components/app/xp-badge";
 import { PathwayNav } from "@/components/projects/pathway-nav";
+import { RemixedBadge } from "@/components/projects/remixed-badge";
 import { StageBadge } from "@/components/projects/stage-badge";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/session";
 import { getUserProfile } from "@/lib/auth/users";
 import { LESSON_LIMITS, type LessonDoc } from "@/lib/domain/lesson";
+import { isRemixedProject } from "@/lib/domain/project";
 import { countPassedLessons, emptyProgressDoc } from "@/lib/domain/progress";
 import { getLessons, getProgress } from "@/lib/lessons";
 import { getGuidebook, getProject } from "@/lib/projects";
@@ -63,6 +65,9 @@ export default async function LearnPage({ params }: { params: Promise<{ id: stri
           <h1 className="mt-2 text-3xl sm:text-4xl">Learn {project.title}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <StageBadge stage={project.stage} />
+            {project.remixedFrom ? (
+              <RemixedBadge ownerName={project.remixedFrom.ownerName} />
+            ) : null}
             <span className="path-chip">
               {project.owner}/{project.repo}
             </span>
@@ -76,7 +81,7 @@ export default async function LearnPage({ params }: { params: Promise<{ id: stri
         <XpBadge totalXp={profile?.totalXp ?? 0} />
       </div>
 
-      <PathwayNav projectId={project.id} active="learn" className="mt-6" />
+      <PathwayNav projectId={project.id} active="learn" isRemixed={isRemixedProject(project)} className="mt-6" />
 
       {lessons.length === 0 ? (
         <LessonsMissing projectId={project.id} stage={project.stage} stageError={project.stageError} />

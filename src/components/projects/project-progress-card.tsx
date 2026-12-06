@@ -4,8 +4,14 @@ import type { LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StageBadge } from "@/components/projects/stage-badge";
 import { DeleteProjectButton } from "@/components/projects/delete-project-button";
+import { RemixedBadge } from "@/components/projects/remixed-badge";
+import { ShareProjectButton } from "@/components/projects/share-project-button";
 import { OVERVIEW_SECTIONS } from "@/lib/domain/event";
-import { canDeleteProject } from "@/lib/domain/project";
+import {
+  canDeleteProject,
+  canShareProject,
+  isRemixedProject,
+} from "@/lib/domain/project";
 import type { ProjectRecord } from "@/lib/projects";
 import { stackChips } from "@/lib/pipeline/stack";
 
@@ -28,7 +34,9 @@ export function ProjectProgressCard({
 }: ProjectProgressSummary) {
   const chips = project.stack ? stackChips(project.stack) : [];
   const failed = project.stage.startsWith("failed:");
-  const deletable = canDeleteProject(project.stage);
+  const isRemixed = isRemixedProject(project);
+  const deletable = canDeleteProject(project.stage, isRemixed);
+  const shareable = canShareProject(project.stage);
   const debugTotal = Math.max(completedDebug, debugSessionCount);
 
   return (
@@ -43,9 +51,14 @@ export function ProjectProgressCard({
       </div>
 
       <h2 className="mt-3 truncate text-lg font-semibold tracking-[-0.02em]">{project.title}</h2>
-      <p className="path-chip mt-1 w-fit max-w-full">
-        {project.owner}/{project.repo}
-      </p>
+      <div className="mt-1 flex flex-wrap items-center gap-2">
+        <p className="path-chip max-w-full">
+          {project.owner}/{project.repo}
+        </p>
+        {project.remixedFrom ? (
+          <RemixedBadge ownerName={project.remixedFrom.ownerName} />
+        ) : null}
+      </div>
 
       {failed && project.stageError ? (
         <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-destructive">
@@ -73,7 +86,7 @@ export function ProjectProgressCard({
         </p>
       )}
 
-      <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className={isRemixed ? "mt-5 grid gap-3 sm:grid-cols-2" : "mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"}>
         <PathwayProgress
           icon={Map}
           label="Architecture map"
@@ -89,32 +102,47 @@ export function ProjectProgressCard({
           suffix="lessons passed"
           emptyLabel={project.stage === "ready" ? "No lessons available" : "Lessons not ready"}
         />
-        <PathwayProgress
-          icon={Bug}
-          label="Debug & Learn"
-          value={completedDebug}
-          max={debugTotal}
-          suffix="sessions completed"
-          emptyLabel="No sessions yet"
-        />
+        {!isRemixed ? (
+          <PathwayProgress
+            icon={Bug}
+            label="Debug & Learn"
+            value={completedDebug}
+            max={debugTotal}
+            suffix="sessions completed"
+            emptyLabel="No sessions yet"
+          />
+        ) : null}
       </div>
 
       <div className="mt-4 border-t border-border/70 pt-4">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
             {deletable ? (
-              <DeleteProjectButton projectId={project.id} projectTitle={project.title} />
+              <DeleteProjectButton
+                projectId={project.id}
+                projectTitle={project.title}
+                isRemixed={isRemixed}
+              />
             ) : null}
             <span className="truncate font-mono text-[0.6875rem] text-muted-foreground">
               Updated {formatDate(project.updatedAt)}
             </span>
           </div>
-          <Button asChild size="sm" variant="outline">
-            <Link href={`/projects/${project.id}`}>
-              Open
-              <ArrowRight aria-hidden="true" />
-            </Link>
-          </Button>
+          <div className="flex items-center gap-2">
+            {shareable ? (
+              <ShareProjectButton
+                projectId={project.id}
+                projectTitle={project.title}
+                initialShareId={project.shareId}
+              />
+            ) : null}
+            <Button asChild size="sm" variant="outline">
+              <Link href={`/projects/${project.id}`}>
+                Open
+                <ArrowRight aria-hidden="true" />
+              </Link>
+            </Button>
+          </div>
         </div>
       </div>
     </article>

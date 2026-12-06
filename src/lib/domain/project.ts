@@ -33,11 +33,16 @@ export function failedPipelineStage(stage: FailedStage): PipelineStage {
 }
 
 /**
- * Only projects still in the initial Queued (`created`) stage can be deleted.
- * Once ingestion begins or completes (`ready`, in-progress, or failed), deletion is disabled.
+ * Only projects still in the initial Queued (`created`) stage—or remixed projects,
+ * which never consume the user's connected-project cap—can be deleted.
+ * Once ingestion begins or completes on a connected project, deletion is disabled.
  */
-export function canDeleteProject(stage: ProjectStage): boolean {
-  return stage === "created";
+export function canDeleteProject(stage: ProjectStage, isRemixed = false): boolean {
+  return isRemixed || stage === "created";
+}
+
+export function canShareProject(stage: ProjectStage): boolean {
+  return stage === "ready";
 }
 
 export const STAGE_LABELS: Record<ProjectStage, string> = {
@@ -85,6 +90,16 @@ export const SnapshotDocSchema = z.object({
 export type SnapshotDoc = z.infer<typeof SnapshotDocSchema>;
 export type SnapshotFile = z.infer<typeof SnapshotFileSchema>;
 
+export const RemixedFromSchema = z.object({
+  projectId: z.string().min(1),
+  ownerUid: z.string().min(1),
+  ownerName: z.string().min(1),
+  shareId: z.string().min(1),
+  remixedAt: z.number().int().nonnegative(),
+});
+
+export type RemixedFrom = z.infer<typeof RemixedFromSchema>;
+
 export const ProjectDocSchema = z.object({
   ownerUid: z.string().min(1),
   repoUrl: z.string().url(),
@@ -97,6 +112,12 @@ export const ProjectDocSchema = z.object({
   createdAt: z.number().int().nonnegative(),
   updatedAt: z.number().int().nonnegative(),
   lessonCount: z.number().int().nonnegative(),
+  shareId: z.string().min(1).nullable().default(null),
+  remixedFrom: RemixedFromSchema.nullable().default(null),
 });
 
 export type ProjectDoc = z.infer<typeof ProjectDocSchema>;
+
+export function isRemixedProject(project: { remixedFrom?: RemixedFrom | null }): boolean {
+  return project.remixedFrom !== null && project.remixedFrom !== undefined;
+}

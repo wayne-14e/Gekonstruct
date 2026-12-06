@@ -22,12 +22,18 @@ const ITEMS: Array<{
 export function PathwayNav({
   projectId,
   active,
+  isRemixed = false,
   className,
 }: {
   projectId: string;
   active: PathwayKey | null;
+  isRemixed?: boolean;
   className?: string;
 }) {
+  const visibleItems = isRemixed
+    ? ITEMS.filter((item) => item.key !== "debug")
+    : ITEMS;
+
   return (
     <nav
       aria-label="Project pathways"
@@ -39,7 +45,7 @@ export function PathwayNav({
       <span className="hidden px-2 font-mono text-[0.625rem] tracking-[0.12em] text-muted-foreground uppercase sm:inline">
         Pathways
       </span>
-      {ITEMS.map((item) => {
+      {visibleItems.map((item) => {
         const Icon = item.icon;
         const isActive = active === item.key;
         return (

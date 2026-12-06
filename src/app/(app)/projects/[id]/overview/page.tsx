@@ -15,12 +15,14 @@ import { OverviewTracker } from "@/components/projects/overview-tracker";
 import { ArchitectureExplorer } from "@/components/projects/architecture-explorer";
 import { OverviewPager } from "@/components/projects/overview-pager";
 import { PathwayNav } from "@/components/projects/pathway-nav";
+import { RemixedBadge } from "@/components/projects/remixed-badge";
 import { RequestFlow } from "@/components/projects/request-flow";
 import { StageBadge } from "@/components/projects/stage-badge";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/session";
 import { getUserProfile } from "@/lib/auth/users";
 import { emptyProgressDoc } from "@/lib/domain/progress";
+import { isRemixedProject } from "@/lib/domain/project";
 import { getProgress } from "@/lib/lessons";
 import { getGuidebook, getProject, type ProjectRecord } from "@/lib/projects";
 
@@ -66,6 +68,9 @@ export default async function OverviewPage({ params }: { params: Promise<{ id: s
           <h1 className="mt-2 text-3xl sm:text-4xl">The map of {project.title}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <StageBadge stage={project.stage} />
+            {project.remixedFrom ? (
+              <RemixedBadge ownerName={project.remixedFrom.ownerName} />
+            ) : null}
             <span className="path-chip">
               {project.owner}/{project.repo}
             </span>
@@ -77,7 +82,7 @@ export default async function OverviewPage({ params }: { params: Promise<{ id: s
         <XpBadge totalXp={profile?.totalXp ?? 0} />
       </div>
 
-      <PathwayNav projectId={project.id} active="map" className="mt-6" />
+      <PathwayNav projectId={project.id} active="map" isRemixed={isRemixedProject(project)} className="mt-6" />
 
       <OverviewTracker
         projectId={project.id}

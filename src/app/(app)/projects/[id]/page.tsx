@@ -17,6 +17,7 @@ import { GekoAvatar } from "@/components/brand/geko-avatar";
 import { XpBadge } from "@/components/app/xp-badge";
 import { PathwayNav } from "@/components/projects/pathway-nav";
 import { PipelineRunner } from "@/components/projects/pipeline-runner";
+import { RemixedBadge } from "@/components/projects/remixed-badge";
 import { RepoRoast } from "@/components/projects/repo-roast";
 import { StageBadge } from "@/components/projects/stage-badge";
 import { Button } from "@/components/ui/button";
@@ -28,7 +29,12 @@ import { listDebugSessions } from "@/lib/debug";
 import type { GuidebookDoc } from "@/lib/domain/architecture";
 import type { DebugSessionDoc } from "@/lib/domain/debug";
 import type { LessonDoc } from "@/lib/domain/lesson";
-import type { ProjectStage, SnapshotDoc, Stack } from "@/lib/domain/project";
+import {
+  isRemixedProject,
+  type ProjectStage,
+  type SnapshotDoc,
+  type Stack,
+} from "@/lib/domain/project";
 import { countPassedLessons, emptyProgressDoc, type ProgressDoc } from "@/lib/domain/progress";
 import { getLessons, getProgress } from "@/lib/lessons";
 import { stackChips } from "@/lib/pipeline/stack";
@@ -83,6 +89,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
       : project.stage;
 
   const chips = project.stack ? stackChips(project.stack) : [];
+  const isRemixed = isRemixedProject(project);
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
@@ -100,6 +107,9 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           <h1 className="mt-2 truncate text-3xl sm:text-4xl">{project.title}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <StageBadge stage={project.stage} />
+            {project.remixedFrom ? (
+              <RemixedBadge ownerName={project.remixedFrom.ownerName} />
+            ) : null}
             <a
               href={project.repoUrl}
               target="_blank"
@@ -127,7 +137,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
         </ul>
       ) : null}
 
-      <PathwayNav projectId={project.id} active={null} className="mt-6" />
+      <PathwayNav projectId={project.id} active={null} isRemixed={isRemixed} className="mt-6" />
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1.35fr_0.65fr] lg:items-start">
         <div>
@@ -149,6 +159,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
               passedCount={passedCount}
               debugSessions={debugSessions}
               progress={safeProgress}
+              isRemixed={isRemixed}
             />
           ) : (
             <div className="rounded-2xl border border-[#584211] bg-[#2b1f06] p-5 text-sm leading-relaxed text-[#ffd57a]">
@@ -177,13 +188,15 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
             </section>
           ) : null}
 
-          <RepoRoast
-            projectId={project.id}
-            projectTitle={project.title}
-            repoUrl={project.repoUrl}
-            hasSnapshot={snapshot !== null}
-            initialRoast={repoRoast}
-          />
+          {!isRemixed ? (
+            <RepoRoast
+              projectId={project.id}
+              projectTitle={project.title}
+              repoUrl={project.repoUrl}
+              hasSnapshot={snapshot !== null}
+              initialRoast={repoRoast}
+            />
+          ) : null}
 
           <section className="rounded-2xl border border-border bg-card p-5">
             <div className="flex items-center gap-2">
@@ -200,8 +213,9 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
             <div className="flex items-start gap-3">
               <GekoAvatar mood="calm" size="sm" />
               <p className="text-sm leading-relaxed text-muted-foreground">
-                Start with the map if you feel lost. Start with lessons if you want to
-                learn. Start with debug when something is broken.
+                {isRemixed
+                  ? "Start with the map if you feel lost. Start with lessons if you want to learn."
+                  : "Start with the map if you feel lost. Start with lessons if you want to learn. Start with debug when something is broken."}
               </p>
             </div>
           </section>
@@ -219,6 +233,7 @@ function ReadyPanel({
   passedCount,
   debugSessions,
   progress,
+  isRemixed,
 }: {
   projectId: string;
   guidebook: GuidebookDoc;
@@ -227,6 +242,7 @@ function ReadyPanel({
   passedCount: number;
   debugSessions: DebugSessionDoc[];
   progress: ProgressDoc;
+  isRemixed: boolean;
 }) {
   const layerCount = guidebook.architecture.layers.length;
   const conceptCount = guidebook.concepts.length;
@@ -260,10 +276,14 @@ function ReadyPanel({
       <dl className="mt-5 grid grid-cols-3 gap-3">
         <Stat label="Layers" value={layerCount.toLocaleString()} />
         <Stat label="Lessons" value={`${passedCount}/${lessons.length}`} />
-        <Stat label="Debug solved" value={completedDebugCount.toLocaleString()} />
+        {isRemixed ? (
+          <Stat label="Concepts" value={conceptCount.toLocaleString()} />
+        ) : (
+          <Stat label="Debug solved" value={completedDebugCount.toLocaleString()} />
+        )}
       </dl>
 
-      <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className={isRemixed ? "mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2" : "mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3"}>
         <div className="flex flex-col rounded-xl border border-border bg-[#0e141b] p-4">
           <div className="flex items-center gap-2">
             <Map className="size-4 text-primary" aria-hidden="true" />
@@ -300,31 +320,34 @@ function ReadyPanel({
           </Button>
         </div>
 
-        <div className="flex flex-col rounded-xl border border-border bg-[#0e141b] p-4">
-          <div className="flex items-center gap-2">
-            <Bug className="size-4 text-primary" aria-hidden="true" />
-            <p className="text-sm font-semibold text-foreground">Debug & Learn</p>
+        {!isRemixed ? (
+          <div className="flex flex-col rounded-xl border border-border bg-[#0e141b] p-4">
+            <div className="flex items-center gap-2">
+              <Bug className="size-4 text-primary" aria-hidden="true" />
+              <p className="text-sm font-semibold text-foreground">Debug & Learn</p>
+            </div>
+            <p className="mt-1.5 flex-1 text-sm leading-relaxed text-muted-foreground">
+              {debugSessions.length > 0
+                ? `${debugSessions.length} session(s) run. Find evidence files in your code, get fix directions and +30 XP.`
+                : "Symptom-led debugging. Find evidence files in your code, get fix directions and +30 XP."}
+            </p>
+            <Button asChild variant="outline" size="sm" className="mt-3 w-fit">
+              <Link href={`/projects/${projectId}/debug`}>
+                Open debug
+                <ArrowRight aria-hidden="true" />
+              </Link>
+            </Button>
           </div>
-          <p className="mt-1.5 flex-1 text-sm leading-relaxed text-muted-foreground">
-            {debugSessions.length > 0
-              ? `${debugSessions.length} session(s) run. Find evidence files in your code, get fix directions and +30 XP.`
-              : "Symptom-led debugging. Find evidence files in your code, get fix directions and +30 XP."}
-          </p>
-          <Button asChild variant="outline" size="sm" className="mt-3 w-fit">
-            <Link href={`/projects/${projectId}/debug`}>
-              Open debug
-              <ArrowRight aria-hidden="true" />
-            </Link>
-          </Button>
-        </div>
+        ) : null}
       </div>
 
       {allPassed ? (
         <div className="mt-4 flex items-start gap-3 rounded-xl border border-[#584211] bg-[#2b1f06] p-4">
           <Check className="mt-0.5 size-4 shrink-0 text-[#ffc53d]" aria-hidden="true" />
           <p className="text-sm leading-relaxed text-[#ffd57a]">
-            Foundations complete. Next time you get stuck, the debug pathway explains the
-            error in the context of these same files.
+            {isRemixed
+              ? "Foundations complete. Review the architecture map anytime to revisit how the pieces fit together."
+              : "Foundations complete. Next time you get stuck, the debug pathway explains the error in the context of these same files."}
           </p>
         </div>
       ) : null}

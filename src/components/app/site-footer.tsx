@@ -32,7 +32,7 @@ function LinkedInIcon() {
   );
 }
 
-const COMMUNITY_LINK_CLASS =
+const SOCIAL_LINK_CLASS =
   "inline-flex min-h-10 items-center gap-2 rounded-lg border-2 border-[#5be000] bg-[#5be000] px-2 py-2 font-mono text-xs font-bold text-[#0b0f14] shadow-[3px_3px_0_rgba(91,224,0,0.22)] transition-transform hover:-translate-y-0.5 hover:bg-[#74ef18] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
 
 export function SiteFooter() {
@@ -46,10 +46,10 @@ export function SiteFooter() {
           </span>
         </div>
         <div className="flex flex-col items-start gap-2 sm:items-end">
-          <nav aria-label="Gekonstruct community" className="flex items-center gap-2">
+          <nav aria-label="Gekonstruct social links" className="flex items-center gap-2">
             <a
               aria-label="Gekonstruct on LinkedIn"
-              className={COMMUNITY_LINK_CLASS}
+              className={SOCIAL_LINK_CLASS}
               href="https://www.linkedin.com/company/gekonstruct/"
               target="_blank"
               rel="noopener noreferrer"
@@ -58,7 +58,7 @@ export function SiteFooter() {
             </a>
             <a
               aria-label="Gekonstruct on Telegram"
-              className={COMMUNITY_LINK_CLASS}
+              className={SOCIAL_LINK_CLASS}
               href="https://t.me/gekonstruct"
               target="_blank"
               rel="noopener noreferrer"

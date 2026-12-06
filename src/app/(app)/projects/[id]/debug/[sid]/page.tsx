@@ -24,6 +24,7 @@ import { requireUser } from "@/lib/auth/session";
 import { getUserProfile } from "@/lib/auth/users";
 import { getDebugSession } from "@/lib/debug";
 import type { Confidence } from "@/lib/domain/debug";
+import { isRemixedProject } from "@/lib/domain/project";
 import { emptyProgressDoc, type ProgressDoc } from "@/lib/domain/progress";
 import { getProgress } from "@/lib/lessons";
 import { getProject, getSnapshot } from "@/lib/projects";
@@ -44,7 +45,7 @@ export default async function DebugSessionPage({
     getUserProfile(user.uid),
   ]);
 
-  if (!project) notFound();
+  if (!project || isRemixedProject(project)) notFound();
 
   const [session, snapshot, progress] = await Promise.all([
     getDebugSession(project.id, sid),

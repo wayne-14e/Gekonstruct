@@ -20,10 +20,10 @@ second pathway.
 `/login`. Google sign-in (client popup) → `signInAction` verifies the ID token, provisions
 `users/{uid}`, sets an httpOnly `geko_session` cookie (14 days) and refreshes the route.
 Landing page, `/login`, `/profile` (editable name, earned badges, share progress, reset and
-sign-out actions), `/community` (signed-in Coming Soon teaser with no project listings),
-`/projects` (two-column project cards with pathway progress), and `/dashboard` (personal greeting,
+sign-out actions),
+`/projects` (two-column project cards with pathway progress, share-to-remix on ready cards, and `"Remixed from …"` badges), `/remix/[shareId]` (public share preview + sign-in/remix flow), and `/dashboard` (personal greeting,
 repo connection and the six latest activities), branded 404 + error boundary, sticky header with
-account menu, XP chip, footer. The user-menu links "Community" and "My profile" open their pages.
+account menu, XP chip, footer. The user-menu links Dashboard, Projects, and My profile (Community page and menu item removed).
 
 **Ingestion — done (Phase 2).** The dashboard has a connect form (public GitHub URLs only)
 and a recent-activity feed; `/projects` lists project cards with stage badges and pathway progress.
@@ -108,11 +108,10 @@ short subtitle, two CTAs, limits line) above a full-width sample-pipeline window
 mac-style red/yellow/green dots, followed by the pathways, how-it-works and closing CTA.
 Signed-in visitors are redirected to `/dashboard`; signing out returns them to `/`.
 
-Last verified: 2026-11-26 — `npx tsc --noEmit`, `npm run lint`, `npm test` (124/124), and `npm run build` green. `PipelineRunner` renders a connected signal-trace rail with circular dot nodes, immediate green state on finished stages, and live pulse/sweep animations. Underlying concept panel removed end-to-end from Debug & Learn pathway. Signal trace in Debug & Learn pathway renders hop text stably without scaling/bouncing animations. Architecture uses a four-section pager, React Flow skill map,
+Last verified: 2026-12-06 — `npx tsc --noEmit`, `npm run lint`, `npx vitest run` (130/130 across 17 files), and `npm run build` green. `PipelineRunner` renders a connected signal-trace rail with circular dot nodes, immediate green state on finished stages, and live pulse/sweep animations. Underlying concept panel removed end-to-end from Debug & Learn pathway. Signal trace in Debug & Learn pathway renders hop text stably without scaling/bouncing animations. Architecture uses a four-section pager, React Flow skill map,
 and a saved, step-by-step request walkthrough;
 Foundations include a progressive Monaco split workspace; Debug includes
-the detective board and the audited signal trace of how data moves between components. The header includes Profile and the account popup labels Community as
-Coming soon. Projects include icon-only cascade deletion with confirmation. Profile sharing renders a branded PNG and uses native file sharing
+the detective board and the audited signal trace of how data moves between components. Ready projects can be shared via `/remix/[shareId]` so others can remix Architecture Map + Foundations at 0 progress without counting toward the 3-project cap (Debug & Learn and Repo Roast disabled on remixes). Projects include icon-only deletion with confirmation on Queued and remixed projects. Profile sharing renders a branded PNG and uses native file sharing
 where supported, with download/caption fallback; the two-session quota is enforced with Admin
 SDK transactions. Its usage subcollection is unmatched by client Firestore rules, so no rules
 redeploy is required.
@@ -164,10 +163,11 @@ not replace missing tester results with synthetic events.
   markOverviewSectionViewed(projectId, section) server action → overviewSections + map-reader transaction
   markRequestStepUnderstood(projectId, stepIndex) server action → understoodRequestSteps transaction
   updateDisplayName / clearUserProgress server actions → editable profile / owned-project recursive deletion
-  user menu → /community (signed-in Coming Soon teaser; no marketplace listings)
+  shareProjectAction / remixProjectAction → shareId token on ready project + copy snapshot/guidebook/lessons into 0-progress remix
   after() on lesson/hub render → lesson_viewed / return_visit (deterministic ids)
 [Next.js server]
-  server actions: signIn, signOut, createProject, completeLesson, completeDebugSession,
+  server actions: signIn, signOut, createProject, deleteProjectAction, shareProjectAction,
+                 remixProjectAction, completeLesson, completeDebugSession,
                  markOverviewSectionViewed, markRequestStepUnderstood,
                  updateDisplayName, clearUserProgress, roastProjectAction
   route handlers: pipeline stages (idempotent, ≤60s), debug (/api/debug/run)
@@ -183,9 +183,9 @@ not replace missing tester results with synthetic events.
 ```
 
 Routes as built: `/` (landing, signed-out only — a signed-in visitor is redirected to
-`/dashboard`), `/login`, `/dashboard` (greeting + latest activity, guarded in
+`/dashboard`), `/login`, `/remix/[shareId]` (public share preview + remix CTA), `/dashboard` (greeting + latest activity, guarded in
 `src/app/(app)/layout.tsx`), `/profile`,
-`/projects` (owned project list + pathway progress), `/projects/[id]` (pipeline runner + guidebook hub or snapshot panel),
+`/projects` (owned + remixed project list + pathway progress + share button), `/projects/[id]` (pipeline runner + guidebook hub or snapshot panel),
 `/projects/[id]/overview` (architecture pathway), `/projects/[id]/learn` (Foundations list),
 `/projects/[id]/learn/[lessonId]` (lesson + quiz), `/projects/[id]/debug` (debug symptom form + session list),
 `/projects/[id]/debug/[sid]` (debug session walkthrough + quiz), `/api/pipeline/ingest`,
@@ -204,7 +204,8 @@ lessons,lessons-runner,lessons-route,debug,debug-runner,runner-state}.ts`,
 `profile-actions.tsx`, `app-nav.tsx`, `project-progress-card.tsx`, `overview-tracker.tsx`,
 `request-flow.tsx`, `recent-activity-feed.tsx`, `guidebook-parts.tsx`, `code-block.tsx`,
 `lesson-markdown.tsx`, `quiz.tsx`, `debug-quiz.tsx`, `debug-symptom-form.tsx`,
-`debug-detective.tsx`, `debug-data-path.tsx`,
+`debug-detective.tsx`, `debug-data-path.tsx`, `share-project-button.tsx`,
+`remix-project-button.tsx`, `remixed-badge.tsx`,
 `repo-roast.tsx`), `scripts/dev-session.mjs` (dev-only cookie minter).
 
 Auth boundary: browser keeps the Firebase client session (for realtime Firestore reads);
@@ -227,8 +228,9 @@ As built through Phase 6 (all timestamps are epoch **milliseconds**, not Firesto
   `totalXp` and `badges` are awarded inside lesson, debug and overview transactions and reset
   by the authenticated profile reset action. `projectsCreatedCount` is incremented atomically
   inside the `createProject` transaction and decremented (clamped at `0`) only when deleting a
-  `Queued` (`stage === "created"`) project inside `deleteProjectAction`. Projects beyond
-  `created` cannot be deleted, so the 3-project cap still cannot be bypassed after analysis begins.
+  `Queued` (`stage === "created"`), non-remixed project inside `deleteProjectAction`. Remixed
+  projects never increment or decrement `projectsCreatedCount`. Projects beyond
+  `created` (other than remixes) cannot be deleted, so the 3-project cap still cannot be bypassed after analysis begins.
   Existing users without the field parse as `0` (zod `.default(0)`).
   Profile reset clears `totalXp`, `badges`, and each project's `progress/{uid}` document
   (pathway progress, lesson/quiz records, overview sections, XP within progress). It **does not**
@@ -239,11 +241,14 @@ As built through Phase 6 (all timestamps are epoch **milliseconds**, not Firesto
   failed analysis attempts count. Profile reset **preserves** these records so resetting progress
   cannot be used to generate unlimited debug sessions.
 - `projects/{pid}` — `{ ownerUid, repoUrl, owner, repo, title, stage, stageError: string|null,
-  stack: Stack|null, createdAt, updatedAt, lessonCount }`. Created by `createProject` inside a
-  transaction that checks `users/{uid}.projectsCreatedCount` against the cap (3). Stage values: `created`,
+  stack: Stack|null, createdAt, updatedAt, lessonCount, shareId: string|null,
+  remixedFrom: { projectId, ownerUid, ownerName, shareId, remixedAt } | null }`. Created by `createProject` inside a
+  transaction that checks `users/{uid}.projectsCreatedCount` against the cap (3), or by `remixProjectAction`
+  (copying `snapshot/main`, `guidebook/main`, and `lessons/*` from a ready shared project at 0 progress without
+  incrementing `projectsCreatedCount`, and without Debug & Learn or Repo Roast). Stage values: `created`,
   `ingested`, `architecture`, `lessons1`, `lessons2`, `ready`, `failed:{ingested|architecture|
   lessons1|lessons2}`. Only route handlers advance it. `lessons2` writes `ready` directly
-  (BLUEPRINT §8), so the `lessons2` stage remains legal but is never persisted.
+  (BLUEPRINT §8), so the `lessons2` stage remains legal but is never persisted. `shareId` and `remixedFrom` default to `null` for backward compatibility.
 - `projects/{pid}/snapshot/main` — `{ files: [{ path, size, content }], fetchedAt, totalChars,
   truncated: string[] }`. **Deviation:** the blueprint writes `projects/{pid}/snapshot`; Firestore
   needs a document id, so singleton docs use `main` (same for `guidebook/main`).
@@ -676,10 +681,32 @@ Append-only. Newest last.
 - **2026-11-30 — Restrict project deletion to `Queued` (`created`) projects and refund slot on delete.**
   Only projects still in `stage === "created"` (`Queued`) show `<DeleteProjectButton>` in `ProjectProgressCard` and can be deleted via `deleteProjectAction`. Once ingestion starts or finishes (`ingested`, `architecture`, `lessons1`, `lessons2`, `ready`, or any `failed:*` stage), deletion is hidden in the card and rejected in a Firestore transaction on the server. Deleting a `Queued` project atomically deletes the project document and decrements `users/{uid}.projectsCreatedCount` (clamped at 0), refunding the unused slot before any pipeline work occurs.
   Rejected: keeping delete visible on all non-`ready` stages (in-progress/failed projects already triggered pipeline steps), UI-only hiding without server enforcement, and keeping `projectsCreatedCount` un-refunded for un-started `Queued` projects.
+- **2026-12-06 — Remove `/community` and replace it with direct share-to-remix links (`/remix/[shareId]`).**
+  Removed `src/app/(app)/community/page.tsx` and the Community item in `UserMenu`, while keeping the LinkedIn and Telegram links in `SiteFooter`. Added link-based sharing on `ready` project cards (`shareProjectAction` generates an unguessable `shareId` stored on `projects/{pid}`) and `/remix/[shareId]` (public preview for signed-out visitors redirecting to `/login?next=/remix/[shareId]`, and one-click `remixProjectAction` for signed-in users). Remixing copies `snapshot/main`, `guidebook/main`, and `lessons/*` into a new `ready` project owned by the remixer with `remixedFrom` attribution (`"Remixed from [Name]"` badge), starts at 0 progress (never sharing the creator's `progress/{uid}` or `debugSessions`), prevents duplicate remixes of the same source project for the same user, allows chained sharing/remixing, does not count toward `users/{uid}.projectsCreatedCount` (and allows deleting remixed projects without changing the cap), and disables Debug & Learn and Repo Roast on remixes in both UI and server routes/actions to avoid extra LLM credit spend.
+  Rejected: a public community directory (explicitly out of scope per user), re-ingesting shared repos (wastes GitHub/LLM credits), and enabling Debug & Learn on remixes (costs DeepSeek credits).
 
 ## Change Log
 
 Newest first.
+
+- **2026-12-06 — Remove Community page/nav and add ready-project Share & Remix flow.**
+  Files: `src/app/(app)/community/page.tsx` (removed), `src/components/app/user-menu.tsx`,
+  `src/components/app/site-footer.tsx`, `src/lib/domain/{project,activity}.ts`,
+  `src/lib/domain/{project,activity}.test.ts`, `src/lib/projects.ts`, `src/app/actions/{projects,debug}.ts`,
+  `src/app/api/debug/run/route.ts`, `src/app/remix/[shareId]/page.tsx`,
+  `src/components/projects/{share-project-button,remix-project-button,remixed-badge,delete-project-button,project-progress-card,pathway-nav}.tsx`,
+  `src/app/(app)/dashboard/page.tsx`, `src/app/(app)/projects/page.tsx`,
+  `src/app/(app)/projects/[id]/{page,overview/page,learn/page,learn/[lessonId]/page,debug/page,debug/[sid]/page}.tsx`,
+  `PROJECT_CONTEXT.md`.
+  Why: remove the unused Community teaser/nav item and let users share already-ingested `ready` projects so others can start learning immediately at 0 progress without spending ingestion credits or counting toward the 3-project cap.
+  What:
+  - Deleted `/community` and removed Community from `UserMenu` (kept LinkedIn/Telegram in `SiteFooter`).
+  - Extended `ProjectDocSchema` with backward-compatible `shareId` and `remixedFrom`, updated `canShareProject` (`ready` only) and `canDeleteProject` (`created` or remixed), and labeled remixed `project_created` events in `describeActivity`.
+  - Added `shareProjectAction` and `remixProjectAction`: copies `snapshot/main`, `guidebook/main`, and `lessons/*` into a fresh `ready` project at 0 progress, leaves `projectsCreatedCount` untouched, blocks duplicate remixes per user, and allows deleting remixes without altering `projectsCreatedCount`.
+  - Added `<ShareProjectButton>` on `ready` cards in `/projects`, `<RemixedBadge>` (`Remixed from [Name]`) on cards and project/pathway headers, and public `/remix/[shareId]` preview + sign-in/remix flow.
+  - Disabled Debug & Learn and Repo Roast on remixed projects across `PathwayNav`, project hub, `/debug`, `/api/debug/run`, `completeDebugSession`, and `roastProjectAction`, and excluded remixed projects from `/dashboard`'s connected-project cap display.
+  Verify: `npx tsc --noEmit`, `npx vitest run` (17 files, 130/130 tests), `npm run lint`, and `npm run build` green.
+  Manual: open the account menu and confirm Community is gone; visit `/projects` on a `ready` project, click **Share**, copy the `/remix/[shareId]` link; open it in an incognito window to see the preview + **Sign in to remix**, sign in as another user, click **Remix into my projects**, verify the new project appears with `"Remixed from [Name]"`, 0% progress, no Debug & Learn / Repo Roast, unchanged `/dashboard` connected slot count, and trash icon deletion available.
 
 - **2026-11-30 — Add feedback form button to `/dashboard` before Latest activity.**
   Files: `src/app/(app)/dashboard/page.tsx`, `PROJECT_CONTEXT.md`.

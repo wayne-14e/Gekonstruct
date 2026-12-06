@@ -11,7 +11,11 @@ import {
   freeDebugSessionsRemaining,
 } from "@/lib/domain/debug";
 import { GuidebookDocSchema } from "@/lib/domain/architecture";
-import { ProjectDocSchema, SnapshotDocSchema } from "@/lib/domain/project";
+import {
+  isRemixedProject,
+  ProjectDocSchema,
+  SnapshotDocSchema,
+} from "@/lib/domain/project";
 import { adminDb } from "@/lib/firebase/admin";
 import { LlmError } from "@/lib/llm";
 import { matchFilesBySymptom } from "@/lib/pipeline/debug";
@@ -70,6 +74,12 @@ export async function POST(request: Request) {
   const project = parsedProject.data;
   if (project.ownerUid !== user.uid) {
     return NextResponse.json({ ok: false, error: "Project not found." }, { status: 404 });
+  }
+  if (isRemixedProject(project)) {
+    return NextResponse.json(
+      { ok: false, error: "Debug & Learn is not available on remixed projects." },
+      { status: 403 },
+    );
   }
 
   const [snapshotSnap, guidebookSnap] = await Promise.all([

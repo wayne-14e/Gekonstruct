@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { getUserProfile } from "@/lib/auth/users";
 import { requireUser } from "@/lib/auth/session";
 import { listRecentActivity } from "@/lib/activity";
-import { MAX_PROJECTS } from "@/lib/domain/project";
+import { isRemixedProject, MAX_PROJECTS } from "@/lib/domain/project";
 import { listProjects } from "@/lib/projects";
 
 export const metadata: Metadata = {
@@ -23,8 +23,11 @@ export default async function DashboardPage() {
   const activities = await listRecentActivity(projects);
 
   const totalXp = profile?.totalXp ?? 0;
-  const atLimit = projects.length >= MAX_PROJECTS;
+  const ownProjectsCount = projects.filter((project) => !isRemixedProject(project)).length;
+  const connectedCount = profile?.projectsCreatedCount ?? ownProjectsCount;
+  const atLimit = connectedCount >= MAX_PROJECTS;
   const displayName = profile?.displayName ?? user.displayName;
+  const remixedCount = projects.length - ownProjectsCount;
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
@@ -33,9 +36,11 @@ export default async function DashboardPage() {
           <p className="label-mono">Workspace</p>
           <h1 className="mt-2 text-3xl sm:text-4xl">Hi, {displayName}</h1>
           <p className="mt-2 max-w-xl text-muted-foreground">
-            {projects.length === 0
-              ? `No repositories connected yet. You can connect up to ${MAX_PROJECTS} while we validate.`
-              : `${projects.length} of ${MAX_PROJECTS} repositories connected. See your latest learning activity below.`}
+            {connectedCount === 0
+              ? remixedCount > 0
+                ? `No own repositories connected yet (${remixedCount} remixed ${remixedCount === 1 ? "project" : "projects"}). You can connect up to ${MAX_PROJECTS} of your own.`
+                : `No repositories connected yet. You can connect up to ${MAX_PROJECTS} while we validate.`
+              : `${connectedCount} of ${MAX_PROJECTS} repositories connected. See your latest learning activity below.`}
           </p>
         </div>
         <XpBadge totalXp={totalXp} />
@@ -57,12 +62,12 @@ export default async function DashboardPage() {
             </p>
           </div>
           <span className="rounded-md border border-border bg-secondary px-2 py-1 font-mono text-[0.6875rem] tracking-[0.08em] text-muted-foreground tabular-nums uppercase">
-            {projects.length} / {MAX_PROJECTS} connected
+            {connectedCount} / {MAX_PROJECTS} connected
           </span>
         </div>
 
         <div className="mt-4">
-          <ConnectRepoForm atLimit={atLimit} remaining={Math.max(0, MAX_PROJECTS - projects.length)} />
+          <ConnectRepoForm atLimit={atLimit} remaining={Math.max(0, MAX_PROJECTS - connectedCount)} />
         </div>
       </section>
 

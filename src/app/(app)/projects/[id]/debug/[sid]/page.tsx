@@ -18,11 +18,13 @@ import { CodeBlock } from "@/components/projects/code-block";
 import { DebugQuiz } from "@/components/projects/debug-quiz";
 import { DebugDetective } from "@/components/projects/debug-detective";
 import { DebugDataPath } from "@/components/projects/debug-data-path";
+import { DebugAgentPrompt } from "@/components/projects/debug-agent-prompt";
 import { PathwayNav } from "@/components/projects/pathway-nav";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/session";
 import { getUserProfile } from "@/lib/auth/users";
 import { getDebugSession } from "@/lib/debug";
+import { buildDebugAgentPrompt } from "@/lib/debug-agent-prompt";
 import type { Confidence } from "@/lib/domain/debug";
 import { isRemixedProject } from "@/lib/domain/project";
 import { emptyProgressDoc, type ProgressDoc } from "@/lib/domain/progress";
@@ -59,6 +61,20 @@ export default async function DebugSessionPage({
   const isCompleted = safeProgress.debug[session.id]?.completed === true;
 
   const fileMap = new Map((snapshot?.files ?? []).map((f) => [f.path, f.content]));
+
+  const agentPrompt =
+    session.status === "done" && session.likelyCauses
+      ? buildDebugAgentPrompt({
+          owner: project.owner,
+          repo: project.repo,
+          repoUrl: project.repoUrl,
+          symptom: session.symptom,
+          likelyCauses: session.likelyCauses,
+          fixSteps: session.fixSteps,
+          dataPath: session.dataPath,
+          stack: project.stack,
+        })
+      : null;
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
@@ -258,7 +274,10 @@ export default async function DebugSessionPage({
             </section>
           ) : null}
 
-          {/* Section 5: Quiz */}
+          {/* Section 5: Copy-paste prompt for the user's own coding agent */}
+          {agentPrompt ? <DebugAgentPrompt prompt={agentPrompt} /> : null}
+
+          {/* Section 6: Quiz */}
           {session.quiz && session.quiz.length > 0 ? (
             <DebugQuiz
               projectId={project.id}

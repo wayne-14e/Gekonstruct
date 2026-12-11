@@ -82,6 +82,14 @@ pass, grants the `"bug-whisperer"` badge on the first completed debug session (w
 `progress.badges` and `users/{uid}.badges`), and records `debug_completed` inside a single
 Firestore transaction. The project hub ReadyPanel renders all three pathways.
 
+Every completed debug session now ends with a collapsible **Fix it in your coding agent** panel
+directly above the quiz. It assembles a copy-paste bug report for the vibe-coder's own agent
+(Cursor, Claude Code, Copilot): real repo URL, detected stack, reported symptom,
+confidence-ranked suspects with audited evidence paths, the signal trace, the ordered fix plan
+and guardrail rules (smallest change, no new dependencies, read evidence first, run
+typecheck/tests/build, report changes). It is built deterministically from the stored session —
+no extra model call and no debug-quota spend — and copies with one click.
+
 **M6 Polish — done (2026-11-20).** All three badges are awarded once and shown on the profile.
 Firestore analytics now cover all eleven BLUEPRINT §13 events: map
 sections report in as they are read (`overview_section_viewed`), lesson pages record
@@ -108,7 +116,7 @@ short subtitle, two CTAs, limits line) above a full-width sample-pipeline window
 mac-style red/yellow/green dots, followed by the pathways, how-it-works and closing CTA.
 Signed-in visitors are redirected to `/dashboard`; signing out returns them to `/`.
 
-Last verified: 2026-12-06 — `npx tsc --noEmit`, `npm run lint`, `npx vitest run` (130/130 across 17 files), and `npm run build` green. `PipelineRunner` renders a connected signal-trace rail with circular dot nodes, immediate green state on finished stages, and live pulse/sweep animations. Underlying concept panel removed end-to-end from Debug & Learn pathway. Signal trace in Debug & Learn pathway renders hop text stably without scaling/bouncing animations. Architecture uses a four-section pager, React Flow skill map,
+Last verified: 2026-12-11 — `npx tsc --noEmit`, `npm run lint`, `npx vitest run` (140/140 across 18 files), and `npm run build` green. `PipelineRunner` renders a connected signal-trace rail with circular dot nodes, immediate green state on finished stages, and live pulse/sweep animations. Underlying concept panel removed end-to-end from Debug & Learn pathway. Signal trace in Debug & Learn pathway renders hop text stably without scaling/bouncing animations. Architecture uses a four-section pager, React Flow skill map,
 and a saved, step-by-step request walkthrough;
 Foundations include a progressive Monaco split workspace; Debug includes
 the detective board and the audited signal trace of how data moves between components. Ready projects can be shared via `/remix/[shareId]` so others can remix Architecture Map + Foundations at 0 progress without counting toward the 3-project cap (Debug & Learn and Repo Roast disabled on remixes). Projects include icon-only deletion with confirmation on Queued and remixed projects. Profile sharing renders a branded PNG and uses native file sharing
@@ -197,14 +205,14 @@ Key modules as built: `src/lib/firebase/{config,client,admin}.ts`, `src/lib/auth
 `src/lib/domain/{user,project,architecture,lesson,progress,event,debug}.ts`,
 `src/lib/pipeline/{ingest,stack,ingest-runner,architecture,architecture-runner,
 lessons,lessons-runner,lessons-route,debug,debug-runner,runner-state}.ts`,
-`src/lib/{github,projects,debug,activity,llm,prompts,lessons,quiz,badges,analytics,code-language}.ts`,
+`src/lib/{github,projects,debug,debug-agent-prompt,activity,llm,prompts,lessons,quiz,badges,analytics,code-language}.ts`,
 `src/lib/domain/activity.ts`,
 `src/lib/nav.ts`, `src/app/actions/{auth,projects,lessons,debug,progress,profile}.ts`,
 `src/components/{brand,auth,app,projects}/*` (incl. `badge-shelf.tsx`, `pathway-nav.tsx`,
 `profile-actions.tsx`, `app-nav.tsx`, `project-progress-card.tsx`, `overview-tracker.tsx`,
 `request-flow.tsx`, `recent-activity-feed.tsx`, `guidebook-parts.tsx`, `code-block.tsx`,
 `lesson-markdown.tsx`, `quiz.tsx`, `debug-quiz.tsx`, `debug-symptom-form.tsx`,
-`debug-detective.tsx`, `debug-data-path.tsx`, `share-project-button.tsx`,
+`debug-detective.tsx`, `debug-data-path.tsx`, `debug-agent-prompt.tsx`, `share-project-button.tsx`,
 `remix-project-button.tsx`, `remixed-badge.tsx`,
 `repo-roast.tsx`), `scripts/dev-session.mjs` (dev-only cookie minter).
 
@@ -216,7 +224,7 @@ Route handlers and server actions call `getCurrentUser()`; pages of the `(app)` 
 Client/server boundary: server components by default; `"use client"` only for the sign-in
 button, account menu, route-aware app navigation, profile forms/confirmation dialog and
 progress sharing, Repo Roast UI/sharing, connect form, pipeline runner, overview tracker,
-request walkthrough, quizzes, the debug detective board and the debug signal trace.
+request walkthrough, quizzes, the debug detective board, the debug signal trace and the collapsible agent-prompt card.
 
 ## Data Model
 
@@ -684,10 +692,46 @@ Append-only. Newest last.
 - **2026-12-06 — Remove `/community` and replace it with direct share-to-remix links (`/remix/[shareId]`).**
   Removed `src/app/(app)/community/page.tsx` and the Community item in `UserMenu`, while keeping the LinkedIn and Telegram links in `SiteFooter`. Added link-based sharing on `ready` project cards (`shareProjectAction` generates an unguessable `shareId` stored on `projects/{pid}`) and `/remix/[shareId]` (public preview for signed-out visitors redirecting to `/login?next=/remix/[shareId]`, and one-click `remixProjectAction` for signed-in users). Remixing copies `snapshot/main`, `guidebook/main`, and `lessons/*` into a new `ready` project owned by the remixer with `remixedFrom` attribution (`"Remixed from [Name]"` badge), starts at 0 progress (never sharing the creator's `progress/{uid}` or `debugSessions`), prevents duplicate remixes of the same source project for the same user, allows chained sharing/remixing, does not count toward `users/{uid}.projectsCreatedCount` (and allows deleting remixed projects without changing the cap), and disables Debug & Learn and Repo Roast on remixes in both UI and server routes/actions to avoid extra LLM credit spend.
   Rejected: a public community directory (explicitly out of scope per user), re-ingesting shared repos (wastes GitHub/LLM credits), and enabling Debug & Learn on remixes (costs DeepSeek credits).
+- **2026-12-11 — Debug sessions end with a copy-paste prompt for the user's own coding agent.**
+  Vibe-coders already keep a coding agent open; the missing step after “here is the bug” is
+  handing that agent a complete, file-specific brief. The debug session page now renders a
+  collapsible **Fix it in your coding agent** card above the quiz, with one-click copy. The
+  prompt is assembled deterministically from the stored session (`buildDebugAgentPrompt`):
+  repo, detected stack, symptom, suspects re-ranked high → medium → low, audited evidence and
+  trace paths, the stored fix plan and guardrail rules that keep the agent from refactoring or
+  inventing files. This is a formatting/transcription step over data the model already
+  produced, so it adds no prompt version, no model call, no latency and no debug-quota spend.
+  Rejected: a second LLM call to write the agent prompt (cost, latency and new hallucination
+  surface for zero extra information); a long always-expanded block (it would bury the quiz);
+  and a generic “describe your bug to your agent” template (the value is the real paths and
+  ranked suspects, which a generic template cannot supply).
 
 ## Change Log
 
 Newest first.
+
+- **2026-12-11 — Add a copy-paste coding-agent fix prompt to the bottom of every debug session.**
+  Files: `src/lib/debug-agent-prompt.ts`, `src/lib/debug-agent-prompt.test.ts`,
+  `src/components/projects/debug-agent-prompt.tsx`,
+  `src/app/(app)/projects/[id]/debug/[sid]/page.tsx`, `PROJECT_CONTEXT.md`.
+  Why: Gekonstruct's users are vibe-coders who already have Cursor/Claude Code/Copilot open.
+  The session explained the bug; the next useful step is a ready-to-paste brief that lets their
+  agent fix it in one pass instead of guessing which files are involved.
+  What: `buildDebugAgentPrompt` deterministically turns the stored session into a full bug
+  report — repo URL, detected stack, reported symptom, suspects re-ranked high → medium → low
+  with their real evidence paths, the audited signal trace, the stored ordered fix plan, a
+  de-duplicated “read these files first” list and guardrail rules (read evidence first, fix
+  Suspect 1 first, smallest change, no new dependencies, report unrelated failures, run
+  typecheck/tests/build, summarise changed files and how to verify). The new client
+  `DebugAgentPrompt` card sits between the Geko tip and the quiz, collapsed by default, with
+  **Copy prompt** / **Show prompt** controls, a manual-select fallback when clipboard access is
+  blocked, and a line count. No extra model call, prompt-version bump or debug quota is used.
+  Verify: `npm run typecheck`, `npm run lint`, `npm test` (18 files, 140/140) and
+  `npm run build` green. Manual: open a completed debug session, confirm the collapsed
+  **Fix it in your coding agent** card renders directly above the quiz; click **Show prompt**
+  and check that Suspect 1 is the highest-confidence cause, every evidence/trace path appears,
+  the fix steps keep their order and the rules are present; click **Copy prompt** and paste
+  into a coding agent to confirm the full markdown arrives.
 
 - **2026-12-06 — Remove Community page/nav and add ready-project Share & Remix flow.**
   Files: `src/app/(app)/community/page.tsx` (removed), `src/components/app/user-menu.tsx`,

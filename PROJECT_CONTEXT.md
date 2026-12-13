@@ -146,7 +146,7 @@ short subtitle, two CTAs, limits line) above a full-width sample-pipeline window
 mac-style red/yellow/green dots, followed by the pathways, how-it-works and closing CTA.
 Signed-in visitors are redirected to `/dashboard`; signing out returns them to `/`.
 
-Last verified: 2026-12-13 — `npx tsc --noEmit`, `npm run lint`, `npx vitest run` (198/198 across 26 files), and `npm run build` green. Checkout is consolidated on Paddle (`/pricing`, `/api/billing/checkout`, `/api/webhooks/paddle`), plan-aware project/debug limits, CONTEXT.md generation and PDF export are live. Paddle environment consistency is enforced server-side: `isPaddleConfigured()` disables checkout when the `pdl_sdbx_`/`pdl_live_` API key and the `test_`/`live_` client token (or the optional `NEXT_PUBLIC_PADDLE_ENVIRONMENT` override) point at different environments. Live Paddle catalog (2 products, 5 USD prices), live client-side token, and live notification destination (`https://gekonstruct.dev/api/webhooks/paddle`) are created; webhooks verify Paddle's live `/ips` CIDR allowlist alongside `Paddle-Signature` HMAC-SHA256, store `paddleCustomerId` (`ctm_…`) for Paddle Retain (`pwCustomer`), and public legal/contact pages (`/terms`, `/privacy`, `/refund`, plus `support@gekonstruct.dev` in `SiteFooter`) are live. Checkout stays disabled locally until a live `PADDLE_API_KEY` (`pdl_live_…`) is added and live account verification + `gekonstruct.dev` website approval complete (see Known Issues). Firestore rules for `purchases` and `webhookEvents` are deployed to `gekonstruct-14174`. `PipelineRunner` renders a connected signal-trace rail with circular dot nodes, immediate green state on finished stages, and live pulse/sweep animations. Underlying concept panel removed end-to-end from Debug & Learn pathway. Signal trace in Debug & Learn pathway renders hop text stably without scaling/bouncing animations. Architecture uses a four-section pager, React Flow skill map,
+Last verified: 2026-12-13 — `npx tsc --noEmit`, `npm run lint`, `npx vitest run` (201/201 across 27 files), and `npm run build` green. Checkout is consolidated on Paddle (`/pricing`, `/api/billing/checkout`, `/api/webhooks/paddle`), plan-aware project/debug limits, CONTEXT.md generation and PDF export are live. Paddle environment consistency is enforced server-side: `isPaddleConfigured()` disables checkout when the `pdl_sdbx_`/`pdl_live_` API key and the `test_`/`live_` client token (or the optional `NEXT_PUBLIC_PADDLE_ENVIRONMENT` override) point at different environments. Live Paddle catalog (2 products, 5 USD prices), live client-side token, and live notification destination (`https://gekonstruct.dev/api/webhooks/paddle`) are created; webhooks verify Paddle's live `/ips` CIDR allowlist alongside `Paddle-Signature` HMAC-SHA256, store `paddleCustomerId` (`ctm_…`) for Paddle Retain (`pwCustomer`), and public legal/contact pages (`/terms`, `/privacy`, `/refund`, plus `support@gekonstruct.dev` in `SiteFooter`) are live. While `PADDLE_API_KEY` is unconfigured for live (founder under 18 / verification pending), `/pricing` keeps **Buy Flex pack** and **Start Builder** clickable and opens a minimal early-access pricing survey saved to `pricingFeedback` via `submitPricingSurveyAction`. Firestore rules for `purchases` and `webhookEvents` are deployed to `gekonstruct-14174`. `PipelineRunner` renders a connected signal-trace rail with circular dot nodes, immediate green state on finished stages, and live pulse/sweep animations. Underlying concept panel removed end-to-end from Debug & Learn pathway. Signal trace in Debug & Learn pathway renders hop text stably without scaling/bouncing animations. Architecture uses a four-section pager, React Flow skill map,
 and a saved, step-by-step request walkthrough;
 Foundations include a progressive Monaco split workspace; Debug includes
 the detective board and the audited signal trace of how data moves between components. Ready projects can be shared via `/remix/[shareId]` so others can remix Architecture Map + Foundations at 0 progress without counting toward the 3-project cap (Debug & Learn and Repo Roast disabled on remixes). Projects include icon-only deletion with confirmation on Queued and remixed projects. Profile sharing renders a branded PNG and uses native file sharing
@@ -208,7 +208,7 @@ not replace missing tester results with synthetic events.
                  remixProjectAction, completeLesson, completeDebugSession,
                  markOverviewSectionViewed, markRequestStepUnderstood,
                  updateDisplayName, clearUserProgress, roastProjectAction,
-                 generateContextMd, exportToPdf
+                 generateContextMd, exportToPdf, submitPricingSurveyAction
   route handlers: pipeline stages (idempotent, ≤60s), debug (/api/debug/run),
                  billing checkout (/api/billing/checkout), Paddle webhook
                  (/api/webhooks/paddle)
@@ -216,10 +216,12 @@ not replace missing tester results with synthetic events.
            → Paddle.js overlay (`pwCustomer` passed when `paddleCustomerId` is stored);
            webhooks verify dynamic `/ips` CIDR allowlist + `Paddle-Signature`, dedupe
            `webhookEvents/{id}`, then fulfill Flex transactions / Builder subscriptions
-           and persist `paddleCustomerId` in Firestore transactions (admin SDK only)
+           and persist `paddleCustomerId` in Firestore transactions (admin SDK only);
+           when `!isPaddleConfigured()`, `/pricing` buttons open `PricingSurveyDialog` →
+           `submitPricingSurveyAction` → `pricingFeedback/{id}`
   lib: firebase/client (browser), firebase/admin (server), github, projects, debug, llm,
        prompts, lessons, quiz, badges, analytics, context-generator, pdf-generator, pdf-text,
-       billing/{catalog,purchases,fulfillment,providers,environment,paddle,paddle-ips,paddle-signature,webhook-events},
+       billing/{catalog,purchases,fulfillment,providers,environment,paddle,paddle-ips,paddle-signature,pricing-survey,webhook-events},
        paddle-client (browser),
        domain/{project,architecture,lesson,progress,event,debug,repo-roast,context-md,user},
        pipeline/{ingest,stack,architecture,lessons,debug,debug-runner}
@@ -228,7 +230,7 @@ not replace missing tester results with synthetic events.
   projects/{pid}
   projects/{pid}/{snapshot/main, repoRoast/main, events/{eid}, guidebook/main, lessons/{lid},
                  debugSessions/{sid}, progress/{uid}, contextMd/main}
-  purchases/{purchaseId}, webhookEvents/{eventId}
+  purchases/{purchaseId}, webhookEvents/{eventId}, pricingFeedback/{feedbackId}
 ```
 
 Routes as built: `/` (landing, signed-out only — a signed-in visitor is redirected to
@@ -381,6 +383,10 @@ As built through 2026-12-12 (all timestamps are epoch **milliseconds**, not Fire
 - `webhookEvents/{eventId}` — processed Paddle event ids (`paddle_evt_…`).
   `{ provider, eventId, processedAt }`; a webhook is skipped when the id
   already exists, and marked only after successful processing so a thrown handler is retried.
+- `pricingFeedback/{feedbackId}` — admin-only early-access pricing intent responses
+  (unmatched by browser rules so clients cannot read others' emails/notes).
+  `{ productId, wouldPay: 'yes'|'maybe'|'no', reason: string|null, note: string|null,
+  notifyEmail: string|null, uid: string|null, createdAt }`.
 
 ## Env & Secrets
 
@@ -915,9 +921,43 @@ Append-only. Newest last.
   - Added `/terms`, `/privacy`, `/refund` (`LegalPage` shell) and direct legal + `mailto:support@gekonstruct.dev` links in `SiteFooter` for Paddle domain/account verification.
   Rejected: hardcoding Paddle's IP list (rotates over time), trusting `customer_id` across sandbox/live boundaries in `POST /transactions` (sandbox `ctm_` IDs fail in live), and embedding legal copy without footer links.
 
+- **2026-12-13 — Turn closed `/pricing` checkout buttons into an early-access pricing survey.**
+  Because live Paddle payouts/KYC require 18+ (~5 months away), `/pricing` keeps the real
+  **Buy Flex pack** and **Start Builder** buttons interactive when `isPaddleConfigured()` is
+  `false`, opening `PricingSurveyDialog` instead of disabling them. Submissions validate with
+  `PricingSurveyInputSchema` and write server-side to `pricingFeedback/{id}` (supporting both
+  signed-in and signed-out visitors) while preserving the full Paddle checkout path whenever
+  `available === true`.
+  Rejected: removing `/pricing` or unlocking all paid features for free (loses willingness-to-pay
+  signal and exposes DeepSeek API spend); a generic homepage yes/no poll (weaker intent signal
+  than clicking a concrete price tier).
+
 ## Change Log
 
 Newest first.
+
+- **2026-12-13 — Refresh `README.md` with current features, Shields.io badges, and MIT `LICENSE`.**
+  Files: `README.md`, `LICENSE` (new), `PROJECT_CONTEXT.md`.
+  Why: reflect Share & Remix, `CONTEXT.md` generation, PDF export, Debug & Learn agent prompt,
+  Paddle plans/early-access survey, shields.io stack badges, and MIT licensing.
+  How to verify: inspect `README.md` (render preview on GitHub) and confirm `LICENSE` is linked.
+
+- **2026-12-13 — Early-access pricing survey on `/pricing` when checkout is closed.**
+  Files: `src/lib/billing/pricing-survey.ts` (new), `src/lib/billing/pricing-survey.test.ts` (new),
+  `src/app/actions/pricing-survey.ts` (new), `src/components/billing/pricing-survey-dialog.tsx` (new),
+  `src/components/billing/pricing-checkout.tsx`, `PROJECT_CONTEXT.md`.
+  Why: collect real willingness-to-pay signal and early-beta feedback while live Paddle payouts
+  wait for the founder's 18th birthday, without removing pricing or exposing uncapped LLM usage.
+  What:
+  - Added `PricingSurveyInputSchema` + `submitPricingSurveyAction` writing validated responses to
+    `pricingFeedback`.
+  - Updated `PricingCheckout` so clicking **Buy Flex pack** or **Start Builder** opens
+    `PricingSurveyDialog` when `!available`, capturing `productId`, `wouldPay` (`yes`/`maybe`/`no`),
+    optional reason/note/launch email, and preserving Paddle checkout when `available === true`.
+  How to verify: `npx tsc --noEmit`, `npm run lint`, `npx vitest run` (201/201 across 27 files),
+  and `npm run build` pass. With `isPaddleConfigured()` false (e.g. `PADDLE_API_KEY` still
+  sandbox), open `/pricing`, click **Buy Flex pack** or **Start Builder**, confirm the survey modal
+  opens for that selected tier, submit an answer, and check `pricingFeedback` in Firestore.
 
 - **2026-12-13 — Live Paddle migration prep (catalog, Retain `pwCustomer`, `/ips` allowlist, legal pages).**
   Files: `src/lib/domain/user.ts`, `src/lib/billing/fulfillment.ts`, `src/lib/billing/paddle.ts`,

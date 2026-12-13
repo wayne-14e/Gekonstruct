@@ -1,40 +1,58 @@
 # Gekonstruct 🦎
 
-**Understand the code you build with AI.**
+**You vibe-coded it. Now own it.**
 
-Gekonstruct turns a public GitHub repository into a practical, gamified guide to its own
-codebase. Follow the architecture, learn the foundations, or investigate a bug with Geko the
-chameleon as your guide.
+[![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=flat-square&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19-149ECA?style=flat-square&logo=react&logoColor=white)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![Firebase](https://img.shields.io/badge/Firebase-Auth_%26_Firestore-DD2C00?style=flat-square&logo=firebase&logoColor=white)](https://firebase.google.com/)
+[![Paddle](https://img.shields.io/badge/Billing-Paddle-5be000?style=flat-square)](https://www.paddle.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-5be000?style=flat-square)](LICENSE)
+
+Gekonstruct turns any public GitHub repository into a gamified, plain-English guidebook to your own code — narrated by Geko the chameleon. Every explanation, trace, and quiz question is grounded in real files from your repo.
+
+---
 
 ## What you can do
 
-- **Architecture Map** — explore how your app is organized, how requests move through it, and
-  where important concepts live.
-- **Foundations** — learn your project through ordered lessons, real code examples, and quizzes.
-- **Debug & Learn** — describe a symptom to get likely causes and fix directions grounded in
-  your repository. Gekonstruct explains; it does not edit your code.
-- **Repo Roast** — get a one-line, good-natured roast tied to a real file, then share it as an
-  image or caption.
-- **Track your progress** — earn XP and badges as you learn.
+- **Architecture Map** — Explore an interactive React Flow skill map, step through request flows, and read key concepts linked to real repo files.
+- **Foundations** — Learn your codebase in reading order inside a Monaco split workspace with highlighted code and server-graded quizzes.
+- **Debug & Learn** — Describe a bug to get a signal trace across your files, ranked causes with code evidence, fix steps, a one-click **Fix it in your coding agent** prompt, and a quiz.
+- **Share & Remix** — Share any ready project via `/remix/[shareId]` so others can preview or remix the map and lessons without touching your progress.
+- **CONTEXT.md & PDF Export** — Generate an agent-ready `CONTEXT.md` (Builder) or export Architecture Map and Foundations summaries as PDFs (Flex & Builder).
+- **Repo Roast & Progress** — Get one file-backed roast per project, shareable progress cards, XP, and badges (`map-reader`, `foundation-builder`, `bug-whisperer`).
 
 ## How it works
 
-1. Sign in with Google and connect a public GitHub repository.
-2. Gekonstruct reads and filters a bounded snapshot of the repository, then detects its stack.
-3. AI creates a codebase-specific guidebook and learning pathways.
-4. Explore the guide, complete quizzes, or use Debug & Learn when something goes wrong.
+1. Sign in with Google and paste a public GitHub repository URL.
+2. Gekonstruct reads a bounded snapshot (up to 60 files / 150k chars — skipping `node_modules`, lockfiles, binaries, and `.env*`) and detects your stack.
+3. The pipeline builds your Architecture Map and Foundations lessons in ordered stages.
+4. Explore the pathways, pass quizzes for XP, or run Debug & Learn when something breaks.
 
-Gekonstruct is read-only: it does not push commits, open pull requests, or modify your
-repository. Private repositories are not supported.
+Gekonstruct is **read-only**: it never commits, opens PRs, or edits your repository.
+
+---
+
+## Plans
+
+| Plan | Price | Includes |
+|---|---|---|
+| **Free** | $0 | 3 connected repos, Architecture Map, Foundations, 2 Debug sessions/project |
+| **Flex** | From $2 (one-time) | +1 / +2 / +5 permanent repo slots, 5 Debug sessions/project, PDF export (30 days) |
+| **Builder** | $12/mo or $120/yr | 10 repo slots, unlimited Debug sessions, `CONTEXT.md` generation, PDF export |
+
+Billing is built on **Paddle** (Merchant of Record). While checkout is in early-access mode, `/pricing` collects quick pricing feedback via an intent survey.
+
+---
 
 ## Run locally
 
 ### Requirements
 
-- Node.js 22
-- npm
-- A Firebase project with Google Authentication and Firestore enabled
-- A DeepSeek API key
+- **Node.js 22.x** and **npm**
+- A **Firebase** project with Google Auth + Firestore enabled
+- A **DeepSeek** API key
 
 ### Setup
 
@@ -45,61 +63,51 @@ npm install
 cp .env.example .env.local
 ```
 
-Fill in `.env.local` with your Firebase web configuration, the Firebase Admin service-account
-JSON, and your DeepSeek API key. Keep server secrets private and never commit `.env.local`.
-An optional GitHub token raises the unauthenticated GitHub API rate limit.
-
-Start the app:
+Fill `.env.local` with your Firebase, DeepSeek, and (optionally) GitHub / Paddle variables, then start the dev server:
 
 ```bash
 npm run dev
 ```
 
-Then open [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:3000](http://localhost:3000).
 
 ## Environment variables
 
-See [`.env.example`](.env.example) for the full list and comments.
+See [`.env.example`](.env.example) for the complete annotated template. Never commit `.env.local` or expose server-only keys.
 
-| Variable | Use |
-|---|---|
-| `NEXT_PUBLIC_APP_URL` | Application URL used for metadata and redirects |
-| `NEXT_PUBLIC_FIREBASE_*` | Firebase browser configuration |
-| `FIREBASE_SERVICE_ACCOUNT` | Server-only Firebase Admin service-account JSON |
-| `DEEPSEEK_API_KEY` | Server-only key for analysis and Repo Roast |
-| `DEEPSEEK_MODEL` | Optional model override; defaults to `deepseek-flash` |
-| `DEEPSEEK_BASE_URL` | Optional compatible API endpoint override |
-| `GITHUB_TOKEN` | Optional token for higher GitHub API limits |
+| Variable | Scope | Purpose |
+|---|---|---|
+| `NEXT_PUBLIC_APP_URL` | Public | Base URL for metadata and redirects |
+| `NEXT_PUBLIC_FIREBASE_*` | Public | Firebase client SDK config |
+| `FIREBASE_SERVICE_ACCOUNT` | Server | Firebase Admin JSON credential |
+| `DEEPSEEK_API_KEY` | Server | DeepSeek API key (`DEEPSEEK_MODEL`, `DEEPSEEK_BASE_URL` optional) |
+| `GITHUB_TOKEN` | Server | Optional; raises GitHub API rate limit |
+| `SUPPORT_EMAIL` | Server | Support contact email (defaults to `support@gekonstruct.dev`) |
+| `PADDLE_API_KEY` / `PADDLE_WEBHOOK_SECRET` | Server | Paddle Billing API key & webhook signing secret |
+| `NEXT_PUBLIC_PADDLE_CLIENT_TOKEN` | Public | Paddle.js client token (`test_…` or `live_…`) |
+| `PADDLE_*_PRICE_ID` | Server | Five catalog price IDs (`FLEX_1`, `FLEX_2`, `FLEX_5`, `BUILDER_MONTHLY`, `BUILDER_ANNUAL`) |
 
-`NEXT_PUBLIC_*` Firebase values are browser configuration, not service-account credentials.
-Never expose `FIREBASE_SERVICE_ACCOUNT` or `DEEPSEEK_API_KEY` to client code.
-
-## Project limits
-
-- Public GitHub repositories only.
-- Up to 3 connected projects per account.
-- One Repo Roast per project.
-- Ingestion keeps up to 60 files and 150,000 characters, with per-file and binary/build-output
-  exclusions.
-- Free-plan Debug & Learn allows up to 2 sessions per project.
-
-## Development commands
+## Scripts
 
 ```bash
-npm run dev        # Start the local development server
+npm run dev        # Start Next.js dev server
 npm run lint       # Run ESLint
-npm run typecheck  # Run TypeScript checks
-npm test           # Run Vitest
-npm run build      # Create a production build
-npm start          # Serve the production build
+npm run typecheck  # Run TypeScript (tsc --noEmit)
+npm test           # Run Vitest unit tests
+npm run build      # Production build
+npm start          # Serve production build
 ```
 
-## Community
+---
 
-- Telegram channel: [@gekonstruct](https://t.me/gekonstruct)
-- Vibe-coder community chat: [@gekonstruct_chat](https://t.me/gekonstruct_chat)
+## Community & Links
 
-## Product validation
+- Telegram updates: [@gekonstruct](https://t.me/gekonstruct)
+- Feedback chat: [@gekonstruct_chat](https://t.me/gekonstruct_chat)
+- LinkedIn: [Gekonstruct](https://www.linkedin.com/company/gekonstruct/)
+- Validation checklist: [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md)
+- Support: [support@gekonstruct.dev](mailto:support@gekonstruct.dev)
 
-The five-tester checklist and success metrics are documented in
-[`docs/TEST_PLAN.md`](docs/TEST_PLAN.md).
+## License
+
+Released under the [MIT License](LICENSE).

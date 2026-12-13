@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PricingSurveyDialog } from "@/components/billing/pricing-survey-dialog";
 import { PlanBadge } from "@/components/billing/plan-badge";
 import {
   BUILDER_PLANS,
@@ -55,6 +56,7 @@ export function PricingCheckout({
   const [flexPackId, setFlexPackId] = useState<FlexPackId>("flex-1");
   const [builderInterval, setBuilderInterval] = useState<BuilderInterval>("annual");
   const [pendingProductId, setPendingProductId] = useState<ProductId | null>(null);
+  const [surveyProductId, setSurveyProductId] = useState<ProductId | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -69,6 +71,12 @@ export function PricingCheckout({
       : PRODUCTS["builder-monthly"];
 
   async function start(productId: ProductId) {
+    if (!available) {
+      setError(null);
+      setSurveyProductId(productId);
+      return;
+    }
+
     if (!signedIn) {
       router.push(`/login?next=${encodeURIComponent("/pricing")}`);
       return;
@@ -302,13 +310,8 @@ export function PricingCheckout({
                     size="sm"
                     variant={featured ? "default" : "outline"}
                     className="w-full"
-                    disabled={!available || pendingProductId !== null}
+                    disabled={pendingProductId !== null}
                     onClick={() => productId && start(productId)}
-                    title={
-                      available
-                        ? undefined
-                        : "Checkout is being configured. Email support@gekonstruct.dev."
-                    }
                   >
                     {busy ? (
                       <Loader2 className="animate-spin" aria-hidden="true" />
@@ -344,17 +347,26 @@ export function PricingCheckout({
         </p>
         {!available ? (
           <p className="text-[#ffd57a]">
-            Checkout is not configured yet. Email{" "}
+            Early access beta — paid checkout opens soon. Click{" "}
+            <span className="text-foreground">Buy Flex pack</span> or{" "}
+            <span className="text-foreground">Start Builder</span> to share quick
+            pricing feedback, or email{" "}
             <a
               href="mailto:support@gekonstruct.dev"
               className="text-primary underline-offset-4 hover:underline"
             >
               support@gekonstruct.dev
-            </a>{" "}
-            if you would like to buy a plan now.
+            </a>
+            .
           </p>
         ) : null}
       </div>
+
+      <PricingSurveyDialog
+        productId={surveyProductId}
+        signedIn={signedIn}
+        onClose={() => setSurveyProductId(null)}
+      />
     </div>
   );
 }

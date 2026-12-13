@@ -29,6 +29,7 @@ export type EntitlementUpdate = Partial<
     | "builderStatus"
     | "builderProvider"
     | "builderSubscriptionId"
+    | "paddleCustomerId"
     | "extraProjectSlots"
   >
 >;
@@ -105,6 +106,7 @@ export type FulfillOneTimeInput = {
   providerRef: string;
   productId: ProductId;
   amountCents: number;
+  paddleCustomerId?: string | null;
   note?: string | null;
 };
 
@@ -162,7 +164,10 @@ export async function fulfillOneTimePurchase(
       }
     }
 
-    const updates = applyFlexPurchase(parsedUser.data, product, now);
+    const updates: EntitlementUpdate = {
+      ...applyFlexPurchase(parsedUser.data, product, now),
+      ...(input.paddleCustomerId ? { paddleCustomerId: input.paddleCustomerId } : {}),
+    };
 
     const purchase: PurchaseDoc = {
       id: input.purchaseId,
@@ -195,6 +200,7 @@ export type FulfillSubscriptionInput = {
   until: number;
   interval: BuilderInterval;
   subscriptionId: string;
+  paddleCustomerId?: string | null;
   status?: Extract<BuilderStatus, "active" | "past_due">;
 };
 
@@ -243,14 +249,17 @@ export async function fulfillSubscriptionPurchase(
       throw new Error(`Purchase ${input.purchaseId} belongs to a different user.`);
     }
 
-    const updates = applyBuilderPeriod(parsedUser.data, {
-      until: input.until,
-      interval: input.interval,
-      provider: input.provider,
-      subscriptionId: input.subscriptionId,
-      status: input.status ?? "active",
-      now,
-    });
+    const updates: EntitlementUpdate = {
+      ...applyBuilderPeriod(parsedUser.data, {
+        until: input.until,
+        interval: input.interval,
+        provider: input.provider,
+        subscriptionId: input.subscriptionId,
+        status: input.status ?? "active",
+        now,
+      }),
+      ...(input.paddleCustomerId ? { paddleCustomerId: input.paddleCustomerId } : {}),
+    };
 
     const purchase: PurchaseDoc = {
       id: input.purchaseId,
@@ -279,6 +288,7 @@ export type SubscriptionStateInput = {
   subscriptionId: string;
   interval: BuilderInterval;
   until: number;
+  paddleCustomerId?: string | null;
   status: Extract<BuilderStatus, "active" | "past_due" | "cancelled" | "expired">;
 };
 
@@ -300,7 +310,7 @@ export async function applySubscriptionState(
       throw new Error(`Cannot update subscription for invalid user ${input.uid}.`);
     }
 
-    const updates =
+    const baseUpdates =
       input.status === "active" || input.status === "past_due"
         ? applyBuilderPeriod(parsedUser.data, {
             until: input.until,
@@ -315,6 +325,11 @@ export async function applySubscriptionState(
             status: input.status,
             now,
           });
+
+    const updates: EntitlementUpdate = {
+      ...baseUpdates,
+      ...(input.paddleCustomerId ? { paddleCustomerId: input.paddleCustomerId } : {}),
+    };
 
     tx.update(userRef, updates);
   });

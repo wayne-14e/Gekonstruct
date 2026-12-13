@@ -106,6 +106,7 @@ export default async function PricingPage({
               currentPlan={plan}
               currentPlanUntil={until}
               extraProjectSlots={profile?.extraProjectSlots ?? 0}
+              paddleCustomerId={profile?.paddleCustomerId ?? null}
               available={isPaddleConfigured()}
               notice={noticeFor(params.checkout)}
             />

@@ -1,5 +1,7 @@
 "use client";
 
+import { paddleEnvironmentForClient } from "@/lib/billing/environment";
+
 /**
  * Minimal Paddle.js loader. Paddle's hosted SDK ships as a CDN script, so this
  * avoids another npm dependency while keeping checkout inside the app (the
@@ -12,6 +14,7 @@ type PaddleInstance = {
   Environment: { set(environment: "sandbox" | "production"): void };
   Initialize(options: {
     token: string;
+    pwCustomer?: { id: string };
     eventCallback?: (event: PaddleEvent) => void;
   }): void;
   Checkout: {
@@ -34,6 +37,12 @@ declare global {
 
 const SCRIPT_SRC = "https://cdn.paddle.com/paddle/v2/paddle.js";
 let loader: Promise<PaddleInstance> | null = null;
+let initializedCustomerId: string | null = null;
+
+function validPaddleCustomerId(value: string | null | undefined): string | null {
+  const trimmed = value?.trim();
+  return trimmed && trimmed.startsWith("ctm_") ? trimmed : null;
+}
 
 function clientToken(): string {
   const token = process.env.NEXT_PUBLIC_PADDLE_CLIENT_TOKEN?.trim();
@@ -42,9 +51,10 @@ function clientToken(): string {
 }
 
 function environment(token: string): "sandbox" | "production" {
-  const configured = process.env.NEXT_PUBLIC_PADDLE_ENVIRONMENT?.trim();
-  if (configured === "sandbox" || configured === "production") return configured;
-  return token.startsWith("test_") ? "sandbox" : "production";
+  return (
+    paddleEnvironmentForClient(token, process.env.NEXT_PUBLIC_PADDLE_ENVIRONMENT) ??
+    "production"
+  );
 }
 
 function loadScript(): Promise<void> {
@@ -71,31 +81,54 @@ function loadScript(): Promise<void> {
   });
 }
 
-async function initPaddle(): Promise<PaddleInstance> {
+async function initPaddle(paddleCustomerId?: string | null): Promise<PaddleInstance> {
   const token = clientToken();
   await loadScript();
 
   const paddle = window.Paddle;
   if (!paddle) throw new Error("Paddle.js did not load.");
 
-  paddle.Environment.set(environment(token));
-  paddle.Initialize({ token });
+  // Live ("production") is Paddle.js's default; only set Environment for sandbox.
+  if (environment(token) === "sandbox") {
+    paddle.Environment.set("sandbox");
+  }
+
+  const customerId = validPaddleCustomerId(paddleCustomerId);
+  paddle.Initialize({
+    token,
+    ...(customerId ? { pwCustomer: { id: customerId } } : {}),
+  });
+  initializedCustomerId = customerId;
   return paddle;
 }
 
-function paddleInstance(): Promise<PaddleInstance> {
-  loader ??= initPaddle().catch((error: unknown) => {
+function paddleInstance(paddleCustomerId?: string | null): Promise<PaddleInstance> {
+  const nextCustomerId = validPaddleCustomerId(paddleCustomerId);
+  if (loader && nextCustomerId && nextCustomerId !== initializedCustomerId) {
     loader = null;
+  }
+
+  loader ??= initPaddle(nextCustomerId).catch((error: unknown) => {
+    loader = null;
+    initializedCustomerId = null;
     throw error;
   });
   return loader;
 }
 
+/** Initialize Paddle.js (used by Retain when a signed-in user has a Paddle customer id). */
+export async function ensurePaddleInitialized(
+  paddleCustomerId?: string | null,
+): Promise<void> {
+  await paddleInstance(paddleCustomerId);
+}
+
 export async function openPaddleCheckout(input: {
   transactionId: string;
   successUrl: string;
+  paddleCustomerId?: string | null;
 }): Promise<void> {
-  const paddle = await paddleInstance();
+  const paddle = await paddleInstance(input.paddleCustomerId);
   paddle.Checkout.open({
     transactionId: input.transactionId,
     settings: {

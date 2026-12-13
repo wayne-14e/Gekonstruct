@@ -1,10 +1,19 @@
 import { NextResponse } from "next/server";
 import { handlePaddleWebhook } from "@/lib/billing/paddle";
+import { isAllowedPaddleWebhookRequest } from "@/lib/billing/paddle-ips";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
 export async function POST(request: Request) {
+  const ipCheck = await isAllowedPaddleWebhookRequest(request.headers);
+  if (!ipCheck.allowed) {
+    return NextResponse.json(
+      { received: false, error: ipCheck.reason },
+      { status: ipCheck.status },
+    );
+  }
+
   const rawBody = await request.text();
 
   try {

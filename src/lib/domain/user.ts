@@ -58,6 +58,8 @@ export const UserDocSchema = z.object({
   builderStatus: BuilderStatusSchema.nullable().default(null),
   builderProvider: BillingProviderSchema.nullable().default(null),
   builderSubscriptionId: z.string().nullable().default(null),
+  /** Paddle customer id (`ctm_…`), saved from webhooks for Paddle Retain (`pwCustomer`). */
+  paddleCustomerId: z.string().nullable().default(null),
 
   /**
    * Permanent project slots bought through one-time Flex packs. They stay on
@@ -88,6 +90,7 @@ export function emptyUserDoc(input: {
     builderStatus: null,
     builderProvider: null,
     builderSubscriptionId: null,
+    paddleCustomerId: null,
     extraProjectSlots: 0,
   };
 }

@@ -116,7 +116,9 @@ transaction with `uid`, `purchaseId` and `productId` in `custom_data`, then Padd
 the overlay; webhooks verify `Paddle-Signature` (HMAC-SHA256 over `ts:rawBody`), dedupe via
 `webhookEvents`, and fulfill one-time Flex transactions and Builder subscription events
 inside idempotent Firestore transactions. Checkout stays disabled until the API key,
-webhook secret, client token and all five price ids are configured.
+webhook secret, client token and all five price ids are configured, and until the API key
+and client token resolve to the same Paddle environment (a partial sandbox → live swap
+fails closed).
 
 **M6 Polish — done (2026-11-20).** All three badges are awarded once and shown on the profile.
 Firestore analytics now cover all eleven BLUEPRINT §13 events: map
@@ -144,7 +146,7 @@ short subtitle, two CTAs, limits line) above a full-width sample-pipeline window
 mac-style red/yellow/green dots, followed by the pathways, how-it-works and closing CTA.
 Signed-in visitors are redirected to `/dashboard`; signing out returns them to `/`.
 
-Last verified: 2026-12-13 — `npx tsc --noEmit`, `npm run lint`, `npx vitest run` (176/176 across 23 files), and `npm run build` green. Checkout is consolidated on Paddle (`/pricing`, `/api/billing/checkout`, `/api/webhooks/paddle`), plan-aware project/debug limits, CONTEXT.md generation and PDF export are live. Firestore rules for `purchases` and `webhookEvents` are deployed to `gekonstruct-14174`. Live payment verification still needs a Paddle account, five price ids, the API key, client token and webhook secret (see Known Issues). `PipelineRunner` renders a connected signal-trace rail with circular dot nodes, immediate green state on finished stages, and live pulse/sweep animations. Underlying concept panel removed end-to-end from Debug & Learn pathway. Signal trace in Debug & Learn pathway renders hop text stably without scaling/bouncing animations. Architecture uses a four-section pager, React Flow skill map,
+Last verified: 2026-12-13 — `npx tsc --noEmit`, `npm run lint`, `npx vitest run` (198/198 across 26 files), and `npm run build` green. Checkout is consolidated on Paddle (`/pricing`, `/api/billing/checkout`, `/api/webhooks/paddle`), plan-aware project/debug limits, CONTEXT.md generation and PDF export are live. Paddle environment consistency is enforced server-side: `isPaddleConfigured()` disables checkout when the `pdl_sdbx_`/`pdl_live_` API key and the `test_`/`live_` client token (or the optional `NEXT_PUBLIC_PADDLE_ENVIRONMENT` override) point at different environments. Live Paddle catalog (2 products, 5 USD prices), live client-side token, and live notification destination (`https://gekonstruct.dev/api/webhooks/paddle`) are created; webhooks verify Paddle's live `/ips` CIDR allowlist alongside `Paddle-Signature` HMAC-SHA256, store `paddleCustomerId` (`ctm_…`) for Paddle Retain (`pwCustomer`), and public legal/contact pages (`/terms`, `/privacy`, `/refund`, plus `support@gekonstruct.dev` in `SiteFooter`) are live. Checkout stays disabled locally until a live `PADDLE_API_KEY` (`pdl_live_…`) is added and live account verification + `gekonstruct.dev` website approval complete (see Known Issues). Firestore rules for `purchases` and `webhookEvents` are deployed to `gekonstruct-14174`. `PipelineRunner` renders a connected signal-trace rail with circular dot nodes, immediate green state on finished stages, and live pulse/sweep animations. Underlying concept panel removed end-to-end from Debug & Learn pathway. Signal trace in Debug & Learn pathway renders hop text stably without scaling/bouncing animations. Architecture uses a four-section pager, React Flow skill map,
 and a saved, step-by-step request walkthrough;
 Foundations include a progressive Monaco split workspace; Debug includes
 the detective board and the audited signal trace of how data moves between components. Ready projects can be shared via `/remix/[shareId]` so others can remix Architecture Map + Foundations at 0 progress without counting toward the 3-project cap (Debug & Learn and Repo Roast disabled on remixes). Projects include icon-only deletion with confirmation on Queued and remixed projects. Profile sharing renders a branded PNG and uses native file sharing
@@ -211,12 +213,13 @@ not replace missing tester results with synthetic events.
                  billing checkout (/api/billing/checkout), Paddle webhook
                  (/api/webhooks/paddle)
   billing: POST /api/billing/checkout creates `purchases/{id}` → Paddle transaction
-           → Paddle.js overlay; `Paddle-Signature`-verified webhooks dedupe
+           → Paddle.js overlay (`pwCustomer` passed when `paddleCustomerId` is stored);
+           webhooks verify dynamic `/ips` CIDR allowlist + `Paddle-Signature`, dedupe
            `webhookEvents/{id}`, then fulfill Flex transactions / Builder subscriptions
-           in Firestore transactions (admin SDK only)
+           and persist `paddleCustomerId` in Firestore transactions (admin SDK only)
   lib: firebase/client (browser), firebase/admin (server), github, projects, debug, llm,
        prompts, lessons, quiz, badges, analytics, context-generator, pdf-generator, pdf-text,
-       billing/{catalog,purchases,fulfillment,providers,paddle,paddle-signature,webhook-events},
+       billing/{catalog,purchases,fulfillment,providers,environment,paddle,paddle-ips,paddle-signature,webhook-events},
        paddle-client (browser),
        domain/{project,architecture,lesson,progress,event,debug,repo-roast,context-md,user},
        pipeline/{ingest,stack,architecture,lessons,debug,debug-runner}
@@ -230,7 +233,7 @@ not replace missing tester results with synthetic events.
 
 Routes as built: `/` (landing, signed-out only — a signed-in visitor is redirected to
 `/dashboard`), `/pricing` (public plan comparison + Paddle checkout; sign-in required to
-buy), `/login`, `/remix/[shareId]` (public share preview + remix CTA), `/dashboard` (greeting + latest activity, guarded in
+buy), `/terms`, `/privacy`, `/refund` (public legal & policy pages), `/login`, `/remix/[shareId]` (public share preview + remix CTA), `/dashboard` (greeting + latest activity, guarded in
 `src/app/(app)/layout.tsx`), `/profile`,
 `/projects` (owned + remixed project list + pathway progress + share button), `/projects/[id]` (pipeline runner + guidebook hub or snapshot panel),
 `/projects/[id]/overview` (architecture pathway), `/projects/[id]/learn` (Foundations list),
@@ -246,7 +249,7 @@ Key modules as built: `src/lib/firebase/{config,client,admin}.ts`, `src/lib/auth
 `src/lib/pipeline/{ingest,stack,ingest-runner,architecture,architecture-runner,
 lessons,lessons-runner,lessons-route,debug,debug-runner,runner-state}.ts`,
 `src/lib/{github,projects,debug,debug-agent-prompt,activity,llm,prompts,lessons,quiz,badges,analytics,code-language,context-generator,pdf-generator,pdf-text}.ts`,
-`src/lib/billing/{catalog,purchases,fulfillment,providers,paddle,paddle-signature,webhook-events}.ts`,
+`src/lib/billing/{catalog,purchases,fulfillment,providers,environment,paddle,paddle-ips,paddle-signature,webhook-events}.ts`,
 `src/lib/paddle-client.ts`,
 `src/lib/domain/{activity,context-md,user}.ts`,
 `src/lib/nav.ts`, `src/app/actions/{auth,projects,lessons,debug,progress,profile}.ts`,
@@ -257,7 +260,7 @@ lessons,lessons-runner,lessons-route,debug,debug-runner,runner-state}.ts`,
 `lesson-markdown.tsx`, `quiz.tsx`, `debug-quiz.tsx`, `debug-symptom-form.tsx`,
 `debug-detective.tsx`, `debug-data-path.tsx`, `debug-agent-prompt.tsx`, `share-project-button.tsx`,
 `remix-project-button.tsx`, `remixed-badge.tsx`, `context-md-panel.tsx`, `export-pdf-button.tsx`,
-`repo-roast.tsx`, `support-link.tsx`, `billing/{plan-badge,plan-summary,pricing-section,
+`repo-roast.tsx`, `support-link.tsx`, `legal-page.tsx`, `site-footer.tsx`, `billing/{plan-badge,plan-summary,pricing-section,
 pricing-checkout}.tsx`),
 `scripts/dev-session.mjs` (dev-only cookie minter).
 
@@ -282,6 +285,7 @@ As built through 2026-12-12 (all timestamps are epoch **milliseconds**, not Fire
   `builderStatus: 'active'|'past_due'|'cancelled'|'expired'|null`,
   `builderProvider: 'paddle'|null`,
   `builderSubscriptionId: string|null`,
+  `paddleCustomerId: string|null` (saved from webhooks for Paddle Retain `pwCustomer`),
   `extraProjectSlots: number` (permanent slots bought through Flex packs).
   `effectivePlan()` is the source of truth: Builder while `builderUntil > now`, else Flex
   while `flexUntil > now`, else Free; a legacy `plan` with no expiry stays active.
@@ -392,9 +396,9 @@ Names only; values live in `.env.local` (gitignored) and the host dashboard.
 | `DEEPSEEK_BASE_URL` | optional endpoint override, default `https://api.deepseek.com` |
 | `GITHUB_TOKEN` | optional, raises GitHub anonymous limit 60 req/h (used by `src/lib/github.ts`) |
 | `SUPPORT_EMAIL` | optional support inbox, default `support@gekonstruct.dev`; footer links and plan questions |
-| `PADDLE_API_KEY` | server only — transaction creation (`src/lib/billing/paddle.ts`); `pdl_sdbx_` keys select the sandbox API |
+| `PADDLE_API_KEY` | server only — transaction creation (`src/lib/billing/paddle.ts`); `pdl_sdbx_` keys select the sandbox API, `pdl_live_` keys the live API |
 | `PADDLE_WEBHOOK_SECRET` | server only — `Paddle-Signature` HMAC-SHA256 verification |
-| `NEXT_PUBLIC_PADDLE_CLIENT_TOKEN` | browser-safe — Paddle.js initialization (checkout only) |
+| `NEXT_PUBLIC_PADDLE_CLIENT_TOKEN` | browser-safe — Paddle.js initialization (checkout only); must be a `test_` token with a sandbox key or a `live_` token with a live key |
 | `NEXT_PUBLIC_PADDLE_ENVIRONMENT` | optional override (`sandbox`/`production`); otherwise inferred from the token (`test_` → sandbox) |
 | `PADDLE_FLEX_1_PRICE_ID` / `_FLEX_2_` / `_FLEX_5_` | one-time Flex prices in the Paddle dashboard |
 | `PADDLE_BUILDER_MONTHLY_PRICE_ID` / `_ANNUAL_` | Builder recurring prices |
@@ -904,10 +908,65 @@ Append-only. Newest last.
     entitlement (client-side and spoofable) and a timestamp-free signature check.
   - Paddle price ids are mapped per product in `providers.ts`; the dashboard prices must match
     `catalog.ts` because Paddle charges its own price, not the amount stored in the app.
+- **2026-12-13 — Prepare live Paddle integration: `pwCustomer`, dynamic `/ips` allowlist, and legal pages.**
+  Live Paddle catalog, live client token, and live webhook destination (`https://gekonstruct.dev/api/webhooks/paddle`) were created to mirror sandbox. Code updates:
+  - `paddle-client.ts` skips `Paddle.Environment.set` when in live (`production` is default) and passes `pwCustomer: { id: ctm_… }` when `users/{uid}.paddleCustomerId` is stored (persisted atomically from `data.customer_id` in Paddle webhook fulfillment).
+  - `/api/webhooks/paddle` validates incoming request IPs against `${paddleApiBase()}/ips` (`data.ipv4_cidrs`, cached 15 minutes with a 60s refresh-on-miss and failing closed with 503 if unreachable in production). Loopback/missing proxy headers in non-production remain allowed for local dev.
+  - Added `/terms`, `/privacy`, `/refund` (`LegalPage` shell) and direct legal + `mailto:support@gekonstruct.dev` links in `SiteFooter` for Paddle domain/account verification.
+  Rejected: hardcoding Paddle's IP list (rotates over time), trusting `customer_id` across sandbox/live boundaries in `POST /transactions` (sandbox `ctm_` IDs fail in live), and embedding legal copy without footer links.
 
 ## Change Log
 
 Newest first.
+
+- **2026-12-13 — Live Paddle migration prep (catalog, Retain `pwCustomer`, `/ips` allowlist, legal pages).**
+  Files: `src/lib/domain/user.ts`, `src/lib/billing/fulfillment.ts`, `src/lib/billing/paddle.ts`,
+  `src/lib/billing/paddle-ips.ts` (new), `src/lib/billing/paddle-ips.test.ts` (new),
+  `src/lib/paddle-client.ts`, `src/app/api/webhooks/paddle/route.ts`, `src/app/pricing/page.tsx`,
+  `src/components/billing/pricing-checkout.tsx`, `src/components/app/legal-page.tsx` (new),
+  `src/components/app/site-footer.tsx`, `src/app/{terms,privacy,refund}/page.tsx` (new),
+  `.env.example`, `PROJECT_CONTEXT.md` (plus `.env.local` updated locally with live price IDs,
+  live client token, and live webhook secret).
+  Why: mirror the tested sandbox Paddle catalog and webhook destination to live, support Paddle
+  Retain (`pwCustomer`), restrict `/api/webhooks/paddle` to Paddle's published live IPs, and
+  satisfy Paddle pre-verification readiness checks (Terms, Privacy, Refund Policy, and footer
+  contact link).
+  What:
+  - Created live Paddle products/prices (`Gekonstruct Flex Pack` + 3 packs, `Gekonstruct Builder Plan`
+    + monthly/annual), live client-side token (`live_…`), and live notification destination via
+    `paddle-live` MCP.
+  - Added `paddleCustomerId` on `UserDocSchema` + webhook fulfillment, passed `pwCustomer` into
+    `Paddle.Initialize`, and omitted `Paddle.Environment.set` for live (`production`).
+  - Added `isAllowedPaddleWebhookRequest` fetching `https://api.paddle.com/ips` (`data.ipv4_cidrs`)
+    with CIDR matching and caching, enforced in `POST /api/webhooks/paddle`.
+  - Added `/terms`, `/privacy`, and `/refund` pages plus legal + `support@gekonstruct.dev` links in
+    `SiteFooter`.
+  How to verify: `npx tsc --noEmit`, `npm run lint`, `npx vitest run` (198/198 across 26 files),
+  and `npm run build` all pass. Visit `/`, `/pricing`, `/terms`, `/privacy`, and `/refund`; confirm
+  footer links and `support@gekonstruct.dev` resolve cleanly. Once `PADDLE_API_KEY` (`pdl_live_…`),
+  `gekonstruct.dev` website approval, default payment link, payout settings, and business
+  verification are completed in Paddle, verify live checkout in staging/production.
+
+- **2026-12-13 — Fail closed when Paddle credentials point at different environments.**
+  Files: `src/lib/billing/environment.ts` (new), `src/lib/billing/environment.test.ts`
+  (new), `src/lib/billing/providers.ts`, `src/lib/billing/providers.test.ts` (new),
+  `src/lib/paddle-client.ts`, `PROJECT_CONTEXT.md`.
+  Why: a sandbox → live switch updates several env vars at once. With checkout enabled by
+  presence alone, a stale `test_` client token or `pdl_sdbx_` key could create a transaction
+  in one environment and open Paddle.js in the other, or silently keep taking sandbox
+  payments when live was intended.
+  What: `environment.ts` derives the environment from the `pdl_sdbx_`/`pdl_live_` key prefix
+  and the `test_`/`live_` token prefix (a valid `NEXT_PUBLIC_PADDLE_ENVIRONMENT` override
+  still wins, matching the previous client behaviour), and `isPaddleConfigured()` now
+  requires both to match. The browser loader reuses the same function so the gate and
+  Paddle.js cannot drift. New tests cover live/sandbox pairs, both mixed swaps, override
+  disagreement, unknown prefixes, and a missing secret or price id.
+  How to verify: `npx tsc --noEmit`, `npm run lint`, `npx vitest run` (192/192). With
+  checkout working on sandbox values, change only `NEXT_PUBLIC_PADDLE_CLIENT_TOKEN` to a
+  `live_` value and confirm `/pricing` disables every buy button and
+  `/api/billing/checkout` returns 503; restore the sandbox token and checkout works again.
+  Setting `NEXT_PUBLIC_PADDLE_ENVIRONMENT=sandbox` against live key/token values also
+  disables checkout.
 
 - **2026-12-13 — Consistent pricing navigation and landing CTA spacing.**
   Files: `src/app/page.tsx`, `src/app/pricing/page.tsx`,
@@ -1769,6 +1828,11 @@ Older entries, one line each (full detail in git history):
   of the gate on purpose: taking money without a working webhook would never grant a plan.
   The Paddle account must also be approved for live payments, and the five dashboard prices
   must match the catalog amounts.
+- **The Paddle webhook secret's environment cannot be checked in code.** Paddle never returns
+  a notification destination secret, so a stale sandbox `PADDLE_WEBHOOK_SECRET` still passes
+  the configuration gate after a sandbox → live swap. The API-key/client-token guard catches
+  most partial swaps, but the secret must be replaced by hand from the live notification
+  destination; a wrong secret is a 401 and the plan is never granted.
 - **Payment state can lag the redirect.** The success page shows a confirmation notice, but
   the plan badge updates only after the Paddle webhook is processed. A slow webhook leaves
   the old badge until refresh; fulfillment is idempotent and Paddle retries.

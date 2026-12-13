@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -25,7 +25,7 @@ import {
   type BuilderInterval,
   type UserPlan,
 } from "@/lib/domain/user";
-import { openPaddleCheckout } from "@/lib/paddle-client";
+import { ensurePaddleInitialized, openPaddleCheckout } from "@/lib/paddle-client";
 import { cn } from "@/lib/utils";
 
 type CheckoutApiResponse =
@@ -39,6 +39,7 @@ export function PricingCheckout({
   currentPlan,
   currentPlanUntil,
   extraProjectSlots,
+  paddleCustomerId,
   available,
   notice,
 }: {
@@ -46,6 +47,7 @@ export function PricingCheckout({
   currentPlan: UserPlan;
   currentPlanUntil: number | null;
   extraProjectSlots: number;
+  paddleCustomerId: string | null;
   available: boolean;
   notice: Notice;
 }) {
@@ -54,6 +56,11 @@ export function PricingCheckout({
   const [builderInterval, setBuilderInterval] = useState<BuilderInterval>("annual");
   const [pendingProductId, setPendingProductId] = useState<ProductId | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!available || !paddleCustomerId) return;
+    ensurePaddleInitialized(paddleCustomerId).catch(() => undefined);
+  }, [available, paddleCustomerId]);
 
   const flexProduct = PRODUCTS[flexPackId];
   const builderProduct =
@@ -95,6 +102,7 @@ export function PricingCheckout({
       await openPaddleCheckout({
         transactionId: data.transactionId,
         successUrl: `${window.location.origin}/pricing?checkout=success`,
+        paddleCustomerId,
       });
     } catch {
       setError("Checkout could not open. Please try again or contact support.");

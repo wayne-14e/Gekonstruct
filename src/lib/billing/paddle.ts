@@ -129,6 +129,11 @@ function billingInterval(data: Record<string, unknown>): BuilderInterval {
   return interval === "year" ? "annual" : "monthly";
 }
 
+function paddleCustomerIdFrom(data: Record<string, unknown>): string | null {
+  const value = stringAttr(data, "customer_id")?.trim() ?? null;
+  return value && value.startsWith("ctm_") ? value : null;
+}
+
 /**
  * Creates a Paddle transaction and returns its id. Paddle.js opens the overlay
  * checkout with this id, so the browser never needs an API key.
@@ -267,6 +272,7 @@ async function applySubscriptionWebhook(
   const now = Date.now();
   const status = stringAttr(data, "status") ?? "active";
   const until = accessUntil(data, product, status, now);
+  const paddleCustomerId = paddleCustomerIdFrom(data);
 
   if (
     eventType === "subscription.created" &&
@@ -284,6 +290,7 @@ async function applySubscriptionWebhook(
       until,
       interval,
       subscriptionId,
+      paddleCustomerId,
       status: builderStatusFor(status),
     });
     return;
@@ -305,6 +312,7 @@ async function applySubscriptionWebhook(
       subscriptionId,
       interval,
       until: dateMs(data.canceled_at) ?? now,
+      paddleCustomerId,
       status: "cancelled",
     });
     return;
@@ -316,6 +324,7 @@ async function applySubscriptionWebhook(
     subscriptionId,
     interval,
     until,
+    paddleCustomerId,
     status: builderStatusFor(status),
   });
 }
@@ -350,6 +359,7 @@ async function handleTransactionCompleted(
     providerRef: transactionId,
     productId: purchase.productId as ProductId,
     amountCents: purchase.amountCents,
+    paddleCustomerId: paddleCustomerIdFrom(data),
   });
 }
 

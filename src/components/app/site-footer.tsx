@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 
 function TelegramIcon() {
@@ -45,7 +46,30 @@ export function SiteFooter() {
             Gekonstruct — built for people who shipped before they understood.
           </span>
         </div>
-        <div className="flex flex-col items-start gap-2 sm:items-end">
+        <div className="flex flex-col items-start gap-3 sm:items-end">
+          <nav
+            aria-label="Legal and support links"
+            className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs"
+          >
+            <Link href="/pricing" className="transition-colors hover:text-foreground">
+              Pricing
+            </Link>
+            <Link href="/terms" className="transition-colors hover:text-foreground">
+              Terms
+            </Link>
+            <Link href="/privacy" className="transition-colors hover:text-foreground">
+              Privacy
+            </Link>
+            <Link href="/refund" className="transition-colors hover:text-foreground">
+              Refund Policy
+            </Link>
+            <a
+              href="mailto:support@gekonstruct.dev"
+              className="text-primary underline-offset-4 hover:underline"
+            >
+              support@gekonstruct.dev
+            </a>
+          </nav>
           <nav aria-label="Gekonstruct social links" className="flex items-center gap-2">
             <a
               aria-label="Gekonstruct on LinkedIn"

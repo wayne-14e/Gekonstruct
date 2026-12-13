@@ -1,5 +1,6 @@
 import "server-only";
 
+import { paddleEnvironmentsMatch } from "@/lib/billing/environment";
 import type { ProductId } from "@/lib/billing/catalog";
 
 export const PADDLE_PRICE_ENV: Record<ProductId, string> = {
@@ -54,9 +55,23 @@ export function paddleApiBase(): string {
 }
 
 /**
+ * The API key and the browser token must point at the same Paddle environment.
+ * A half-finished sandbox → live swap would otherwise create a transaction in
+ * one environment and open checkout in the other.
+ */
+export function paddleEnvironmentConsistent(): boolean {
+  return paddleEnvironmentsMatch(
+    paddleApiKey(),
+    paddleClientToken(),
+    process.env.NEXT_PUBLIC_PADDLE_ENVIRONMENT,
+  );
+}
+
+/**
  * Checkout stays closed until the API key, webhook secret, client token and all
  * five price ids exist. A missing webhook secret would take money without
- * granting a plan, so it is part of the gate.
+ * granting a plan, so it is part of the gate. The key and client token must
+ * also describe the same environment.
  */
 export function isPaddleConfigured(): boolean {
   if (
@@ -66,6 +81,8 @@ export function isPaddleConfigured(): boolean {
   ) {
     return false;
   }
+
+  if (!paddleEnvironmentConsistent()) return false;
 
   return (Object.keys(PADDLE_PRICE_ENV) as ProductId[]).every((productId) =>
     Boolean(paddlePriceId(productId)),

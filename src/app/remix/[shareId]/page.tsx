@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getUserProfile } from "@/lib/auth/users";
 import { canShareProject } from "@/lib/domain/project";
+import { effectivePlan } from "@/lib/domain/user";
 import { getLessons } from "@/lib/lessons";
 import { stackChips } from "@/lib/pipeline/stack";
 import {
@@ -72,7 +73,11 @@ export default async function RemixSharePage({
       >
         Skip to content
       </a>
-      <AppHeader user={headerUser} nav={headerUser ? <AppNav /> : undefined} />
+      <AppHeader
+        user={headerUser}
+        nav={headerUser ? <AppNav /> : undefined}
+        plan={effectivePlan(profile)}
+      />
 
       <main id="main" className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
         {!isAvailable || !validShared || !guidebook ? (

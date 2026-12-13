@@ -3,6 +3,7 @@ import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { UserMenu } from "@/components/app/user-menu";
 import type { SessionUser } from "@/lib/auth/session";
+import type { UserPlan } from "@/lib/domain/user";
 
 /**
  * Sticky top bar. `nav` items are passed in by the route that owns the context so the
@@ -11,10 +12,12 @@ import type { SessionUser } from "@/lib/auth/session";
 export function AppHeader({
   user,
   nav,
+  plan = "free",
   children,
 }: {
   user: SessionUser | null;
   nav?: React.ReactNode;
+  plan?: UserPlan;
   children?: React.ReactNode;
 }) {
   return (
@@ -36,7 +39,7 @@ export function AppHeader({
         )}
         <div className="ml-auto flex items-center gap-2 sm:ml-0 sm:justify-self-end">
           {user ? (
-            <UserMenu user={user} />
+            <UserMenu user={user} plan={plan} />
           ) : (
             <Button asChild size="sm" variant="outline">
               <Link href="/login">Sign in</Link>

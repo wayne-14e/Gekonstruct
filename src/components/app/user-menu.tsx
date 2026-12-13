@@ -2,7 +2,14 @@
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { LogOut, LayoutDashboard, UserRound, FolderGit2 } from "lucide-react";
+import {
+  LogOut,
+  LayoutDashboard,
+  UserRound,
+  FolderGit2,
+  Sparkles,
+  ArrowUpRight,
+} from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,8 +18,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { PlanBadge } from "@/components/billing/plan-badge";
 import { signOutAction } from "@/app/actions/auth";
 import type { SessionUser } from "@/lib/auth/session";
+import type { UserPlan } from "@/lib/domain/user";
 
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -22,7 +31,13 @@ function initials(name: string): string {
   return (first + last).toUpperCase();
 }
 
-export function UserMenu({ user }: { user: SessionUser }) {
+export function UserMenu({
+  user,
+  plan = "free",
+}: {
+  user: SessionUser;
+  plan?: UserPlan;
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
@@ -47,7 +62,12 @@ export function UserMenu({ user }: { user: SessionUser }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">
         <DropdownMenuLabel className="space-y-0.5">
-          <span className="block text-sm font-medium text-foreground">{user.displayName}</span>
+          <span className="flex items-center justify-between gap-2">
+            <span className="block truncate text-sm font-medium text-foreground">
+              {user.displayName}
+            </span>
+            <PlanBadge plan={plan} />
+          </span>
           <span className="block truncate text-xs font-normal text-muted-foreground">
             {user.email ?? "Signed in with Google"}
           </span>
@@ -68,6 +88,12 @@ export function UserMenu({ user }: { user: SessionUser }) {
         >
           <UserRound aria-hidden="true" />
           My profile
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => router.push("/pricing")}>
+          <Sparkles aria-hidden="true" />
+          {plan === "free" ? "Upgrade plan" : "Manage plan"}
+          <ArrowUpRight className="ml-auto size-3.5" aria-hidden="true" />
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" disabled={pending} onSelect={handleSignOut}>

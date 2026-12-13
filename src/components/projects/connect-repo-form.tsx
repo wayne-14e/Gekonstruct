@@ -7,9 +7,16 @@ import { toast } from "sonner";
 import { createProject } from "@/app/actions/projects";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { MAX_PROJECTS } from "@/lib/domain/project";
 
-export function ConnectRepoForm({ atLimit, remaining }: { atLimit: boolean; remaining: number }) {
+export function ConnectRepoForm({
+  atLimit,
+  remaining,
+  limit,
+}: {
+  atLimit: boolean;
+  remaining: number;
+  limit: number;
+}) {
   const [url, setUrl] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -81,8 +88,8 @@ export function ConnectRepoForm({ atLimit, remaining }: { atLimit: boolean; rema
         className="mt-2 font-mono text-[0.6875rem] leading-relaxed tracking-[0.08em] text-muted-foreground uppercase"
       >
         {atLimit
-          ? `Limit reached · ${MAX_PROJECTS} of ${MAX_PROJECTS} projects connected`
-          : `Public repos only · read-only · ${remaining} of ${MAX_PROJECTS} slots open`}
+          ? `Limit reached · ${limit} of ${limit} projects connected`
+          : `Public repos only · read-only · ${remaining} of ${limit} slots open`}
       </p>
 
       {error ? (

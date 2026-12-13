@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { ArrowRight, BookOpenCheck, Bug, Check, Network } from "lucide-react";
 import { AppHeader, HeaderLink } from "@/components/app/app-header";
 import { SiteFooter } from "@/components/app/site-footer";
+import { PricingSection } from "@/components/billing/pricing-section";
 import { GekoAvatar } from "@/components/brand/geko-avatar";
 import { Button } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -94,6 +95,7 @@ export default async function LandingPage() {
           <>
             <HeaderLink href="#pathways">Pathways</HeaderLink>
             <HeaderLink href="#how">How it works</HeaderLink>
+            <HeaderLink href="/pricing">Pricing</HeaderLink>
           </>
         }
       />
@@ -228,7 +230,7 @@ export default async function LandingPage() {
                 <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
                   {[
                     "Public GitHub repositories only",
-                    "3 projects per account during validation",
+                    "3 projects on Free; Flex packs add slots",
                     "Explains and teaches — never auto-fixes",
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
@@ -263,6 +265,9 @@ export default async function LandingPage() {
             </ol>
           </div>
         </section>
+
+        {/* Pricing */}
+        <PricingSection />
 
         {/* Closing CTA */}
         <section className="pb-16 sm:pb-20">

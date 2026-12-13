@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/session";
+import { userDocRef } from "@/lib/auth/users";
 import {
   debugSessionsCollectionRef,
   debugUsageDocRef,
@@ -8,8 +9,14 @@ import {
 import {
   DEBUG_LIMITS,
   DebugUsageDocSchema,
-  freeDebugSessionsRemaining,
+  debugSessionsLimit,
 } from "@/lib/domain/debug";
+import {
+  effectivePlan,
+  PLAN_LABELS,
+  UserDocSchema,
+  type UserPlan,
+} from "@/lib/domain/user";
 import { GuidebookDocSchema } from "@/lib/domain/architecture";
 import {
   isRemixedProject,
@@ -115,18 +122,26 @@ export async function POST(request: Request) {
   const now = Date.now();
   const usageRef = debugUsageDocRef(user.uid, projectId);
 
-  let reservation: { ok: true } | { ok: false; reason: "limit" | "not-found" };
+  let reservation:
+    | { ok: true }
+    | { ok: false; reason: "not-found" }
+    | { ok: false; reason: "limit"; plan: UserPlan; limit: number };
   try {
     reservation = await adminDb().runTransaction(async (tx) => {
-      const [currentProject, usageSnap, existingSessions] = await Promise.all([
+      const [currentProject, usageSnap, existingSessions, userSnap] = await Promise.all([
         tx.get(projectRef),
         tx.get(usageRef),
         tx.get(debugSessionsCollectionRef(projectId)),
+        tx.get(userDocRef(user.uid)),
       ]);
 
       if (!currentProject.exists || currentProject.get("ownerUid") !== user.uid) {
         return { ok: false, reason: "not-found" };
       }
+
+      const parsedUser = userSnap.exists ? UserDocSchema.safeParse(userSnap.data()) : null;
+      const plan = effectivePlan(parsedUser?.success ? parsedUser.data : null);
+      const sessionLimit = debugSessionsLimit(plan);
 
       let sessionsUsed = existingSessions.size;
       if (usageSnap.exists) {
@@ -137,8 +152,8 @@ export async function POST(request: Request) {
         sessionsUsed = Math.max(sessionsUsed, parsedUsage.data.sessionsUsed);
       }
 
-      if (freeDebugSessionsRemaining(sessionsUsed) === 0) {
-        return { ok: false, reason: "limit" };
+      if (sessionLimit !== null && sessionsUsed >= sessionLimit) {
+        return { ok: false, reason: "limit", plan, limit: sessionLimit };
       }
 
       tx.set(usageRef, {
@@ -171,7 +186,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         ok: false,
-        error: `The free plan allows ${DEBUG_LIMITS.freeSessionsPerProject} debug sessions per project, and this project has used them all.`,
+        error: `The ${PLAN_LABELS[reservation.plan]} plan allows ${reservation.limit} debug sessions per project, and this project has used them all. Upgrade for more sessions.`,
       },
       { status: 429 },
     );

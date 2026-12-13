@@ -10,6 +10,7 @@ import {
 import { GekoAvatar } from "@/components/brand/geko-avatar";
 import { SpeechBubble } from "@/components/brand/speech-bubble";
 import { XpBadge } from "@/components/app/xp-badge";
+import { ExportPdfButton } from "@/components/projects/export-pdf-button";
 import { FileChipList, InlineText } from "@/components/projects/guidebook-parts";
 import { OverviewTracker } from "@/components/projects/overview-tracker";
 import { ArchitectureExplorer } from "@/components/projects/architecture-explorer";
@@ -23,6 +24,7 @@ import { requireUser } from "@/lib/auth/session";
 import { getUserProfile } from "@/lib/auth/users";
 import { emptyProgressDoc } from "@/lib/domain/progress";
 import { isRemixedProject } from "@/lib/domain/project";
+import { canExportPdf, effectivePlan } from "@/lib/domain/user";
 import { getProgress } from "@/lib/lessons";
 import { getGuidebook, getProject, type ProjectRecord } from "@/lib/projects";
 
@@ -79,7 +81,12 @@ export default async function OverviewPage({ params }: { params: Promise<{ id: s
             </span>
           </div>
         </div>
-        <XpBadge totalXp={profile?.totalXp ?? 0} />
+        <div className="flex flex-col items-end gap-2">
+          {canExportPdf(effectivePlan(profile)) ? (
+            <ExportPdfButton projectId={project.id} kind="overview" />
+          ) : null}
+          <XpBadge totalXp={profile?.totalXp ?? 0} />
+        </div>
       </div>
 
       <PathwayNav projectId={project.id} active="map" isRemixed={isRemixedProject(project)} className="mt-6" />

@@ -16,9 +16,12 @@ const EXAMPLE_SYMPTOMS = [
 export function DebugSymptomForm({
   projectId,
   remainingSessions,
+  planLabel,
 }: {
   projectId: string;
-  remainingSessions: number;
+  /** `null` means unlimited (Builder). */
+  remainingSessions: number | null;
+  planLabel: string;
 }) {
   const router = useRouter();
   const [symptom, setSymptom] = useState("");
@@ -72,8 +75,9 @@ export function DebugSymptomForm({
         search your codebase, find evidence in your real files, and explain how to fix it.
       </p>
       <p className="mt-2 font-mono text-xs text-muted-foreground">
-        {remainingSessions} of {DEBUG_LIMITS.freeSessionsPerProject} free debug sessions remaining
-        for this project.
+        {remainingSessions === null
+          ? `Unlimited debug sessions on ${planLabel}.`
+          : `${remainingSessions} debug sessions remaining on ${planLabel} for this project.`}
       </p>
 
       <div className="mt-4">
@@ -87,7 +91,7 @@ export function DebugSymptomForm({
             setSymptom(e.target.value);
             if (error) setError(null);
           }}
-          placeholder="e.g. When calling the payment webhook, the route handler returns a 500 error because the signature verification fails in src/lib/stripe.ts..."
+          placeholder="e.g. When calling the payment webhook, the route handler returns a 500 error because the signature verification fails in src/lib/billing/paddle.ts..."
           disabled={loading}
           rows={4}
           className="w-full rounded-xl border border-border bg-[#0e141b] p-3.5 font-mono text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60"

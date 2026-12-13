@@ -13,6 +13,7 @@ export function AppNav() {
   const dashboardActive = pathname === "/dashboard";
   const projectsActive = pathname === "/projects" || pathname.startsWith("/projects/");
   const profileActive = pathname === "/profile";
+  const pricingActive = pathname === "/pricing";
 
   return (
     <>
@@ -36,6 +37,13 @@ export function AppNav() {
         className={profileActive ? activeLinkClass : linkClass}
       >
         Profile
+      </Link>
+      <Link
+        href="/pricing"
+        aria-current={pricingActive ? "page" : undefined}
+        className={pricingActive ? activeLinkClass : linkClass}
+      >
+        Plans
       </Link>
     </>
   );

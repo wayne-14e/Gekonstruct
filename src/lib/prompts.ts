@@ -14,6 +14,7 @@ export const ARCHITECTURE_PROMPT_VERSION = "architecture-v2";
 export const LESSONS_PROMPT_VERSION = "lessons-v2";
 export const DEBUG_PROMPT_VERSION = "debug-v4";
 export const ROAST_PROMPT_VERSION = "roast-v2";
+export const CONTEXT_MD_PROMPT_VERSION = "context-md-v1";
 
 /**
  * Voice rules shared by every stage. BLUEPRINT §6 + §10: plain English, short sentences,
@@ -188,6 +189,115 @@ ${layers}
 
 CONCEPTS
 ${concepts}${dataFlow}`;
+}
+
+export const MAX_CONTEXT_MD_FILE_CHARS = 120_000;
+
+export const CONTEXT_MD_SYSTEM_PROMPT = `You are Gekonstruct's CONTEXT.md writer. You turn a real codebase into a concise, practical briefing for an AI coding assistant that will work inside this repository.
+
+Write for an engineer or agent who has the code but not the history. Be specific to THIS repository. Never write generic advice that could belong to any project.
+
+Voice rules for the markdown content:
+- Plain English. Short sentences. Prefer bullets over long paragraphs.
+- Every structural claim must point at a real file path from ALLOWED FILE PATHS, written in backticks exactly as listed.
+- Talk about THIS repository only. No generic tutorial content, no imagined features.
+- If something is uncertain, say what is uncertain instead of inventing files or behaviour.
+- No emojis, no hype words, no marketing, no code fences.
+- Markdown headings are required for the five sections named in the task.
+- Write copy that an AI coding assistant can act on immediately.
+
+Return only the JSON object. No prose before or after it.`;
+
+export type ContextMdPromptInput = {
+  owner: string;
+  repo: string;
+  stack: Stack | null;
+  guidebook: GuidebookDoc;
+  files: SnapshotFile[];
+};
+
+/**
+ * CONTEXT.md budget: the model already gets the validated architecture map, so it
+ * only needs enough file content to describe structure, conventions and gotchas.
+ */
+export function buildContextMdUserPrompt(input: ContextMdPromptInput): {
+  prompt: string;
+  includedFiles: number;
+  includedChars: number;
+} {
+  const stackLines = input.stack
+    ? STACK_LABELS.flatMap(([key, label]) => {
+        const value = input.stack?.[key];
+        return value ? [`- ${label}: ${value}`] : [];
+      })
+    : [];
+
+  const paths = input.files.map((file) => file.path);
+  const pathList = paths.map((path) => `- ${path}`).join("\n");
+
+  const contents: string[] = [];
+  let includedChars = 0;
+  let includedFiles = 0;
+  const skipped: string[] = [];
+
+  for (const file of input.files) {
+    if (includedChars + file.content.length > MAX_CONTEXT_MD_FILE_CHARS) {
+      skipped.push(file.path);
+      continue;
+    }
+    contents.push(`### ${file.path}\n${file.content}`);
+    includedChars += file.content.length;
+    includedFiles += 1;
+  }
+
+  const skippedLine =
+    skipped.length > 0
+      ? `\n${skipped.length} file(s) were left out to fit the budget: ${skipped.join(", ")}. Do not describe them as if you read them.`
+      : "";
+
+  const prompt = `PROJECT: ${input.owner}/${input.repo}
+
+DETECTED STACK
+${stackLines.length > 0 ? stackLines.join("\n") : "- unknown"}
+
+THE VALIDATED ARCHITECTURE MAP FOR THIS REPO
+${mapSummary(input.guidebook, { includeDataFlow: true })}
+
+ALLOWED FILE PATHS (the only paths you may name in backticks)
+${pathList}
+
+FILE CONTENTS
+${contents.join("\n\n")}${skippedLine}
+
+TASK
+Write a CONTEXT.md file for an AI coding assistant that is about to work in this repository. It must help the assistant understand the codebase before changing it.
+
+Return one JSON object with exactly this shape:
+{
+  "content": "The full CONTEXT.md as a single markdown string."
+}
+
+The markdown must use exactly these five sections, in this order:
+## Project overview
+## File structure
+## Key patterns and conventions
+## Architecture decisions
+## Common pitfalls and gotchas
+
+CONTENT RULES
+- Project overview: 2-3 sentences about what this project does and who it is for.
+- File structure: a short bullet list of the important directories and files with a brief, specific description of each. Name the real paths in backticks.
+- Key patterns and conventions: how this repo names things, where logic lives, how data is fetched, how styling/state/auth is handled here. Cite real files.
+- Architecture decisions: 3-6 choices this codebase actually makes (framework, storage, server/client boundary, validation, rendering strategy). Explain the consequence for an agent editing it.
+- Common pitfalls and gotchas: 3-6 repo-specific traps (generated files, shared state, auth boundaries, environment variables, async boundaries). Say what to check before changing code.
+- Cite at least 3 distinct real file paths in backticks across the document.
+- Keep the whole document under 2,000 tokens. Prefer short bullets over long paragraphs.
+- Be concrete and repo-specific. No generic explanations, no filler, no marketing.
+- Never invent files, routes, dependencies or behaviour. Use only ALLOWED FILE PATHS.
+- Do not use triple-backtick code fences inside the content. Inline backticks are fine.
+- Do not output an xp field.`;
+
+  return { prompt, includedFiles, includedChars };
 }
 
 export function buildLessonsUserPrompt(input: LessonsPromptInput): {

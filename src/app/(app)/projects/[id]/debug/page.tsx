@@ -21,8 +21,12 @@ import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/session";
 import { getUserProfile } from "@/lib/auth/users";
 import { getDebugSessionsUsed, listDebugSessions } from "@/lib/debug";
-import { DEBUG_LIMITS, freeDebugSessionsRemaining } from "@/lib/domain/debug";
+import {
+  debugSessionsLimit,
+  debugSessionsRemaining,
+} from "@/lib/domain/debug";
 import { isRemixedProject } from "@/lib/domain/project";
+import { effectivePlan, PLAN_LABELS } from "@/lib/domain/user";
 import { emptyProgressDoc, type ProgressDoc } from "@/lib/domain/progress";
 import { getProgress } from "@/lib/lessons";
 import { getGuidebook, getProject, getSnapshot } from "@/lib/projects";
@@ -51,7 +55,9 @@ export default async function DebugPage({ params }: { params: Promise<{ id: stri
 
   const safeProgress: ProgressDoc = progress ?? emptyProgressDoc();
   const sessionsUsed = Math.max(sessions.length, recordedSessionsUsed);
-  const sessionsRemaining = freeDebugSessionsRemaining(sessionsUsed);
+  const plan = effectivePlan(profile);
+  const sessionsRemaining = debugSessionsRemaining(sessionsUsed, plan);
+  const sessionLimit = debugSessionsLimit(plan);
   const completedSessionCount = Object.values(safeProgress.debug).filter(
     (entry) => entry.completed,
   ).length;
@@ -165,20 +171,30 @@ export default async function DebugPage({ params }: { params: Promise<{ id: stri
       </div>
 
       {debugReady ? (
-        sessionsRemaining > 0 ? (
+        sessionsRemaining === null || sessionsRemaining > 0 ? (
           <div className="mt-8">
-            <DebugSymptomForm projectId={project.id} remainingSessions={sessionsRemaining} />
+            <DebugSymptomForm
+              projectId={project.id}
+              remainingSessions={sessionsRemaining}
+              planLabel={PLAN_LABELS[plan]}
+            />
           </div>
         ) : (
           <section className="mt-8 rounded-2xl border border-[#584211] bg-[#2b1f06] p-5 sm:p-6">
-            <p className="label-mono text-[#ffc53d]">Free plan limit reached</p>
+            <p className="label-mono text-[#ffc53d]">
+              {PLAN_LABELS[plan]} plan limit reached
+            </p>
             <h2 className="mt-2 text-lg font-semibold text-foreground">
               No debug sessions remaining
             </h2>
             <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-              This project has used all {DEBUG_LIMITS.freeSessionsPerProject} free debug sessions.
-              Your past sessions are still available below.
+              This project has used all {sessionLimit} debug sessions included with the{" "}
+              {PLAN_LABELS[plan]} plan. Your past sessions are still available below, and
+              Flex or Builder unlocks more.
             </p>
+            <Button asChild className="mt-4" size="sm">
+              <Link href="/pricing">Compare plans</Link>
+            </Button>
           </section>
         )
       ) : (

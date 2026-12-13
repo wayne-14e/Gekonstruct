@@ -13,6 +13,7 @@ import {
 import { GekoAvatar } from "@/components/brand/geko-avatar";
 import { SpeechBubble } from "@/components/brand/speech-bubble";
 import { XpBadge } from "@/components/app/xp-badge";
+import { ExportPdfButton } from "@/components/projects/export-pdf-button";
 import { PathwayNav } from "@/components/projects/pathway-nav";
 import { RemixedBadge } from "@/components/projects/remixed-badge";
 import { StageBadge } from "@/components/projects/stage-badge";
@@ -22,6 +23,7 @@ import { getUserProfile } from "@/lib/auth/users";
 import { LESSON_LIMITS, type LessonDoc } from "@/lib/domain/lesson";
 import { isRemixedProject } from "@/lib/domain/project";
 import { countPassedLessons, emptyProgressDoc } from "@/lib/domain/progress";
+import { canExportPdf, effectivePlan } from "@/lib/domain/user";
 import { getLessons, getProgress } from "@/lib/lessons";
 import { getGuidebook, getProject } from "@/lib/projects";
 import { cn } from "@/lib/utils";
@@ -78,7 +80,12 @@ export default async function LearnPage({ params }: { params: Promise<{ id: stri
             ) : null}
           </div>
         </div>
-        <XpBadge totalXp={profile?.totalXp ?? 0} />
+        <div className="flex flex-col items-end gap-2">
+          {canExportPdf(effectivePlan(profile)) ? (
+            <ExportPdfButton projectId={project.id} kind="learn" />
+          ) : null}
+          <XpBadge totalXp={profile?.totalXp ?? 0} />
+        </div>
       </div>
 
       <PathwayNav projectId={project.id} active="learn" isRemixed={isRemixedProject(project)} className="mt-6" />

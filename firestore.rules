@@ -5,7 +5,11 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == uid;
     }
     match /users/{uid} {
-      allow read, write: if owner(uid);
+      // The profile is read-only from the browser. Plan entitlements, XP and badges
+      // are written only by trusted server code (admin SDK), so a client cannot
+      // self-upgrade `plan` to flex/builder.
+      allow read: if owner(uid);
+      allow write: if false;
     }
     match /projects/{pid} {
       allow read, update, delete: if owner(resource.data.ownerUid);
@@ -13,6 +17,15 @@ service cloud.firestore {
       match /{doc=**} {
         allow read, write: if owner(get(/databases/$(database)/documents/projects/$(pid)).data.ownerUid);
       }
+    }
+    // Billing state is server-owned. Checkout, webhooks and fulfillment run through
+    // the admin SDK, which bypasses these rules; the browser can never read another
+    // buyer's purchases or grant itself an entitlement.
+    match /purchases/{purchaseId} {
+      allow read, write: if false;
+    }
+    match /webhookEvents/{eventId} {
+      allow read, write: if false;
     }
   }
 }

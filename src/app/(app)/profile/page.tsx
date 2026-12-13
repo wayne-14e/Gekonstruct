@@ -3,8 +3,10 @@ import { BadgeShelf } from "@/components/app/badge-shelf";
 import { AccountActions, ProfileActions } from "@/components/app/profile-actions";
 import { ShareProgressButton } from "@/components/app/share-progress-button";
 import { XpBadge } from "@/components/app/xp-badge";
+import { PlanSummary } from "@/components/billing/plan-summary";
 import { getUserProfile } from "@/lib/auth/users";
 import { requireUser } from "@/lib/auth/session";
+import { effectivePlan, planUntil } from "@/lib/domain/user";
 
 export const metadata: Metadata = {
   title: "My profile",
@@ -16,6 +18,7 @@ export default async function ProfilePage() {
 
   const displayName = profile?.displayName ?? user.displayName;
   const badges = profile?.badges ?? [];
+  const plan = effectivePlan(profile);
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
@@ -24,13 +27,20 @@ export default async function ProfilePage() {
           <p className="label-mono">Account</p>
           <h1 className="mt-2 text-3xl sm:text-4xl">My profile</h1>
           <p className="mt-2 max-w-xl text-muted-foreground">
-            Your name, achievements, and account settings.
+            Your name, plan, achievements, and account settings.
           </p>
         </div>
         <XpBadge totalXp={profile?.totalXp ?? 0} />
       </header>
 
       <div className="mt-8 grid gap-8">
+        <PlanSummary
+          plan={plan}
+          planUntil={planUntil(profile)}
+          extraProjectSlots={profile?.extraProjectSlots ?? 0}
+          builderStatus={profile?.builderStatus ?? null}
+        />
+
         <ProfileActions initialDisplayName={displayName} />
 
         <section

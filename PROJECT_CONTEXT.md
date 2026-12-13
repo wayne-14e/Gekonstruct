@@ -90,6 +90,33 @@ and guardrail rules (smallest change, no new dependencies, read evidence first, 
 typecheck/tests/build, report changes). It is built deterministically from the stored session —
 no extra model call and no debug-quota spend — and copies with one click.
 
+**Plans, CONTEXT.md, and PDF export — done (2026-12-11).** `users/{uid}.plan` is now
+`free | flex | builder` (default `free`, server-owned). Builder users get a
+**Generate CONTEXT.md** panel on a ready project hub: `generateContextMd` re-checks the plan
+server-side, builds `context-md-v1` from the stored snapshot + guidebook, audits every
+backticked path and the five required sections, stores `projects/{pid}/contextMd/main`, and
+returns the markdown for preview/download. Flex and Builder users get **Export to PDF** on
+Architecture Map and Foundations (never Debug): `exportToPdf` builds a `pdf-lib` summary
+(layers/data flow/concepts or lesson titles/goals/takeaways) and caches it in memory for one
+hour. Plans and upgrades live on `/pricing` (linked from the landing page, app nav and the
+account menu); `/dashboard` keeps the Builder-only priority-support link.
+
+**Checkout and real entitlements — done (2026-12-13).** Plans are now sold from `/pricing`
+(also linked from the landing page and app nav) through **Paddle only**. Paddle is the
+merchant of record (taxes, receipts, payment methods), so there is one provider integration
+instead of four. Lemon Squeezy was removed after it stopped accepting new stores.
+`src/lib/billing/catalog.ts` is the single price source: Flex 1/$2, 2/$3.50, 5/$7.50;
+Builder $12/month or $120/year. Flex is a one-time pack: `extraProjectSlots` are permanent
+and 30 days of Flex benefits extend the current window; Builder is a dated subscription
+window. `effectivePlan()` derives access from `flexUntil` / `builderUntil` (Builder wins,
+expired windows fall back to Free/Flex, legacy plans without a date stay active), and every
+gate (project cap, debug quota, PDF, CONTEXT.md, support) uses it. Checkout creates a Paddle
+transaction with `uid`, `purchaseId` and `productId` in `custom_data`, then Paddle.js opens
+the overlay; webhooks verify `Paddle-Signature` (HMAC-SHA256 over `ts:rawBody`), dedupe via
+`webhookEvents`, and fulfill one-time Flex transactions and Builder subscription events
+inside idempotent Firestore transactions. Checkout stays disabled until the API key,
+webhook secret, client token and all five price ids are configured.
+
 **M6 Polish — done (2026-11-20).** All three badges are awarded once and shown on the profile.
 Firestore analytics now cover all eleven BLUEPRINT §13 events: map
 sections report in as they are read (`overview_section_viewed`), lesson pages record
@@ -116,7 +143,7 @@ short subtitle, two CTAs, limits line) above a full-width sample-pipeline window
 mac-style red/yellow/green dots, followed by the pathways, how-it-works and closing CTA.
 Signed-in visitors are redirected to `/dashboard`; signing out returns them to `/`.
 
-Last verified: 2026-12-11 — `npx tsc --noEmit`, `npm run lint`, `npx vitest run` (140/140 across 18 files), and `npm run build` green. `PipelineRunner` renders a connected signal-trace rail with circular dot nodes, immediate green state on finished stages, and live pulse/sweep animations. Underlying concept panel removed end-to-end from Debug & Learn pathway. Signal trace in Debug & Learn pathway renders hop text stably without scaling/bouncing animations. Architecture uses a four-section pager, React Flow skill map,
+Last verified: 2026-12-13 — `npx tsc --noEmit`, `npm run lint`, `npx vitest run` (176/176 across 23 files), and `npm run build` green. Checkout is consolidated on Paddle (`/pricing`, `/api/billing/checkout`, `/api/webhooks/paddle`), plan-aware project/debug limits, CONTEXT.md generation and PDF export are live. Firestore rules for `purchases` and `webhookEvents` are deployed to `gekonstruct-14174`. Live payment verification still needs a Paddle account, five price ids, the API key, client token and webhook secret (see Known Issues). `PipelineRunner` renders a connected signal-trace rail with circular dot nodes, immediate green state on finished stages, and live pulse/sweep animations. Underlying concept panel removed end-to-end from Debug & Learn pathway. Signal trace in Debug & Learn pathway renders hop text stably without scaling/bouncing animations. Architecture uses a four-section pager, React Flow skill map,
 and a saved, step-by-step request walkthrough;
 Foundations include a progressive Monaco split workspace; Debug includes
 the detective board and the audited signal trace of how data moves between components. Ready projects can be shared via `/remix/[shareId]` so others can remix Architecture Map + Foundations at 0 progress without counting toward the 3-project cap (Debug & Learn and Repo Roast disabled on remixes). Projects include icon-only deletion with confirmation on Queued and remixed projects. Profile sharing renders a branded PNG and uses native file sharing
@@ -177,44 +204,61 @@ not replace missing tester results with synthetic events.
   server actions: signIn, signOut, createProject, deleteProjectAction, shareProjectAction,
                  remixProjectAction, completeLesson, completeDebugSession,
                  markOverviewSectionViewed, markRequestStepUnderstood,
-                 updateDisplayName, clearUserProgress, roastProjectAction
-  route handlers: pipeline stages (idempotent, ≤60s), debug (/api/debug/run)
+                 updateDisplayName, clearUserProgress, roastProjectAction,
+                 generateContextMd, exportToPdf
+  route handlers: pipeline stages (idempotent, ≤60s), debug (/api/debug/run),
+                 billing checkout (/api/billing/checkout), Paddle webhook
+                 (/api/webhooks/paddle)
+  billing: POST /api/billing/checkout creates `purchases/{id}` → Paddle transaction
+           → Paddle.js overlay; `Paddle-Signature`-verified webhooks dedupe
+           `webhookEvents/{id}`, then fulfill Flex transactions / Builder subscriptions
+           in Firestore transactions (admin SDK only)
   lib: firebase/client (browser), firebase/admin (server), github, projects, debug, llm,
-       prompts, lessons, quiz, badges, analytics,
-       domain/{project,architecture,lesson,progress,event,debug,repo-roast},
+       prompts, lessons, quiz, badges, analytics, context-generator, pdf-generator, pdf-text,
+       billing/{catalog,purchases,fulfillment,providers,paddle,paddle-signature,webhook-events},
+       paddle-client (browser),
+       domain/{project,architecture,lesson,progress,event,debug,repo-roast,context-md,user},
        pipeline/{ingest,stack,architecture,lessons,debug,debug-runner}
 [Firestore]
   users/{uid}
   projects/{pid}
   projects/{pid}/{snapshot/main, repoRoast/main, events/{eid}, guidebook/main, lessons/{lid},
-                 debugSessions/{sid}, progress/{uid}}
+                 debugSessions/{sid}, progress/{uid}, contextMd/main}
+  purchases/{purchaseId}, webhookEvents/{eventId}
 ```
 
 Routes as built: `/` (landing, signed-out only — a signed-in visitor is redirected to
-`/dashboard`), `/login`, `/remix/[shareId]` (public share preview + remix CTA), `/dashboard` (greeting + latest activity, guarded in
+`/dashboard`), `/pricing` (public plan comparison + Paddle checkout; sign-in required to
+buy), `/login`, `/remix/[shareId]` (public share preview + remix CTA), `/dashboard` (greeting + latest activity, guarded in
 `src/app/(app)/layout.tsx`), `/profile`,
 `/projects` (owned + remixed project list + pathway progress + share button), `/projects/[id]` (pipeline runner + guidebook hub or snapshot panel),
 `/projects/[id]/overview` (architecture pathway), `/projects/[id]/learn` (Foundations list),
 `/projects/[id]/learn/[lessonId]` (lesson + quiz), `/projects/[id]/debug` (debug symptom form + session list),
 `/projects/[id]/debug/[sid]` (debug session walkthrough + quiz), `/api/pipeline/ingest`,
 `/api/pipeline/architecture`, `/api/pipeline/lessons1`, `/api/pipeline/lessons2`,
-`/api/debug/run` (all POST), `not-found`, `error`, plus `projects/[id]/loading.tsx` and
-`projects/[id]/error.tsx`.
+`/api/debug/run` (all POST), `/api/billing/checkout` (POST),
+`/api/webhooks/paddle` (POST),
+`not-found`, `error`, plus `projects/[id]/loading.tsx` and `projects/[id]/error.tsx`.
 
 Key modules as built: `src/lib/firebase/{config,client,admin}.ts`, `src/lib/auth/{session,users}.ts`,
 `src/lib/domain/{user,project,architecture,lesson,progress,event,debug}.ts`,
 `src/lib/pipeline/{ingest,stack,ingest-runner,architecture,architecture-runner,
 lessons,lessons-runner,lessons-route,debug,debug-runner,runner-state}.ts`,
-`src/lib/{github,projects,debug,debug-agent-prompt,activity,llm,prompts,lessons,quiz,badges,analytics,code-language}.ts`,
-`src/lib/domain/activity.ts`,
+`src/lib/{github,projects,debug,debug-agent-prompt,activity,llm,prompts,lessons,quiz,badges,analytics,code-language,context-generator,pdf-generator,pdf-text}.ts`,
+`src/lib/billing/{catalog,purchases,fulfillment,providers,paddle,paddle-signature,webhook-events}.ts`,
+`src/lib/paddle-client.ts`,
+`src/lib/domain/{activity,context-md,user}.ts`,
 `src/lib/nav.ts`, `src/app/actions/{auth,projects,lessons,debug,progress,profile}.ts`,
-`src/components/{brand,auth,app,projects}/*` (incl. `badge-shelf.tsx`, `pathway-nav.tsx`,
+`src/app/api/billing/checkout/route.ts`, `src/app/api/webhooks/paddle/route.ts`,
+`src/components/{brand,auth,app,projects,billing}/*` (incl. `badge-shelf.tsx`, `pathway-nav.tsx`,
 `profile-actions.tsx`, `app-nav.tsx`, `project-progress-card.tsx`, `overview-tracker.tsx`,
 `request-flow.tsx`, `recent-activity-feed.tsx`, `guidebook-parts.tsx`, `code-block.tsx`,
 `lesson-markdown.tsx`, `quiz.tsx`, `debug-quiz.tsx`, `debug-symptom-form.tsx`,
 `debug-detective.tsx`, `debug-data-path.tsx`, `debug-agent-prompt.tsx`, `share-project-button.tsx`,
-`remix-project-button.tsx`, `remixed-badge.tsx`,
-`repo-roast.tsx`), `scripts/dev-session.mjs` (dev-only cookie minter).
+`remix-project-button.tsx`, `remixed-badge.tsx`, `context-md-panel.tsx`, `export-pdf-button.tsx`,
+`repo-roast.tsx`, `support-link.tsx`, `billing/{plan-badge,plan-summary,pricing-section,
+pricing-checkout}.tsx`),
+`scripts/dev-session.mjs` (dev-only cookie minter).
 
 Auth boundary: browser keeps the Firebase client session (for realtime Firestore reads);
 the server trusts only the httpOnly cookie, verified with `adminAuth().verifySessionCookie`.
@@ -224,13 +268,25 @@ Route handlers and server actions call `getCurrentUser()`; pages of the `(app)` 
 Client/server boundary: server components by default; `"use client"` only for the sign-in
 button, account menu, route-aware app navigation, profile forms/confirmation dialog and
 progress sharing, Repo Roast UI/sharing, connect form, pipeline runner, overview tracker,
-request walkthrough, quizzes, the debug detective board, the debug signal trace and the collapsible agent-prompt card.
+request walkthrough, quizzes, the debug detective board, the debug signal trace, the
+collapsible agent-prompt card, and the pricing checkout buttons.
 
 ## Data Model
 
-As built through Phase 6 (all timestamps are epoch **milliseconds**, not Firestore Timestamp):
+As built through 2026-12-12 (all timestamps are epoch **milliseconds**, not Firestore Timestamp):
 
-- `users/{uid}` — `{ email, displayName, photoURL|null, totalXp: 0, badges: [], createdAt, projectsCreatedCount: 0 }`.
+- `users/{uid}` — `{ email, displayName, photoURL|null, totalXp: 0, badges: [], plan: 'free'|'flex'|'builder', createdAt, projectsCreatedCount: 0 }`.
+  Billing fields (zod defaults keep legacy docs valid): `flexUntil: number|null`,
+  `builderUntil: number|null`, `builderInterval: 'monthly'|'annual'|null`,
+  `builderStatus: 'active'|'past_due'|'cancelled'|'expired'|null`,
+  `builderProvider: 'paddle'|null`,
+  `builderSubscriptionId: string|null`,
+  `extraProjectSlots: number` (permanent slots bought through Flex packs).
+  `effectivePlan()` is the source of truth: Builder while `builderUntil > now`, else Flex
+  while `flexUntil > now`, else Free; a legacy `plan` with no expiry stays active.
+  `projectLimitForPlan()` is `10` for Builder and `3 + extraProjectSlots` otherwise.
+  `plan` defaults to `free` for legacy users and is written only by trusted server/admin
+  code; the Firestore rule is read-only for the browser so a client cannot self-upgrade.
   Written inside a transaction: created once on first sign-in, afterwards only `email` and
   `photoURL` refresh; `displayName` is user-editable and is preserved across later sign-ins.
   `totalXp` and `badges` are awarded inside lesson, debug and overview transactions and reset
@@ -238,16 +294,17 @@ As built through Phase 6 (all timestamps are epoch **milliseconds**, not Firesto
   inside the `createProject` transaction and decremented (clamped at `0`) only when deleting a
   `Queued` (`stage === "created"`), non-remixed project inside `deleteProjectAction`. Remixed
   projects never increment or decrement `projectsCreatedCount`. Projects beyond
-  `created` (other than remixes) cannot be deleted, so the 3-project cap still cannot be bypassed after analysis begins.
+  `created` (other than remixes) cannot be deleted, so the plan project cap still cannot be
+  bypassed after analysis begins.
   Existing users without the field parse as `0` (zod `.default(0)`).
   Profile reset clears `totalXp`, `badges`, and each project's `progress/{uid}` document
   (pathway progress, lesson/quiz records, overview sections, XP within progress). It **does not**
   delete projects, pipeline output, `debugSessions`, `debugUsage` quota, or `projectsCreatedCount`.
 - `users/{uid}/debugUsage/{pid}` — `{ projectId, sessionsUsed, updatedAt }`. Admin-only
   per-project debug-session reservations; nested documents have no client Firestore rule.
-  Atomic reservation prevents concurrent requests from exceeding the free-plan limit of two;
-  failed analysis attempts count. Profile reset **preserves** these records so resetting progress
-  cannot be used to generate unlimited debug sessions.
+  Atomic reservation prevents concurrent requests from exceeding the plan limit (Free 2,
+  Flex 5, Builder unlimited); failed analysis attempts count. Profile reset **preserves**
+  these records so resetting progress cannot be used to generate unlimited debug sessions.
 - `projects/{pid}` — `{ ownerUid, repoUrl, owner, repo, title, stage, stageError: string|null,
   stack: Stack|null, createdAt, updatedAt, lessonCount, shareId: string|null,
   remixedFrom: { projectId, ownerUid, ownerName, shareId, remixedAt } | null }`. Created by `createProject` inside a
@@ -280,6 +337,11 @@ As built through Phase 6 (all timestamps are epoch **milliseconds**, not Firesto
      analyzedAt, model, promptVersion }`.
   **Deviation:** `model` and `promptVersion` are extra provenance fields (see Decisions Log).
   `files` always contain real snapshot paths; ids are slugs and unique per list.
+- `projects/{pid}/contextMd/main` — Builder-plan CONTEXT.md:
+  `{ content, generatedAt, model, promptVersion }`, validated by `ContextMdDocSchema`.
+  `content` is markdown under 8,000 characters with the five required sections, and every
+  backticked file path is audited against the snapshot before the document is stored.
+  Generated on demand by `generateContextMd`; regenerating overwrites the same document.
 - `projects/{pid}/lessons/{lid}` — `{ order, part: 1|2, id, title, goal, explain, codeRefs:
   [{ file, note }], gekoTip, xp: 20, quiz: [{ question, options[], correctIndex, why }] }`,
   validated by `LessonDocSchema`. `explain` is constrained markdown; every `codeRefs.file`,
@@ -304,6 +366,16 @@ As built through Phase 6 (all timestamps are epoch **milliseconds**, not Firesto
   `evidenceFiles` and every `dataPath.steps[].file` always contain real snapshot paths.
   `dataPath` and legacy `whyItWorks` are optional on the stored doc so sessions created before
   `debug-v3` or `debug-v4` still render; new sessions carry 3–6 audited hops across at least two distinct files.
+- `purchases/{purchaseId}` — server-only purchase ledger (admin SDK; browser rules deny all).
+  `{ id, uid, provider: 'paddle', providerRef,
+  productId, kind: 'flex'|'builder', amountCents, currency: 'USD',
+  status: 'pending'|'paid'|'failed'|'cancelled'|'refunded', createdAt, paidAt|null,
+  note|null }`. Written before the Paddle transaction with `providerRef: "pending"`, then
+  updated with the Paddle transaction id (Flex) or subscription id (Builder). `status === "paid"`
+  is the idempotency key: duplicate webhook deliveries never add slots or days twice.
+- `webhookEvents/{eventId}` — processed Paddle event ids (`paddle_evt_…`).
+  `{ provider, eventId, processedAt }`; a webhook is skipped when the id
+  already exists, and marked only after successful processing so a thrown handler is retried.
 
 ## Env & Secrets
 
@@ -318,6 +390,13 @@ Names only; values live in `.env.local` (gitignored) and the host dashboard.
 | `DEEPSEEK_MODEL` | optional model override, default `deepseek-flash` (DeepSeek-V4.1-Flash) |
 | `DEEPSEEK_BASE_URL` | optional endpoint override, default `https://api.deepseek.com` |
 | `GITHUB_TOKEN` | optional, raises GitHub anonymous limit 60 req/h (used by `src/lib/github.ts`) |
+| `SUPPORT_EMAIL` | optional support inbox, default `support@gekonstruct.dev`; footer links and plan questions |
+| `PADDLE_API_KEY` | server only — transaction creation (`src/lib/billing/paddle.ts`); `pdl_sdbx_` keys select the sandbox API |
+| `PADDLE_WEBHOOK_SECRET` | server only — `Paddle-Signature` HMAC-SHA256 verification |
+| `NEXT_PUBLIC_PADDLE_CLIENT_TOKEN` | browser-safe — Paddle.js initialization (checkout only) |
+| `NEXT_PUBLIC_PADDLE_ENVIRONMENT` | optional override (`sandbox`/`production`); otherwise inferred from the token (`test_` → sandbox) |
+| `PADDLE_FLEX_1_PRICE_ID` / `_FLEX_2_` / `_FLEX_5_` | one-time Flex prices in the Paddle dashboard |
+| `PADDLE_BUILDER_MONTHLY_PRICE_ID` / `_ANNUAL_` | Builder recurring prices |
 
 Local secret file `.secrets/firebase-service-account.json` is gitignored; `.env.local` holds
 the same JSON on one line for the app.
@@ -332,6 +411,7 @@ Prompts live in `src/lib/prompts.ts` only. Version constant + last change:
 | `lessons-v2` | lessons1 / lessons2 | 2026-11-20 | Foundations copy now prefers short, scannable, mission-ready explanations and keeps the existing 250–500-word and real-codeRef constraints. |
 | `debug-v4` | debug | 2026-11-24 | Removes whyItWorks (Underlying concept) from debug generation to streamline output, avoid unnecessary token usage, and focus on real evidence, audited data path and actionable fix steps. |
 | `roast-v2` | repo roast | 2026-11-26 | Grounds Repo Roast in pre-computed VERIFIED FACTS from the snapshot, requires observable evidence in the snippet, removes README/code mismatch hints, and forbids missing-file claims. |
+| `context-md-v1` | contextMd | 2026-12-11 | Builder-only CONTEXT.md writer. Requires five sections (overview, file structure, conventions, architecture decisions, pitfalls), real snapshot paths only, and under 2,000 tokens. |
 
 Every prompt change = version bump + this table + a Decisions Log entry.
 
@@ -705,10 +785,291 @@ Append-only. Newest last.
   surface for zero extra information); a long always-expanded block (it would bury the quiz);
   and a generic “describe your bug to your agent” template (the value is the real paths and
   ranked suspects, which a generic template cannot supply).
+- **2026-12-11 — Plans are server-owned entitlements; clients cannot upgrade themselves.**
+  `users/{uid}.plan` is `free | flex | builder` (zod default `free` for existing users), and
+  every paid action re-checks the plan on the server. The Firestore rule for `users/{uid}` was
+  changed from read/write to read-only for the browser because the admin SDK bypasses rules;
+  otherwise a signed-in user could set `plan: "builder"` from the client and unlock CONTEXT.md
+  and PDF export. Rejected: trusting disabled UI buttons (not a security boundary) and a
+  separate `plans` collection (another read on every gated action for one enum).
+- **2026-12-11 — CONTEXT.md is Builder-only and audited like lesson prose.**
+  The new `context-md-v1` prompt asks for the five sections an agent needs (overview, file
+  structure, conventions, architecture decisions, pitfalls) in under 2,000 tokens. The
+  normalizer requires every section, at least three distinct real paths, and rejects any
+  backticked path that is not in the snapshot, with the shared one-repair retry. Stored at
+  `projects/{pid}/contextMd/main` so reloads and downloads use the same generated file.
+  Rejected: writing a plain `README`-style summary with no path checks (the model could
+  invent modules and the agent would act on them) and a client-only download (refresh would
+  lose the result and every click would spend another model call).
+- **2026-12-11 — PDF export uses `pdf-lib` and a one-hour in-memory cache.**
+  `pdf-lib` is pure JavaScript, works in a Next.js server action without Chromium, and can
+  embed the standard Helvetica fonts with no external assets. The generator draws a branded
+  A4 summary and sanitizes smart quotes/arrows to WinAnsi-safe ASCII. PDFs are cached per
+  project + kind for one hour in module memory. Server actions cannot set a real HTTP status,
+  so `exportToPdf` returns `{ ok: false, status: 403 }` for Free users; the UI treats it as
+  forbidden. Rejected: `puppeteer` (needs a Chromium binary that serverless hosts do not
+  provide), `@react-pdf/renderer` (heavier React renderer and known App Router bundling
+  friction for a text-only document), and storing PDFs in Firestore (the 1 MB document limit
+  can be exceeded by a long map).
+- **2026-12-11 — Pricing is displayed now; payments are manual until Stripe.**
+  `/dashboard` lists Free, Flex and Builder with their real entitlements, but no prices are
+  invented and no checkout is wired. Upgrade buttons open a pre-filled email to
+  `support@gekonstruct.dev`, and the plan is applied server-side in the Firebase console.
+  Rejected: fake prices or a mock checkout (misleading), and hiding the plans until Stripe
+  exists (users cannot discover what Builder adds).
+- **2026-12-11 — Added `pdf-lib` (dependency).** Needed for server-side PDF generation
+  without a browser runtime. Alternatives rejected in the PDF decision above. It is used only
+  by `src/lib/pdf-generator.ts` and never reaches the client bundle.
+- **2026-12-12 — Sell plans with a shared catalog and provider-specific checkout.**
+  `src/lib/billing/catalog.ts` holds the only prices and entitlement copy: Flex 1/$2,
+  2/$3.50, 5/$7.50 and Builder $12/month or $120/year. Every surface (landing pricing,
+  `/pricing`, checkout, fulfillment, tests) reads it, so marketing and charge amounts cannot
+  drift. Stripe uses Checkout with inline `price_data` (payment mode for Flex, subscription
+  mode for Builder) so no pre-created Stripe Price ids are required. PayPal is called
+  directly over REST: Orders for Flex, Billing Subscriptions for Builder (requires recurring
+  plan ids). NOWPayments creates hosted USDT/USDC invoices; Payoneer has no consumer checkout
+  API, so it stores a `billingRequests` doc and opens a pre-filled support email.
+  Rejected: hard-coded prices per page (drift), a single payment provider (the product
+  targets international users who need PayPal/crypto), and a mock checkout (would take money
+  without delivering a plan).
+- **2026-12-12 — Entitlements are dated windows; Flex slots are permanent.**
+  A Flex pack adds `durationDays` to the later of now or the current `flexUntil` and adds its
+  slots to `extraProjectSlots`. Slots survive after Flex benefits expire (they are a
+  one-time purchase), while Flex-only benefits (PDF, 5 debug sessions, priority queue,
+  support) end with the window. Builder is a subscription window: active/past_due extends
+  `builderUntil`, cancellation keeps access to the end of the paid period, expiry ends it.
+  `effectivePlan()` (Builder > Flex > Free) is called by every gate, so a stale `plan` field
+  cannot keep a lapsed account unlocked. Legacy manually assigned plans with no expiry stay
+  active. Rejected: making the whole Flex pack expire (users would lose paid slots) and
+  trusting `plan` alone (it cannot expire without a cron).
+- **2026-12-12 — Checkout is server-only, idempotent and fails closed.**
+  `/api/billing/checkout` validates product + provider with zod, requires a session, and
+  writes `purchases/{id}` before calling the provider so a fast webhook can resolve the
+  order. Providers with missing secrets are reported as unavailable and their buttons are
+  disabled. Webhooks read the raw body (Stripe signature, PayPal verification endpoint,
+  NOWPayments HMAC-SHA512), dedupe via `webhookEvents`, and fulfill inside a Firestore
+  transaction keyed by the purchase document. Browser rules deny all reads/writes to
+  `purchases`, `billingRequests` and `webhookEvents`; only the admin SDK can grant plans.
+  Rejected: client-side provider SDKs (secret exposure), fulfilling on the success redirect
+  (users can close the tab; redirects are not proof of payment), and non-transactional
+  fulfillment (retries/stripe invoice.paid could double-grant).
+- **2026-12-12 — Crypto Builder is prepaid, not auto-renewing.**
+  NOWPayments has no subscription primitive, so a crypto Builder purchase extends
+  `builderUntil` by 30/365 days and leaves `builderSubscriptionId` null. It does not
+  auto-renew, and the pricing page states that explicitly. Rejected: pretending crypto
+  renews (it would silently expire) and disabling crypto for Builder (international users
+  asked for USDT/USDC).
+- **2026-12-12 — Added `stripe` (dependency).** `stripe@23` provides checkout session
+  creation, subscription retrieval and constant-time webhook signature verification with
+  typed API objects. Alternatives rejected: calling Stripe over raw `fetch` (re-implements
+  signature parsing and API versioning) and client-side Stripe.js Checkout (still needs the
+  server session, and would add a second SDK to the bundle).
+- **2026-12-13 — Lemon Squeezy is the only payment provider.** Supersedes the provider
+  parts of the 2026-12-12 billing decisions. Lemon Squeezy is merchant of record, so taxes,
+  receipts and payment-method availability (cards, PayPal, wallets by region) are handled
+  outside the app and there is one integration instead of four. Flex packs map to one-time
+  variants; Builder maps to monthly/yearly subscription variants. Checkout is created over
+  the JSON:API with `uid`, `purchaseId` and `productId` in `checkout_data.custom`; webhooks
+  verify `X-Signature` (HMAC-SHA256 of the raw body) and are deduped in `webhookEvents`.
+  Why remove the others: four provider modules, signature schemes, return routes and env
+  blocks were unshipped complexity with no production traffic, and each extra provider was
+  another way to take money without granting a plan. Alternatives rejected: keeping
+  Stripe/PayPal/crypto as fallbacks (more surface, more secrets) and a manual invoice
+  path (Lemon Squeezy already covers regions without card support via PayPal/wallets).
+- **2026-12-13 — Removed the `stripe` dependency and Payoneer requests.** The provider
+  switch left `stripe` unused, so `stripe@23` was uninstalled; Lemon Squeezy needs no SDK
+  (a small typed `fetch` client is enough). `billingRequests` (Payoneer manual invoices) was
+  dropped from the data model and Firestore rules. Rejected: keeping unused packages/collections
+  "just in case" (dead code and stale rules).
+- **2026-12-13 — Paddle replaces Lemon Squeezy as the only provider.** Lemon Squeezy stopped
+  accepting new stores, so the integration could not go live. Paddle Billing is now the sole
+  merchant of record. Supersedes the Lemon Squeezy decisions above (which remain as history).
+  - Checkout: server creates a draft transaction over `POST /transactions` with one catalog
+    `price_id` and `custom_data` (`uid`, `purchaseId`, `productId`); Paddle.js opens the
+    overlay with `transactionId` and `settings.successUrl` back to `/pricing?checkout=success`.
+    The browser never sees the API key. Rejected: hosted-checkout redirect (no success
+    redirect), passing `priceId` to Paddle.js directly (would bypass the purchase ledger and
+    custom data), and the `@paddle/paddle-node-sdk` dependency (one REST call + one webhook
+    verification, so a typed `fetch` client and a small script loader suffice).
+  - Environment: the API host is derived from the key prefix (`pdl_sdbx_` → sandbox), and
+    the client environment from the token (`test_` → sandbox), so a single wrong env var
+    cannot point live checkout at sandbox or vice versa. An optional
+    `NEXT_PUBLIC_PADDLE_ENVIRONMENT` override exists for unusual setups.
+  - Webhooks: `Paddle-Signature: ts=…;h1=…` is verified as HMAC-SHA256 over `ts:rawBody`
+    with a 5-minute timestamp window; events dedupe by `event_id`. Flex fulfills on
+    `transaction.completed`/`paid`; Builder fulfills/extents on `subscription.created` and
+    lifecycle events using `current_billing_period.ends_at`; approved refund adjustments mark
+    the purchase refunded. Rejected: trusting the Paddle.js `checkout.completed` callback for
+    entitlement (client-side and spoofable) and a timestamp-free signature check.
+  - Paddle price ids are mapped per product in `providers.ts`; the dashboard prices must match
+    `catalog.ts` because Paddle charges its own price, not the amount stored in the app.
 
 ## Change Log
 
 Newest first.
+
+- **2026-12-13 — Payment provider switched from Lemon Squeezy to Paddle.**
+  Files: `src/lib/billing/{providers,paddle,paddle-signature}.ts` (new/rewritten),
+  `src/lib/billing/{purchases,webhook-events}.ts`, `src/lib/billing/paddle-signature.test.ts`,
+  `src/lib/paddle-client.ts` (new), `src/lib/domain/user.ts`,
+  `src/app/api/billing/checkout/route.ts`, `src/app/api/webhooks/paddle/route.ts` (new),
+  `src/app/pricing/page.tsx`, `src/components/billing/{pricing-section,pricing-checkout}.tsx`,
+  `src/components/projects/debug-symptom-form.tsx`, `.env.example`, `PROJECT_CONTEXT.md`;
+  deleted `src/lib/billing/{lemonsqueezy,webhook-signature}.ts` (+ test) and
+  `src/app/api/webhooks/lemonsqueezy/`.
+  Why: Lemon Squeezy stopped accepting new stores, so the configured integration could not
+  take live payments. Paddle is the replacement merchant of record.
+  What:
+  - `/api/billing/checkout` creates a Paddle transaction with the mapped catalog `price_id`
+    and `uid`/`purchaseId`/`productId` custom data, writes `purchases/{id}` first, then
+    returns the transaction id. The pricing UI loads Paddle.js from the CDN and opens the
+    overlay with a success redirect to `/pricing?checkout=success`.
+  - `/api/webhooks/paddle` verifies `Paddle-Signature` (HMAC-SHA256 over `ts:rawBody`,
+    5-minute window, multiple `h1` values accepted), dedupes `event_id` in `webhookEvents`,
+    then fulfills Flex on `transaction.completed`/`transaction.paid` and Builder on the
+    `subscription.*` lifecycle using `current_billing_period.ends_at` and
+    `billing_cycle.interval`. Approved refund adjustments mark purchases refunded.
+  - `providers.ts` owns Paddle env names, price mapping and the fail-closed
+    `isPaddleConfigured()` gate (API key, webhook secret, client token, five price ids).
+    The API host is inferred from the `pdl_sdbx_` key prefix and the client environment from
+    the `test_` token prefix.
+  - `BillingProviderSchema` is now `'paddle'`; the pricing/landing copy says Paddle; the
+    Lemon Squeezy modules, route and signature helper were deleted. No new npm dependency.
+  How to verify: with a Paddle sandbox key, client token, notification secret and the five
+  sandbox price ids set, sign in and buy Flex 1 on `/pricing`; pay with Paddle's test card,
+  confirm the overlay redirects to `/pricing?checkout=success`, the webhook returns 200,
+  `purchases/{id}.status` becomes `paid`, and the project cap rises by one. Subscribe to
+  Builder monthly and confirm `builderUntil` tracks the current billing period; cancel in
+  Paddle and confirm access ends at the period boundary. With any env value missing,
+  `/pricing` disables checkout and the API returns 503.
+
+- **2026-12-13 — Checkout consolidated on Lemon Squeezy; Stripe, PayPal, NOWPayments and Payoneer removed.**
+  Files: `src/lib/billing/{providers,lemonsqueezy}.ts` (new),
+  `src/lib/billing/{catalog,fulfillment,purchases,webhook-events,webhook-signature}.ts`,
+  `src/lib/billing/catalog.test.ts`, `src/lib/billing/webhook-signature.test.ts`,
+  `src/lib/domain/user.ts` (+ `user.test.ts`),
+  `src/app/api/billing/checkout/route.ts`,
+  `src/app/api/webhooks/lemonsqueezy/route.ts` (new),
+  `src/app/pricing/page.tsx`, `src/components/billing/{pricing-section,pricing-checkout}.tsx`,
+  `src/components/projects/debug-symptom-form.tsx`, `firestore.rules`, `.env.example`,
+  `package.json`/`package-lock.json` (removed `stripe`), `PROJECT_CONTEXT.md`; deleted
+  `src/lib/billing/{stripe,paypal,nowpayments,payoneer,signatures}.ts`,
+  `src/app/api/webhooks/{stripe,paypal,nowpayments}/`,
+  `src/app/api/billing/paypal/return/`.
+  Why: the user chose Lemon Squeezy as the single payment method. Four providers, four
+  signature schemes and a manual invoice path were unnecessary surface before any live
+  traffic, and each one could take money without granting a plan if its webhook was
+  misconfigured.
+  What:
+  - `/api/billing/checkout` now creates one Lemon Squeezy checkout via JSON:API, with
+    `uid`, `purchaseId` and `productId` in `checkout_data.custom`, and redirects to the
+    hosted checkout. A pending `purchases/{id}` is written first, exactly as before.
+  - `/api/webhooks/lemonsqueezy` verifies `X-Signature` with HMAC-SHA256 over the raw body,
+    dedupes by event id in `webhookEvents`, then fulfills `order_created`/`order_refunded`
+    (Flex) and the `subscription_*` family (Builder). Payment events fetch the subscription
+    to read the current period. All fulfillment still runs in purchase-keyed Firestore
+    transactions.
+  - `providers.ts` owns Lemon Squeezy env names and variant mapping.
+    `isLemonSqueezyConfigured()` requires the API key, store id, webhook secret and all five
+    variant ids, so checkout cannot open without a working webhook.
+  - The pricing page and landing section show one “secure checkout by Lemon Squeezy” notice;
+    the checkout UI has a single action per plan. `BillingProviderSchema` is now
+    `'lemonsqueezy'` only, and the unused `stripeCustomerId` field was removed.
+  - Removed `stripe` from dependencies; removed the Payoneer `billingRequests` rule, env
+    block and module. The updated rules (no `billingRequests`) were released to
+    `gekonstruct-14174`.
+  How to verify: with the five variant ids, API key and webhook secret set, sign in and buy
+  Flex 1 on `/pricing` with a Lemon Squeezy test-mode card. Confirm the redirect returns to
+  `/pricing?checkout=success`, the webhook logs a 200, `purchases/{id}.status` becomes
+  `paid`, and the project cap rises by one. Subscribe to Builder monthly, confirm
+  `builderUntil` ≈ one month ahead and the plan badge shows Builder; cancel in the Lemon
+  Squeezy dashboard and confirm access lasts to `builderUntil`, then set `builderUntil` in
+  the past and confirm the plan falls back. With any env value missing, `/pricing` should
+  disable checkout and the API should return 503.
+
+- **2026-12-12 — Real pricing, provider checkout and plan-aware entitlements.**
+  Files: `src/lib/billing/{catalog,purchases,fulfillment,providers,signatures,stripe,paypal,nowpayments,payoneer,webhook-events}.ts`
+  (+ `catalog.test.ts`), `src/lib/domain/{user,debug,project}.ts` (+ `user.test.ts`),
+  `src/app/pricing/page.tsx`, `src/app/api/billing/checkout/route.ts`,
+  `src/app/api/billing/paypal/return/route.ts`,
+  `src/app/api/webhooks/{stripe,paypal,nowpayments}/route.ts`,
+  `src/app/api/debug/run/route.ts`, `src/app/actions/projects.ts`,
+  `src/app/page.tsx`, `src/app/(app)/layout.tsx`, `src/app/(app)/dashboard/page.tsx`,
+  `src/app/(app)/profile/page.tsx`, `src/app/(app)/projects/[id]/{page,debug/page,overview/page,learn/page}.tsx`,
+  `src/components/billing/{plan-badge,plan-summary,pricing-section,pricing-checkout}.tsx`,
+  `src/components/app/{app-header,app-nav,user-menu,support-link}.tsx`,
+  `src/components/projects/{connect-repo-form,debug-symptom-form}.tsx`,
+  `firestore.rules`, `.env.example`, `package.json`/`package-lock.json` (stripe),
+  `PROJECT_CONTEXT.md`; removed `src/components/app/pricing-table.tsx`.
+  Why: the previous slice displayed plans but still sent users to a mailto for upgrades and
+  ignored expiry. Users need a real checkout with international payment methods, and paid
+  features must switch off when a pass lapses.
+  What:
+  - `users/{uid}` gained dated billing fields (`flexUntil`, `builderUntil`,
+    `builderInterval`, `builderStatus`, `builderProvider`, `builderSubscriptionId`,
+    `stripeCustomerId`) and permanent `extraProjectSlots`. `effectivePlan()` drives the
+    project cap (10 Builder, `3 + slots` otherwise), debug quota (2 / 5 / unlimited), PDF,
+    CONTEXT.md and support.
+  - `/pricing` compares the three plans and offers card (Stripe Checkout), PayPal,
+    USDT, USDC and Payoneer invoice. `/api/billing/checkout` creates a pending
+    `purchases/{id}` first, then the provider session/invoice; unavailable providers are
+    disabled from the UI.
+  - Webhooks verify raw signatures, dedupe through `webhookEvents`, and fulfill purchases
+    transactionally: Flex grants slots + extends `flexUntil`; Builder grants/extents
+    `builderUntil`; cancellation keeps the paid period, expiry ends access. Crypto is a
+    prepaid period.
+  - Landing page now has a real pricing section; `/dashboard` no longer shows a
+    mailto pricing block. The account menu and `/profile` show the effective plan badge,
+    expiry and an upgrade/manage link. Flex users now see the 30-day email-support card.
+  - `createProject` and the debug route read the server plan inside their transactions;
+    the connect form and debug UI display the plan limit instead of a hard-coded 3 or 2.
+  How to verify: sign in on a build with provider keys; open `/pricing`; buy a Flex pack
+  with a Stripe test card; confirm the webhook writes `purchases/{id}.status = paid`, the
+  project cap rises by the pack slots, and `/profile` shows Flex with an expiry. Start
+  debug sessions until the plan limit is reached and confirm the 429 copy names the plan.
+  Cancel a Builder test subscription and confirm access remains until `builderUntil`, then
+  set `builderUntil` in the past and confirm the plan falls back to Free/Flex. Missing
+  provider keys should disable only that provider, never the whole page.
+
+- **2026-12-11 — Add plans, Builder CONTEXT.md, Flex/Builder PDF export, pricing display and priority support.**
+  Files: `src/lib/domain/{user,context-md}.ts` (+ `{user,context-md}.test.ts`),
+  `src/lib/prompts.ts`, `src/lib/context-generator.ts`, `src/lib/pdf-generator.ts`,
+  `src/lib/pdf-text.ts` (+ `pdf-text.test.ts`), `src/app/actions/projects.ts`,
+  `src/app/(app)/dashboard/page.tsx`, `src/app/(app)/projects/[id]/page.tsx`,
+  `src/app/(app)/projects/[id]/overview/page.tsx`,
+  `src/app/(app)/projects/[id]/learn/page.tsx`,
+  `src/components/app/{pricing-table,support-link}.tsx`,
+  `src/components/projects/{context-md-panel,export-pdf-button}.tsx`,
+  `firestore.rules`, `package.json`/`package-lock.json` (pdf-lib), `PROJECT_CONTEXT.md`.
+  Why: paid plans now have concrete value, and Builder users can hand a real briefing to
+  their coding agent instead of re-explaining the repo. PDF export gives Flex/Builder users
+  study notes outside the app.
+  What:
+  - `UserDocSchema` gained `plan: 'free' | 'flex' | 'builder'` (default `free`), with
+    `canExportPdf`, `canGenerateContextMd` and `hasPrioritySupport` pure helpers.
+  - Builder-only `generateContextMd` action checks the plan server-side, requires a snapshot
+    and guidebook, runs `context-md-v1`, validates the five sections and real paths, stores
+    `projects/{pid}/contextMd/main`, and returns the markdown. The project hub renders a
+    generate/regenerate, preview and download panel only for Builder users.
+  - Flex/Builder `exportToPdf(projectId, "overview" | "learn")` builds a `pdf-lib` A4 PDF
+    with project identity, Architecture Map layers/data flow/concepts, or Foundations
+    lesson titles/goals/takeaways; Debug is not selectable. Results are cached in memory for
+    one hour. Buttons appear on `/overview` and `/learn` only.
+  - `/dashboard` renders the three-plan pricing table with mailto upgrade buttons, a
+    current-plan badge, and (Builder only) a `mailto:support@gekonstruct.dev` priority-support
+    card with a pre-filled `Support Request - <latest project>` subject and the 24-hour note.
+  - Firestore `users/{uid}` rules are now read-only for the browser so `plan` cannot be
+    self-assigned; admins still write plan through the admin SDK.
+  Verify: `npm run typecheck`, `npm run lint`, `npm test` (21 files, 159/159) and
+  `npm run build` green. Firestore rules deployed to `gekonstruct-14174`
+  (`firebase deploy --only firestore:rules`).
+  Manual: set a test user's `users/{uid}.plan` to `builder` in the Firebase console, open a
+  ready project, click **Generate CONTEXT.md**, confirm the preview has all five sections and
+  real paths, then **Download CONTEXT.md**. Open Architecture and Foundations as Flex/Builder
+  and confirm **Export to PDF** downloads; open Debug and confirm there is no button. Switch
+  the user to `free` (or open `/dashboard` with a Free user) and confirm the CONTEXT.md panel,
+  PDF buttons and priority-support card are absent, and that a direct action call returns the
+  403 result.
 
 - **2026-12-11 — Add a copy-paste coding-agent fix prompt to the bottom of every debug session.**
   Files: `src/lib/debug-agent-prompt.ts`, `src/lib/debug-agent-prompt.test.ts`,
@@ -1372,6 +1733,38 @@ Older entries, one line each (full detail in git history):
 
 ## Known Issues
 
+- **PDF cache is per server instance, not global.** The one-hour cache is a module-level
+  `Map`, so a cold serverless instance or a different region regenerates the PDF. This is
+  intentional (PDFs can exceed Firestore's 1 MB document limit); a durable cache would need
+  Firebase Storage or another object store.
+- **`exportToPdf` cannot return a real HTTP 403.** Server actions return data, not a
+  `Response`; the action returns `{ ok: false, status: 403 }` and the UI treats it as
+  forbidden. If a real status code is required later, add a route handler that calls the same
+  `getProjectPdf` function.
+- **Generated CONTEXT.md can go stale.** It is a snapshot of the repo at generation time and
+  is only refreshed when the user clicks **Regenerate CONTEXT.md**. There is no automatic
+  invalidation when GitHub changes or the project is re-ingested.
+- **Plans cannot be sold until Paddle is configured.** Checkout returns 503 and the
+  buttons are disabled until `PADDLE_API_KEY`, `PADDLE_WEBHOOK_SECRET`,
+  `NEXT_PUBLIC_PADDLE_CLIENT_TOKEN` and all five price ids exist. The webhook secret is part
+  of the gate on purpose: taking money without a working webhook would never grant a plan.
+  The Paddle account must also be approved for live payments, and the five dashboard prices
+  must match the catalog amounts.
+- **Payment state can lag the redirect.** The success page shows a confirmation notice, but
+  the plan badge updates only after the Paddle webhook is processed. A slow webhook leaves
+  the old badge until refresh; fulfillment is idempotent and Paddle retries.
+- **Refunds are recorded but do not automatically revoke entitlements.** Approved
+  `adjustment.created`/`adjustment.updated` refunds set `purchases/{id}.status = "refunded"`,
+  but an operator must adjust `users/{uid}` for a refunded one-time pack, because revoking
+  slots could leave a user over the project cap with no safe automatic behavior. Subscription
+  refunds and chargebacks need the same manual review.
+- **Marketing copy and the catalog are separate strings.** Prices and entitlements come from
+  `src/lib/billing/catalog.ts`, but the landing/profile headings are still literal copy; a
+  future price change must update the catalog (source of truth) and bump this doc.
+- **CONTEXT.md generation shares the model latency risk.** It uses the same DeepSeek call
+  budget as the pipeline but is invoked from a server action rather than a 60s route, so a
+  slow/repair attempt depends on the hosting request limit. Errors are returned to the panel
+  and can be retried.
 - **FIXED 2026-11-20 — Share actions could surface browser `NetworkError`.**
   Explicit `document.fonts.load` and retrying native share with text could fail in some
   browsers. Share cards now wait for existing brand-font loading, and a failed native share
@@ -1469,13 +1862,19 @@ Older entries, one line each (full detail in git history):
 
 ## Backlog / Out of Scope
 
-- Theme toggle / light appearance, i18n, mobile app, payments, leaderboards, streaks
+- **Stripe subscription portal / self-serve cancellation UI.** Checkout, renewal,
+  cancellation and expiry webhooks are live, but users cancel through the provider (Stripe
+  customer portal not wired; PayPal subscriptions cancellable in PayPal). A billing-history
+  page is also future work.
+- **Durable PDF cache** (Firebase Storage or object storage) if serverless regeneration
+  becomes expensive; the current cache is one hour per warm instance.
+- Theme toggle / light appearance, i18n, mobile app, leaderboards, streaks
   (BLUEPRINT §2).
 - Private repos, ZIP upload, GitLab/Bitbucket.
 - Auto-fixing code; Gekonstruct never writes to the user's repo.
 - Mermaid diagram is optional polish — never blocks a milestone.
 - Nice-to-have: `/dashboard` project search, keyboard shortcuts, offline lesson cache.
-- **Disconnect / delete a project** so the 3-project cap is recoverable (needs a confirmation
+- **Disconnect / delete a project** so the plan slot cap is recoverable (needs a confirmation
   dialog plus cascade delete of `snapshot`, `events` and later `guidebook`/`lessons` docs).
 - Persist `treeTruncated` on the project (or in the snapshot doc) and show a “some files were
   not listed” hint in the snapshot panel.

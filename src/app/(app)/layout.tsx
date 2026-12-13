@@ -3,6 +3,7 @@ import { AppNav } from "@/components/app/app-nav";
 import { SiteFooter } from "@/components/app/site-footer";
 import { requireUser } from "@/lib/auth/session";
 import { getUserProfile } from "@/lib/auth/users";
+import { effectivePlan } from "@/lib/domain/user";
 
 /**
  * Shell for every signed-in route. The guard lives here so no page can forget it, and
@@ -24,7 +25,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       >
         Skip to content
       </a>
-      <AppHeader user={headerUser} nav={<AppNav />} />
+      <AppHeader user={headerUser} nav={<AppNav />} plan={effectivePlan(profile)} />
       <main id="main" className="flex-1">
         {children}
       </main>

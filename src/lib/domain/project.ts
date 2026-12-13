@@ -22,8 +22,6 @@ export type ProjectStage = z.infer<typeof ProjectStageSchema>;
 export type PipelineStage = Exclude<ProjectStage, `failed:${string}`>;
 export type FailedStage = Extract<ProjectStage, `failed:${string}`>;
 
-export const MAX_PROJECTS = 3;
-
 export function isFailedStage(stage: ProjectStage): stage is FailedStage {
   return stage.startsWith("failed:");
 }

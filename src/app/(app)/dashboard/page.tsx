@@ -1,13 +1,20 @@
 import type { Metadata } from "next";
 import { ExternalLink, MessageSquare } from "lucide-react";
 import { RecentActivityFeed } from "@/components/app/recent-activity-feed";
+import { SupportLink } from "@/components/app/support-link";
 import { XpBadge } from "@/components/app/xp-badge";
 import { ConnectRepoForm } from "@/components/projects/connect-repo-form";
 import { Button } from "@/components/ui/button";
 import { getUserProfile } from "@/lib/auth/users";
 import { requireUser } from "@/lib/auth/session";
 import { listRecentActivity } from "@/lib/activity";
-import { isRemixedProject, MAX_PROJECTS } from "@/lib/domain/project";
+import { isRemixedProject } from "@/lib/domain/project";
+import {
+  effectivePlan,
+  hasSupport,
+  PLAN_LABELS,
+  projectLimitForPlan,
+} from "@/lib/domain/user";
 import { listProjects } from "@/lib/projects";
 
 export const metadata: Metadata = {
@@ -25,9 +32,12 @@ export default async function DashboardPage() {
   const totalXp = profile?.totalXp ?? 0;
   const ownProjectsCount = projects.filter((project) => !isRemixedProject(project)).length;
   const connectedCount = profile?.projectsCreatedCount ?? ownProjectsCount;
-  const atLimit = connectedCount >= MAX_PROJECTS;
+  const plan = effectivePlan(profile);
+  const projectLimit = projectLimitForPlan(plan, profile?.extraProjectSlots ?? 0);
+  const atLimit = connectedCount >= projectLimit;
   const displayName = profile?.displayName ?? user.displayName;
   const remixedCount = projects.length - ownProjectsCount;
+  const latestProjectTitle = projects[0]?.title;
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
@@ -38,9 +48,9 @@ export default async function DashboardPage() {
           <p className="mt-2 max-w-xl text-muted-foreground">
             {connectedCount === 0
               ? remixedCount > 0
-                ? `No own repositories connected yet (${remixedCount} remixed ${remixedCount === 1 ? "project" : "projects"}). You can connect up to ${MAX_PROJECTS} of your own.`
-                : `No repositories connected yet. You can connect up to ${MAX_PROJECTS} while we validate.`
-              : `${connectedCount} of ${MAX_PROJECTS} repositories connected. See your latest learning activity below.`}
+                ? `No own repositories connected yet (${remixedCount} remixed ${remixedCount === 1 ? "project" : "projects"}). You can connect up to ${projectLimit} of your own on ${PLAN_LABELS[plan]}.`
+                : `No repositories connected yet. You can connect up to ${projectLimit} on ${PLAN_LABELS[plan]}.`
+              : `${connectedCount} of ${projectLimit} repositories connected on ${PLAN_LABELS[plan]}. See your latest learning activity below.`}
           </p>
         </div>
         <XpBadge totalXp={totalXp} />
@@ -62,12 +72,16 @@ export default async function DashboardPage() {
             </p>
           </div>
           <span className="rounded-md border border-border bg-secondary px-2 py-1 font-mono text-[0.6875rem] tracking-[0.08em] text-muted-foreground tabular-nums uppercase">
-            {connectedCount} / {MAX_PROJECTS} connected
+            {connectedCount} / {projectLimit} connected
           </span>
         </div>
 
         <div className="mt-4">
-          <ConnectRepoForm atLimit={atLimit} remaining={Math.max(0, MAX_PROJECTS - connectedCount)} />
+          <ConnectRepoForm
+            atLimit={atLimit}
+            remaining={Math.max(0, projectLimit - connectedCount)}
+            limit={projectLimit}
+          />
         </div>
       </section>
 
@@ -96,6 +110,10 @@ export default async function DashboardPage() {
           </a>
         </Button>
       </section>
+
+      {hasSupport(plan) ? (
+        <SupportLink projectTitle={latestProjectTitle} plan={plan === "builder" ? "builder" : "flex"} />
+      ) : null}
 
       <section aria-labelledby="activity-heading" className="mt-10">
         <div>

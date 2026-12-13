@@ -11,7 +11,6 @@ import {
   canDeleteProject,
   canShareProject,
   isRemixedProject,
-  MAX_PROJECTS,
   ProjectDocSchema,
   ProjectStageSchema,
   SnapshotDocSchema,
@@ -19,17 +18,26 @@ import {
 } from "@/lib/domain/project";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getUserProfile, userDocRef } from "@/lib/auth/users";
+import { runContextMd, storeContextMd } from "@/lib/context-generator";
 import { adminDb } from "@/lib/firebase/admin";
 import { getLessons } from "@/lib/lessons";
+import { getProjectPdf, type PdfKind } from "@/lib/pdf-generator";
 import { normalizeRepoUrl, parseRepoUrl } from "@/lib/pipeline/ingest";
 import {
   getGuidebook,
+  getProject,
   getProjectByShareId,
   getSnapshot,
   repoRoastDocRef,
 } from "@/lib/projects";
 import { runRepoRoast } from "@/lib/pipeline/roast-runner";
-import { UserDocSchema } from "@/lib/domain/user";
+import {
+  canExportPdf,
+  canGenerateContextMd,
+  effectivePlan,
+  projectLimitForPlan,
+  UserDocSchema,
+} from "@/lib/domain/user";
 
 export type CreateProjectResult =
   | { ok: true; projectId: string }
@@ -51,11 +59,24 @@ export type RemixProjectResult =
   | { ok: true; projectId: string; alreadyExisted: boolean }
   | { ok: false; error: string; existingProjectId?: string };
 
+export type GenerateContextMdResult =
+  | { ok: true; content: string }
+  | { ok: false; error: string; status: 401 | 403 | 404 | 400 | 500 };
+
+export type ExportPdfResult =
+  | { ok: true; filename: string; base64: string; cached: boolean }
+  | { ok: false; error: string; status: 401 | 403 | 404 | 400 | 500 };
+
 const RepoUrlInputSchema = z.string().trim().min(1).max(300);
 const ProjectIdSchema = z.string().trim().min(1).max(200);
 const ShareIdSchema = z.string().trim().min(1).max(120);
+const PdfKindSchema = z.enum(["overview", "learn"]);
 
-class ProjectLimitError extends Error {}
+class ProjectLimitError extends Error {
+  constructor(readonly limit: number) {
+    super(`Project limit reached (${limit}).`);
+  }
+}
 
 /**
  * Connect a public repo. The cap is enforced inside a transaction so two tabs can't race
@@ -104,10 +125,13 @@ export async function createProject(repoUrlInput: string): Promise<CreateProject
       // Use the counter on users/{uid} (refunded only when deleting a Queued project).
       const userSnap = await tx.get(userDocRef(user.uid));
       const userParsed = UserDocSchema.safeParse(userSnap.data());
-      const currentCount = userParsed.success
-        ? userParsed.data.projectsCreatedCount
-        : 0;
-      if (currentCount >= MAX_PROJECTS) throw new ProjectLimitError();
+      const profile = userParsed.success ? userParsed.data : null;
+      const currentCount = profile?.projectsCreatedCount ?? 0;
+      const limit = projectLimitForPlan(
+        effectivePlan(profile),
+        profile?.extraProjectSlots ?? 0,
+      );
+      if (currentCount >= limit) throw new ProjectLimitError(limit);
 
       tx.set(projectRef, doc);
       tx.set(projectRef.collection("events").doc(), {
@@ -124,7 +148,7 @@ export async function createProject(repoUrlInput: string): Promise<CreateProject
     if (error instanceof ProjectLimitError) {
       return {
         ok: false,
-        error: `You've reached the ${MAX_PROJECTS}-project limit for this MVP.`,
+        error: `You've reached the ${error.limit}-project limit for your plan. Delete a queued project or upgrade for more slots.`,
       };
     }
     console.error("createProject failed", error);
@@ -508,5 +532,140 @@ export async function remixProjectAction(shareIdInput: unknown): Promise<RemixPr
   } catch (error) {
     console.error("remixProjectAction failed", error);
     return { ok: false, error: "We couldn't remix this project right now. Please try again." };
+  }
+}
+
+/**
+ * Builder-only CONTEXT.md generation. The server re-checks the plan on every call:
+ * hiding the button is not the security boundary (BLUEPRINT §8).
+ */
+export async function generateContextMd(
+  projectIdInput: unknown,
+): Promise<GenerateContextMdResult> {
+  const user = await getCurrentUser();
+  if (!user) {
+    return { ok: false, status: 401, error: "Sign in to generate a CONTEXT.md." };
+  }
+
+  const parsedId = ProjectIdSchema.safeParse(projectIdInput);
+  if (!parsedId.success) {
+    return { ok: false, status: 400, error: "This project could not be identified." };
+  }
+
+  const profile = await getUserProfile(user.uid);
+  if (!canGenerateContextMd(effectivePlan(profile))) {
+    return {
+      ok: false,
+      status: 403,
+      error: "CONTEXT.md generation is available on the Builder plan.",
+    };
+  }
+
+  try {
+    const project = await getProject(parsedId.data, user.uid);
+    if (!project) {
+      return { ok: false, status: 404, error: "This project no longer exists." };
+    }
+
+    const [snapshot, guidebook] = await Promise.all([
+      getSnapshot(project.id),
+      getGuidebook(project.id),
+    ]);
+    if (!snapshot || !guidebook) {
+      return {
+        ok: false,
+        status: 400,
+        error: "Build the repository snapshot and architecture map before writing CONTEXT.md.",
+      };
+    }
+
+    const result = await runContextMd({
+      owner: project.owner,
+      repo: project.repo,
+      stack: project.stack,
+      snapshot,
+      guidebook,
+    });
+
+    await storeContextMd(project.id, result);
+    revalidatePath(`/projects/${project.id}`);
+
+    return { ok: true, content: result.content };
+  } catch (error) {
+    console.error("generateContextMd failed", error);
+    return {
+      ok: false,
+      status: 500,
+      error: "Geko couldn't write the CONTEXT.md. Try again in a moment.",
+    };
+  }
+}
+
+/**
+ * Flex/Builder PDF export for the Architecture Map and Foundations pages.
+ * Server actions cannot set an HTTP status, so the result carries `status: 403`
+ * for Free-plan callers; the UI treats it as a forbidden action.
+ */
+export async function exportToPdf(
+  projectIdInput: unknown,
+  kindInput: unknown,
+): Promise<ExportPdfResult> {
+  const user = await getCurrentUser();
+  if (!user) {
+    return { ok: false, status: 401, error: "Sign in to export a PDF." };
+  }
+
+  const parsedId = ProjectIdSchema.safeParse(projectIdInput);
+  if (!parsedId.success) {
+    return { ok: false, status: 400, error: "This project could not be identified." };
+  }
+
+  const parsedKind = PdfKindSchema.safeParse(kindInput);
+  if (!parsedKind.success) {
+    return { ok: false, status: 400, error: "Only the Architecture Map and Foundations can be exported." };
+  }
+
+  const profile = await getUserProfile(user.uid);
+  if (!canExportPdf(effectivePlan(profile))) {
+    return { ok: false, status: 403, error: "PDF export is available on Flex and Builder plans." };
+  }
+
+  try {
+    const project = await getProject(parsedId.data, user.uid);
+    if (!project) {
+      return { ok: false, status: 404, error: "This project no longer exists." };
+    }
+
+    const [guidebook, lessons] = await Promise.all([
+      getGuidebook(project.id),
+      getLessons(project.id),
+    ]);
+    if (!guidebook) {
+      return {
+        ok: false,
+        status: 400,
+        error: "Build the architecture map before exporting.",
+      };
+    }
+    if (parsedKind.data === "learn" && lessons.length === 0) {
+      return {
+        ok: false,
+        status: 400,
+        error: "Build the Foundations lessons before exporting them.",
+      };
+    }
+
+    const kind: PdfKind = parsedKind.data;
+    const pdf = await getProjectPdf({ project, guidebook, lessons, kind });
+
+    return {
+      ok: true,
+      filename: pdf.filename,
+      base64: Buffer.from(pdf.bytes).toString("base64"),
+      cached: pdf.cached,
+    };
+  } catch (error) {
+    console.error("exportToPdf failed", error);
+    return { ok: false, status: 500, error: "We couldn't build the PDF. Try again in a moment." };
   }
 }

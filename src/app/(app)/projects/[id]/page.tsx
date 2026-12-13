@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { GekoAvatar } from "@/components/brand/geko-avatar";
 import { XpBadge } from "@/components/app/xp-badge";
+import { ContextMdPanel } from "@/components/projects/context-md-panel";
 import { PathwayNav } from "@/components/projects/pathway-nav";
 import { PipelineRunner } from "@/components/projects/pipeline-runner";
 import { RemixedBadge } from "@/components/projects/remixed-badge";
@@ -24,8 +25,10 @@ import { Button } from "@/components/ui/button";
 import { recordReturnVisit } from "@/lib/analytics";
 import { getUserProfile } from "@/lib/auth/users";
 import { requireUser } from "@/lib/auth/session";
+import { getStoredContextMd } from "@/lib/context-generator";
 import { getRepoRoast } from "@/lib/projects";
 import { listDebugSessions } from "@/lib/debug";
+import { canGenerateContextMd, effectivePlan } from "@/lib/domain/user";
 import type { GuidebookDoc } from "@/lib/domain/architecture";
 import type { DebugSessionDoc } from "@/lib/domain/debug";
 import type { LessonDoc } from "@/lib/domain/lesson";
@@ -66,14 +69,17 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
 
   after(() => recordReturnVisit(project.id).catch(() => undefined));
 
-  const [snapshot, guidebook, lessons, progress, debugSessions, repoRoast] = await Promise.all([
-    getSnapshot(project.id),
-    getGuidebook(project.id),
-    getLessons(project.id),
-    getProgress(project.id, user.uid),
-    listDebugSessions(project.id),
-    getRepoRoast(project.id),
-  ]);
+  const isBuilder = canGenerateContextMd(effectivePlan(profile));
+  const [snapshot, guidebook, lessons, progress, debugSessions, repoRoast, contextMd] =
+    await Promise.all([
+      getSnapshot(project.id),
+      getGuidebook(project.id),
+      getLessons(project.id),
+      getProgress(project.id, user.uid),
+      listDebugSessions(project.id),
+      getRepoRoast(project.id),
+      isBuilder ? getStoredContextMd(project.id) : Promise.resolve(null),
+    ]);
 
   const safeProgress: ProgressDoc = progress ?? emptyProgressDoc();
   const passedCount = countPassedLessons(safeProgress, lessons);
@@ -167,6 +173,16 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
               missing. Reconnect the repository to rebuild it.
             </div>
           )}
+
+          {isBuilder && !runnerNeeded && guidebook ? (
+            <ContextMdPanel
+              projectId={project.id}
+              projectTitle={project.title}
+              initialContent={contextMd?.content ?? null}
+              initialGeneratedAt={contextMd?.generatedAt ?? null}
+              className="mt-6 rounded-2xl border border-[#1e5033] bg-[#0e2a1c] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
+            />
+          ) : null}
         </div>
 
         <aside className="space-y-4">

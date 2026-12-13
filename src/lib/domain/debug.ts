@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { QuizQuestionSchema } from "@/lib/domain/lesson";
+import type { UserPlan } from "@/lib/domain/user";
 
 /**
  * Debug pathway (BLUEPRINT §6, §7, §8).
@@ -18,8 +19,26 @@ export const DEBUG_LIMITS = {
   symptomMinChars: 10,
   symptomMaxChars: 2_000,
   freeSessionsPerProject: 2,
+  flexSessionsPerProject: 5,
 } as const;
 
+/** `null` means unlimited. */
+export function debugSessionsLimit(plan: UserPlan | null | undefined): number | null {
+  if (plan === "builder") return null;
+  if (plan === "flex") return DEBUG_LIMITS.flexSessionsPerProject;
+  return DEBUG_LIMITS.freeSessionsPerProject;
+}
+
+/** Remaining sessions for a plan; `null` means unlimited. */
+export function debugSessionsRemaining(
+  used: number,
+  plan: UserPlan | null | undefined,
+): number | null {
+  const limit = debugSessionsLimit(plan);
+  return limit === null ? null : Math.max(0, limit - used);
+}
+
+/** Kept for older call sites and the Free-plan unit test. */
 export function freeDebugSessionsRemaining(used: number): number {
   return Math.max(0, DEBUG_LIMITS.freeSessionsPerProject - used);
 }

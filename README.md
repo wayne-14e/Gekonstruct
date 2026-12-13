@@ -6,8 +6,6 @@ Gekonstruct turns a public GitHub repository into a practical, gamified guide to
 codebase. Follow the architecture, learn the foundations, or investigate a bug with Geko the
 chameleon as your guide.
 
-> **LinkedIn company tagline:** Understand the code you build with AI.
-
 ## What you can do
 
 - **Architecture Map** — explore how your app is organized, how requests move through it, and

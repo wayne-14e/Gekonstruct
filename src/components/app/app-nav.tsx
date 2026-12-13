@@ -32,18 +32,18 @@ export function AppNav() {
         Projects
       </Link>
       <Link
+        href="/pricing"
+        aria-current={pricingActive ? "page" : undefined}
+        className={pricingActive ? activeLinkClass : linkClass}
+      >
+        Pricing
+      </Link>
+      <Link
         href="/profile"
         aria-current={profileActive ? "page" : undefined}
         className={profileActive ? activeLinkClass : linkClass}
       >
         Profile
-      </Link>
-      <Link
-        href="/pricing"
-        aria-current={pricingActive ? "page" : undefined}
-        className={pricingActive ? activeLinkClass : linkClass}
-      >
-        Plans
       </Link>
     </>
   );

@@ -95,7 +95,7 @@ export default async function LandingPage() {
           <>
             <HeaderLink href="#pathways">Pathways</HeaderLink>
             <HeaderLink href="#how">How it works</HeaderLink>
-            <HeaderLink href="/pricing">Pricing</HeaderLink>
+            <HeaderLink href="#pricing">Pricing</HeaderLink>
           </>
         }
       />
@@ -270,7 +270,7 @@ export default async function LandingPage() {
         <PricingSection />
 
         {/* Closing CTA */}
-        <section className="pb-16 sm:pb-20">
+        <section className="py-16 sm:py-20">
           <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
             <div className="relative overflow-hidden rounded-2xl border border-[#1e5033] bg-[#0c1a12] p-6 sm:p-8">
               <div

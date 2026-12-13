@@ -98,8 +98,9 @@ backticked path and the five required sections, stores `projects/{pid}/contextMd
 returns the markdown for preview/download. Flex and Builder users get **Export to PDF** on
 Architecture Map and Foundations (never Debug): `exportToPdf` builds a `pdf-lib` summary
 (layers/data flow/concepts or lesson titles/goals/takeaways) and caches it in memory for one
-hour. Plans and upgrades live on `/pricing` (linked from the landing page, app nav and the
-account menu); `/dashboard` keeps the Builder-only priority-support link.
+hour. Plans and upgrades live on `/pricing` (linked from the landing header's on-page
+pricing anchor, the app nav between Projects and Profile, and the account menu); `/dashboard`
+keeps the Builder-only priority-support link.
 
 **Checkout and real entitlements — done (2026-12-13).** Plans are now sold from `/pricing`
 (also linked from the landing page and app nav) through **Paddle only**. Paddle is the
@@ -907,6 +908,24 @@ Append-only. Newest last.
 ## Change Log
 
 Newest first.
+
+- **2026-12-13 — Consistent pricing navigation and landing CTA spacing.**
+  Files: `src/app/page.tsx`, `src/app/pricing/page.tsx`,
+  `src/components/app/app-nav.tsx`, `PROJECT_CONTEXT.md`.
+  Why: the landing header opened a separate pricing route instead of scrolling to the
+  on-page plans, signed-in visitors lost the main tabs on `/pricing`, and the closing CTA
+  touched the pricing section's divider.
+  What:
+  - The landing header's **Pricing** link now targets `#pricing` so it scrolls to the plans
+    section; the closing CTA has top padding and no longer touches the line above it.
+  - The signed-in app nav order is Dashboard → Projects → **Pricing** → Profile.
+  - `/pricing` renders the full `AppNav` (with the current plan badge) for signed-in
+    visitors, so Dashboard/Projects/Profile stay visible; signed-out visitors get the
+    public Pathways / How it works / Pricing nav.
+  How to verify: on `/` click **Pricing** in the header and confirm it scrolls to the plans
+  section; scroll to the closing CTA and confirm a gap below the divider. Sign in, open
+  **Pricing** from the app nav or account menu, and confirm the header still shows
+  Dashboard, Projects, Pricing, Profile with Pricing active.
 
 - **2026-12-13 — Payment provider switched from Lemon Squeezy to Paddle.**
   Files: `src/lib/billing/{providers,paddle,paddle-signature}.ts` (new/rewritten),

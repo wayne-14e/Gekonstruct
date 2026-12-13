@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { AppHeader, HeaderLink } from "@/components/app/app-header";
+import { AppNav } from "@/components/app/app-nav";
 import { SiteFooter } from "@/components/app/site-footer";
 import { PricingCheckout } from "@/components/billing/pricing-checkout";
 import { Button } from "@/components/ui/button";
@@ -64,13 +65,19 @@ export default async function PricingPage({
       <AppHeader
         user={user}
         nav={
-          <>
-            <HeaderLink href="/pricing" active>
-              Plans
-            </HeaderLink>
-            {user ? <HeaderLink href="/dashboard">Dashboard</HeaderLink> : null}
-          </>
+          user ? (
+            <AppNav />
+          ) : (
+            <>
+              <HeaderLink href="/#pathways">Pathways</HeaderLink>
+              <HeaderLink href="/#how">How it works</HeaderLink>
+              <HeaderLink href="/pricing" active>
+                Pricing
+              </HeaderLink>
+            </>
+          )
         }
+        plan={plan}
       />
 
       <main id="main" className="flex-1">

@@ -296,6 +296,28 @@ export default async function LandingPage() {
                 </Button>
               </div>
             </div>
+
+            {/* The IndieTools badge ships as a dark, borderless PNG, so it sits on a
+                lighter elevated plate; otherwise it disappears into the dark page. */}
+            <div className="mt-6 flex justify-center sm:mt-8">
+              <a
+                href="https://www.indietools.app/products/gekonstruct"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex rounded-xl border border-[#2e3d52] bg-[#1a2230] p-1.5 shadow-[0_14px_28px_-22px_rgba(0,0,0,0.95)] transition-transform hover:-translate-y-0.5 hover:border-[#3f5570] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- third-party static badge; not worth remote-pattern config or image optimisation */}
+                <img
+                  src="https://www.indietools.app/badges/listed-on-indietools-dark.png"
+                  alt="Listed on IndieTools"
+                  width={176}
+                  height={56}
+                  loading="lazy"
+                  decoding="async"
+                  className="block h-14 w-auto rounded-lg"
+                />
+              </a>
+            </div>
           </div>
         </section>
       </main>

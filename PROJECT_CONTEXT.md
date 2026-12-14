@@ -143,7 +143,7 @@ reserved for the brand mark and XP moments,
 
 Landing page is a signed-out-only surface: a centred hero (badge, display headline,
 short subtitle, two CTAs, limits line) above a full-width sample-pipeline window with
-mac-style red/yellow/green dots, followed by the pathways, how-it-works and closing CTA.
+mac-style red/yellow/green dots, followed by the pathways, how-it-works and closing CTA (which carries the IndieTools listing badge on an elevated plate).
 Signed-in visitors are redirected to `/dashboard`; signing out returns them to `/`.
 
 Last verified: 2026-12-13 — `npx tsc --noEmit`, `npm run lint`, `npx vitest run` (201/201 across 27 files), and `npm run build` green. Checkout is consolidated on Paddle (`/pricing`, `/api/billing/checkout`, `/api/webhooks/paddle`), plan-aware project/debug limits, CONTEXT.md generation and PDF export are live. Paddle environment consistency is enforced server-side: `isPaddleConfigured()` disables checkout when the `pdl_sdbx_`/`pdl_live_` API key and the `test_`/`live_` client token (or the optional `NEXT_PUBLIC_PADDLE_ENVIRONMENT` override) point at different environments. Live Paddle catalog (2 products, 5 USD prices), live client-side token, and live notification destination (`https://gekonstruct.dev/api/webhooks/paddle`) are created; webhooks verify Paddle's live `/ips` CIDR allowlist alongside `Paddle-Signature` HMAC-SHA256, store `paddleCustomerId` (`ctm_…`) for Paddle Retain (`pwCustomer`), and public legal/contact pages (`/terms`, `/privacy`, `/refund`, plus `support@gekonstruct.dev` in `SiteFooter`) are live. While `PADDLE_API_KEY` is unconfigured for live (founder under 18 / verification pending), `/pricing` keeps **Buy Flex pack** and **Start Builder** clickable and opens a minimal early-access pricing survey saved to `pricingFeedback` via `submitPricingSurveyAction`. Firestore rules for `purchases` and `webhookEvents` are deployed to `gekonstruct-14174`. `PipelineRunner` renders a connected signal-trace rail with circular dot nodes, immediate green state on finished stages, and live pulse/sweep animations. Underlying concept panel removed end-to-end from Debug & Learn pathway. Signal trace in Debug & Learn pathway renders hop text stably without scaling/bouncing animations. Architecture uses a four-section pager, React Flow skill map,
@@ -935,6 +935,21 @@ Append-only. Newest last.
 ## Change Log
 
 Newest first.
+
+- **2026-12-14 — IndieTools listing badge on the landing page closing CTA.**
+  Files: `src/app/page.tsx`, `PROJECT_CONTEXT.md`.
+  Why: show directory social proof at the decision point before sign-in.
+  What: the closing CTA section renders the official `listed-on-indietools-dark.png` badge
+  centred directly below the "Ready when your repo is." card (not inside it), linked to
+  `https://www.indietools.app/products/gekonstruct` (`target="_blank"`,
+  `rel="noopener noreferrer"`). The artwork is a dark, borderless PNG, so it sits on an elevated
+  slate plate (`#1a2230` with a `#2e3d52` border and soft shadow) that separates it from the
+  `#0b0f14` page; the badge keeps its declared 176×56 size (`width`/`height` attrs, rendered
+  `h-14 w-auto`) and is `loading="lazy"`/`decoding="async"`.
+  How to verify: open `/` signed out, scroll past the **Ready when your repo is.** card, confirm
+  the badge is centred below it with a clear outline against the page background, opens the
+  IndieTools product page in a new tab, and keyboard focus shows the ring.
+  `npx tsc --noEmit`, `npm run lint`, `npx vitest run` (201/201) and `npm run build` pass.
 
 - **2026-12-13 — Refresh `README.md` with current features, Shields.io badges, and MIT `LICENSE`.**
   Files: `README.md`, `LICENSE` (new), `PROJECT_CONTEXT.md`.

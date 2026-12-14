@@ -73,6 +73,11 @@ const PIPELINE = [
   { label: "lessons", value: "8 lessons · quizzes ready" },
 ] as const;
 
+// The directory badges are dark/white artwork shipped without frames, so both sit on the
+// same elevated plate to stay legible against the page background.
+const BADGE_LINK_CLASS =
+  "inline-flex rounded-xl border border-[#2e3d52] bg-[#1a2230] p-1.5 shadow-[0_14px_28px_-22px_rgba(0,0,0,0.95)] transition-transform hover:-translate-y-0.5 hover:border-[#3f5570] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
+
 export default async function LandingPage() {
   const user = await getCurrentUser();
 
@@ -297,16 +302,16 @@ export default async function LandingPage() {
               </div>
             </div>
 
-            {/* The IndieTools badge ships as a dark, borderless PNG, so it sits on a
-                lighter elevated plate; otherwise it disappears into the dark page. */}
-            <div className="mt-6 flex justify-center sm:mt-8">
+            {/* The IndieTools PNG is borderless black and would vanish into the page, so both
+                badges share one elevated plate to keep the row visually consistent. */}
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3 sm:mt-8">
+              {/* eslint-disable @next/next/no-img-element -- third-party static badge images; not worth remote-pattern config or image optimisation */}
               <a
                 href="https://www.indietools.app/products/gekonstruct"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex rounded-xl border border-[#2e3d52] bg-[#1a2230] p-1.5 shadow-[0_14px_28px_-22px_rgba(0,0,0,0.95)] transition-transform hover:-translate-y-0.5 hover:border-[#3f5570] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+                className={BADGE_LINK_CLASS}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element -- third-party static badge; not worth remote-pattern config or image optimisation */}
                 <img
                   src="https://www.indietools.app/badges/listed-on-indietools-dark.png"
                   alt="Listed on IndieTools"
@@ -317,6 +322,23 @@ export default async function LandingPage() {
                   className="block h-14 w-auto rounded-lg"
                 />
               </a>
+              <a
+                href="https://fazier.com/launches/gekonstruct.dev"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={BADGE_LINK_CLASS}
+              >
+                <img
+                  src="https://fazier.com/api/v1//public/badges/launch_badges.svg?badge_type=featured&theme=dark"
+                  alt="Featured on Fazier"
+                  width={250}
+                  height={59}
+                  loading="lazy"
+                  decoding="async"
+                  className="block h-auto w-[250px]"
+                />
+              </a>
+              {/* eslint-enable @next/next/no-img-element */}
             </div>
           </div>
         </section>

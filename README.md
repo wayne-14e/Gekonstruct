@@ -1,6 +1,14 @@
-# Gekonstruct 🦎
+<div align="center">
+
+<img src="src/app/icon.svg" width="96" alt="Gekonstruct logo" />
+
+# Gekonstruct
 
 **You vibe-coded it. Now own it.**
+
+Turn any public GitHub repo into a gamified, plain-English guidebook — narrated by Geko the chameleon. Every explanation, trace, and quiz question points at your real files.
+
+[🌐 **gekonstruct.dev**](https://gekonstruct.dev) · [Pricing](https://gekonstruct.dev/pricing) · [Telegram](https://t.me/gekonstruct) · [Issues](https://github.com/wayne-14e/Gekonstruct/issues)
 
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=flat-square&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19-149ECA?style=flat-square&logo=react&logoColor=white)](https://react.dev/)
@@ -10,70 +18,54 @@
 [![Paddle](https://img.shields.io/badge/Billing-Paddle-5be000?style=flat-square)](https://www.paddle.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-5be000?style=flat-square)](LICENSE)
 
-Gekonstruct turns any public GitHub repository into a gamified, plain-English guidebook to your own code — narrated by Geko the chameleon. Every explanation, trace, and quiz question is grounded in real files from your repo.
+</div>
 
 ---
 
-## What you can do
+## 🧭 The three pathways
 
-- **Architecture Map** — Explore an interactive React Flow skill map, step through request flows, and read key concepts linked to real repo files.
-- **Foundations** — Learn your codebase in reading order inside a Monaco split workspace with highlighted code and server-graded quizzes.
-- **Debug & Learn** — Describe a bug to get a signal trace across your files, ranked causes with code evidence, fix steps, a one-click **Fix it in your coding agent** prompt, and a quiz.
-- **Share & Remix** — Share any ready project via `/remix/[shareId]` so others can preview or remix the map and lessons without touching your progress.
-- **CONTEXT.md & PDF Export** — Generate an agent-ready `CONTEXT.md` (Builder) or export Architecture Map and Foundations summaries as PDFs (Flex & Builder).
-- **Repo Roast & Progress** — Get one file-backed roast per project, shareable progress cards, XP, and badges (`map-reader`, `foundation-builder`, `bug-whisperer`).
+- 🗺️ **Architecture Map** — An interactive skill map, request walkthroughs, and key concepts linked to real files.
+- 📚 **Foundations** — Your codebase in reading order, in a Monaco split workspace with highlighted code and server-graded quizzes.
+- 🐛 **Debug & Learn** — Describe a bug: get a signal trace across files, ranked causes with code evidence, fix steps, a copy-paste agent prompt, and a quiz.
 
-## How it works
+Plus 🔁 **Share & Remix** (others can preview or remix a map and lessons at 0 progress), 🤖 **CONTEXT.md & PDF export** (Builder / Flex), and 🦎 **XP, badges & Repo Roast**.
 
-1. Sign in with Google and paste a public GitHub repository URL.
-2. Gekonstruct reads a bounded snapshot (up to 60 files / 150k chars — skipping `node_modules`, lockfiles, binaries, and `.env*`) and detects your stack.
-3. The pipeline builds your Architecture Map and Foundations lessons in ordered stages.
-4. Explore the pathways, pass quizzes for XP, or run Debug & Learn when something breaks.
+## ⚙️ How it works
 
-Gekonstruct is **read-only**: it never commits, opens PRs, or edits your repository.
+1. 🔐 Sign in with Google and paste a public repo URL.
+2. 🔍 Gekonstruct reads up to 60 files / 150k chars — skipping `node_modules`, lockfiles, binaries, and `.env*` — and detects your stack.
+3. 🧱 The pipeline builds your Architecture Map, then Foundations lessons, in ordered stages.
+4. 🎮 Explore, pass quizzes for XP, or run Debug & Learn when something breaks.
 
----
+**Read-only by design** — it never commits, opens PRs, or edits your repository.
 
-## Plans
+## 💳 Plans
 
 | Plan | Price | Includes |
 |---|---|---|
-| **Free** | $0 | 3 connected repos, Architecture Map, Foundations, 2 Debug sessions/project |
-| **Flex** | From $2 (one-time) | +1 / +2 / +5 permanent repo slots, 5 Debug sessions/project, PDF export (30 days) |
-| **Builder** | $12/mo or $120/yr | 10 repo slots, unlimited Debug sessions, `CONTEXT.md` generation, PDF export |
+| **Free** | $0 | 3 repos · Architecture Map · Foundations · 2 debug sessions/project |
+| **Flex** | From $2 one-time | +1 / +2 / +5 permanent slots · 5 debug sessions/project · PDF export (30 days) |
+| **Builder** | $12/mo or $120/yr | 10 repos · unlimited debug sessions · `CONTEXT.md` generation · PDF export |
 
-Billing is built on **Paddle** (Merchant of Record). While checkout is in early-access mode, `/pricing` collects quick pricing feedback via an intent survey.
+Billing runs on **Paddle** (Merchant of Record). While checkout is in early access, `/pricing` collects feedback through a short intent survey.
 
----
+## 🚀 Run locally
 
-## Run locally
-
-### Requirements
-
-- **Node.js 22.x** and **npm**
-- A **Firebase** project with Google Auth + Firestore enabled
-- A **DeepSeek** API key
-
-### Setup
+**Requirements:** Node.js 22.x + npm, a Firebase project with Google Auth + Firestore, and a DeepSeek API key.
 
 ```bash
 git clone https://github.com/wayne-14e/Gekonstruct.git
 cd Gekonstruct
 npm install
 cp .env.example .env.local
-```
-
-Fill `.env.local` with your Firebase, DeepSeek, and (optionally) GitHub / Paddle variables, then start the dev server:
-
-```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Fill `.env.local` (Firebase, DeepSeek, optional GitHub/Paddle), then open [localhost:3000](http://localhost:3000).
 
-## Environment variables
+## 🔑 Environment variables
 
-See [`.env.example`](.env.example) for the complete annotated template. Never commit `.env.local` or expose server-only keys.
+See [`.env.example`](.env.example) for the annotated template. Never commit `.env.local` or expose server-only keys.
 
 | Variable | Scope | Purpose |
 |---|---|---|
@@ -81,33 +73,32 @@ See [`.env.example`](.env.example) for the complete annotated template. Never co
 | `NEXT_PUBLIC_FIREBASE_*` | Public | Firebase client SDK config |
 | `FIREBASE_SERVICE_ACCOUNT` | Server | Firebase Admin JSON credential |
 | `DEEPSEEK_API_KEY` | Server | DeepSeek API key (`DEEPSEEK_MODEL`, `DEEPSEEK_BASE_URL` optional) |
-| `GITHUB_TOKEN` | Server | Optional; raises GitHub API rate limit |
-| `SUPPORT_EMAIL` | Server | Support contact email (defaults to `support@gekonstruct.dev`) |
-| `PADDLE_API_KEY` / `PADDLE_WEBHOOK_SECRET` | Server | Paddle Billing API key & webhook signing secret |
-| `NEXT_PUBLIC_PADDLE_CLIENT_TOKEN` | Public | Paddle.js client token (`test_…` or `live_…`) |
-| `PADDLE_*_PRICE_ID` | Server | Five catalog price IDs (`FLEX_1`, `FLEX_2`, `FLEX_5`, `BUILDER_MONTHLY`, `BUILDER_ANNUAL`) |
+| `GITHUB_TOKEN` | Server | Optional; raises the GitHub rate limit |
+| `SUPPORT_EMAIL` | Server | Support inbox (defaults to `support@gekonstruct.dev`) |
+| `PADDLE_API_KEY` / `PADDLE_WEBHOOK_SECRET` | Server | Paddle Billing key and webhook signing secret |
+| `NEXT_PUBLIC_PADDLE_CLIENT_TOKEN` | Public | Paddle.js token (`test_…` or `live_…`) |
+| `PADDLE_*_PRICE_ID` | Server | Five price IDs (`FLEX_1`, `FLEX_2`, `FLEX_5`, `BUILDER_MONTHLY`, `BUILDER_ANNUAL`) |
 
-## Scripts
+## 🧪 Scripts
 
 ```bash
-npm run dev        # Start Next.js dev server
-npm run lint       # Run ESLint
-npm run typecheck  # Run TypeScript (tsc --noEmit)
-npm test           # Run Vitest unit tests
+npm run dev        # Next.js dev server
+npm run lint       # ESLint
+npm run typecheck  # tsc --noEmit
+npm test           # Vitest unit tests
 npm run build      # Production build
-npm start          # Serve production build
+npm start          # Serve the production build
 ```
 
----
+## 💬 Community & links
 
-## Community & Links
+- 🌐 Website: [gekonstruct.dev](https://gekonstruct.dev)
+- 📣 Telegram updates: [@gekonstruct](https://t.me/gekonstruct)
+- 🗣️ Feedback chat: [@gekonstruct_chat](https://t.me/gekonstruct_chat)
+- 💼 LinkedIn: [Gekonstruct](https://www.linkedin.com/company/gekonstruct/)
+- 🧪 Validation checklist: [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md)
+- ✉️ Support: [support@gekonstruct.dev](mailto:support@gekonstruct.dev)
 
-- Telegram updates: [@gekonstruct](https://t.me/gekonstruct)
-- Feedback chat: [@gekonstruct_chat](https://t.me/gekonstruct_chat)
-- LinkedIn: [Gekonstruct](https://www.linkedin.com/company/gekonstruct/)
-- Validation checklist: [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md)
-- Support: [support@gekonstruct.dev](mailto:support@gekonstruct.dev)
-
-## License
+## 📄 License
 
 Released under the [MIT License](LICENSE).

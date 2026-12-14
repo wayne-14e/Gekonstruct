@@ -143,7 +143,7 @@ reserved for the brand mark and XP moments,
 
 Landing page is a signed-out-only surface: a centred hero (badge, display headline,
 short subtitle, two CTAs, limits line) above a full-width sample-pipeline window with
-mac-style red/yellow/green dots, followed by the pathways, how-it-works and closing CTA (which carries the IndieTools listing badge on an elevated plate).
+mac-style red/yellow/green dots, followed by the pathways, how-it-works and closing CTA (with the IndieTools and Fazier listing badges centred below it on elevated plates).
 Signed-in visitors are redirected to `/dashboard`; signing out returns them to `/`.
 
 Last verified: 2026-12-13 — `npx tsc --noEmit`, `npm run lint`, `npx vitest run` (201/201 across 27 files), and `npm run build` green. Checkout is consolidated on Paddle (`/pricing`, `/api/billing/checkout`, `/api/webhooks/paddle`), plan-aware project/debug limits, CONTEXT.md generation and PDF export are live. Paddle environment consistency is enforced server-side: `isPaddleConfigured()` disables checkout when the `pdl_sdbx_`/`pdl_live_` API key and the `test_`/`live_` client token (or the optional `NEXT_PUBLIC_PADDLE_ENVIRONMENT` override) point at different environments. Live Paddle catalog (2 products, 5 USD prices), live client-side token, and live notification destination (`https://gekonstruct.dev/api/webhooks/paddle`) are created; webhooks verify Paddle's live `/ips` CIDR allowlist alongside `Paddle-Signature` HMAC-SHA256, store `paddleCustomerId` (`ctm_…`) for Paddle Retain (`pwCustomer`), and public legal/contact pages (`/terms`, `/privacy`, `/refund`, plus `support@gekonstruct.dev` in `SiteFooter`) are live. While `PADDLE_API_KEY` is unconfigured for live (founder under 18 / verification pending), `/pricing` keeps **Buy Flex pack** and **Start Builder** clickable and opens a minimal early-access pricing survey saved to `pricingFeedback` via `submitPricingSurveyAction`. Firestore rules for `purchases` and `webhookEvents` are deployed to `gekonstruct-14174`. `PipelineRunner` renders a connected signal-trace rail with circular dot nodes, immediate green state on finished stages, and live pulse/sweep animations. Underlying concept panel removed end-to-end from Debug & Learn pathway. Signal trace in Debug & Learn pathway renders hop text stably without scaling/bouncing animations. Architecture uses a four-section pager, React Flow skill map,
@@ -936,19 +936,37 @@ Append-only. Newest last.
 
 Newest first.
 
-- **2026-12-14 — IndieTools listing badge on the landing page closing CTA.**
+- **2026-12-14 — README restyled: centered logo header, live-site link, tighter copy, emoji sections.**
+  Files: `README.md`, `PROJECT_CONTEXT.md`.
+  Why: make the repo's front page point at the product and read as a landing page instead of a wall
+  of prose.
+  What: header is now a centered block with `src/app/icon.svg` (the existing app icon, referenced
+  relatively so forks keep working), the wordmark, the tagline, a
+  [`🌐 gekonstruct.dev`](https://gekonstruct.dev) link row (plus Pricing, Telegram, Issues) and the
+  shields.io stack badges. Section copy was tightened; headings now carry emoji (🧭 pathways,
+  ⚙️ how it works, 💳 plans, 🚀 run locally, 🔑 env, 🧪 scripts, 💬 links, 📄 license). Local setup,
+  env table, scripts, and links are retained; only prose was trimmed.
+  How to verify: open `README.md` on GitHub (or a Markdown preview) and confirm the logo renders,
+  the gekonstruct.dev link appears in the header and under Community & links, every section renders,
+  and the shields/badges resolve. Note `https://gekonstruct.dev` currently 308-redirects to
+  `https://www.gekonstruct.dev/`; browsers follow it, so the link is left as requested.
+
+- **2026-12-14 — IndieTools and Fazier listing badges on the landing page closing CTA.**
   Files: `src/app/page.tsx`, `PROJECT_CONTEXT.md`.
   Why: show directory social proof at the decision point before sign-in.
-  What: the closing CTA section renders the official `listed-on-indietools-dark.png` badge
-  centred directly below the "Ready when your repo is." card (not inside it), linked to
-  `https://www.indietools.app/products/gekonstruct` (`target="_blank"`,
-  `rel="noopener noreferrer"`). The artwork is a dark, borderless PNG, so it sits on an elevated
-  slate plate (`#1a2230` with a `#2e3d52` border and soft shadow) that separates it from the
-  `#0b0f14` page; the badge keeps its declared 176×56 size (`width`/`height` attrs, rendered
-  `h-14 w-auto`) and is `loading="lazy"`/`decoding="async"`.
+  What: the closing CTA section renders both official badges centred directly below the
+  "Ready when your repo is." card (not inside it), in one wrapping row:
+  `listed-on-indietools-dark.png` → `https://www.indietools.app/products/gekonstruct` and the
+  Fazier "Featured on Fazier" `launch_badges.svg?badge_type=featured&theme=dark` →
+  `https://fazier.com/launches/gekonstruct.dev`. Both links are
+  `target="_blank" rel="noopener noreferrer"`. The IndieTools PNG is borderless black, so both
+  badges share the `BADGE_LINK_CLASS` elevated slate plate (`#1a2230`, `#2e3d52` border, soft
+  shadow) to keep the row consistent and legible on `#0b0f14`. IndieTools renders at 56px tall
+  (declared 176×56); Fazier renders at its full 250px width (declared 250×59) and the row
+  vertically centres them. Both are `loading="lazy"`/`decoding="async"`.
   How to verify: open `/` signed out, scroll past the **Ready when your repo is.** card, confirm
-  the badge is centred below it with a clear outline against the page background, opens the
-  IndieTools product page in a new tab, and keyboard focus shows the ring.
+  both badges are centred below it with clear outlines against the page background, each opens
+  its directory page in a new tab, and keyboard focus shows the ring.
   `npx tsc --noEmit`, `npm run lint`, `npx vitest run` (201/201) and `npm run build` pass.
 
 - **2026-12-13 — Refresh `README.md` with current features, Shields.io badges, and MIT `LICENSE`.**

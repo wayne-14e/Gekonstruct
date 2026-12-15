@@ -11,6 +11,7 @@ const BY_EXTENSION: Record<string, string> = {
   jsx: "jsx",
   mjs: "javascript",
   cjs: "javascript",
+  gs: "javascript",
   json: "json",
   jsonc: "jsonc",
   md: "markdown",

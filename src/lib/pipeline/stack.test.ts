@@ -93,6 +93,50 @@ describe("detectStack", () => {
     expect(stack?.db).toBe("prisma");
   });
 
+  it("reads a manifest-free Google Apps Script project", () => {
+    const stack = detectStack([
+      file("Code.gs", "function onOpen() {}"),
+      file("Utils.gs", "function helper() { return 1; }"),
+    ]);
+
+    expect(stack).toEqual({
+      framework: "google-apps-script",
+      language: "javascript",
+      uiLib: null,
+      backend: null,
+      db: null,
+      auth: null,
+      hosting: null,
+    });
+  });
+
+  it("recognizes Apps Script from appsscript.json alone", () => {
+    const stack = detectStack([
+      file(
+        "appsscript.json",
+        JSON.stringify({ timeZone: "Etc/GMT", exceptionLogging: "STACKDRIVER" }),
+      ),
+    ]);
+
+    expect(stack).toMatchObject({
+      framework: "google-apps-script",
+      language: "javascript",
+    });
+  });
+
+  it("keeps Apps Script when package.json only carries clasp tooling", () => {
+    const stack = detectStack([
+      file("package.json", pkg({ "@google/clasp": "3.0.0" })),
+      file(".clasp.json", JSON.stringify({ scriptId: "abc", rootDir: "src" })),
+      file("src/Code.gs", ""),
+    ]);
+
+    expect(stack).toMatchObject({
+      framework: "google-apps-script",
+      language: "javascript",
+    });
+  });
+
   it("returns null when nothing is recognizable", () => {
     expect(detectStack([file("README.md", "hello")])).toBeNull();
     expect(detectStack([])).toBeNull();

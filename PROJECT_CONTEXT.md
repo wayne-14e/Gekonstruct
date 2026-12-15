@@ -33,6 +33,10 @@ tree, drops node_modules/build output, lockfiles, `.env*`, binaries and blobs ov
 selects up to 60 files / 150k chars by blueprint priority, truncates files to 12k, detects
 the stack deterministically and writes `snapshot/main` + stage `ingested`. Failures store
 `failed:ingested` + `stageError`; the project page offers a retry.
+Google Apps Script repos are first-class: `.gs` files are primary entry-point sources
+(priority 3), `appsscript.json` (1) and `.clasp.json` (2) are captured when present, and a
+repo with any of them is detected as `google-apps-script` / `javascript` even without
+`package.json` or another standard manifest.
 
 LLM access is DeepSeek's OpenAI-compatible API: the `openai` SDK with
 `DEEPSEEK_API_KEY`, `DEEPSEEK_MODEL=deepseek-flash` (DeepSeek-V4.1-Flash) and
@@ -146,7 +150,7 @@ short subtitle, two CTAs, limits line) above a full-width sample-pipeline window
 mac-style red/yellow/green dots, followed by the pathways, how-it-works and closing CTA (with the IndieTools and Fazier listing badges centred below it on elevated plates).
 Signed-in visitors are redirected to `/dashboard`; signing out returns them to `/`.
 
-Last verified: 2026-12-13 — `npx tsc --noEmit`, `npm run lint`, `npx vitest run` (201/201 across 27 files), and `npm run build` green. Checkout is consolidated on Paddle (`/pricing`, `/api/billing/checkout`, `/api/webhooks/paddle`), plan-aware project/debug limits, CONTEXT.md generation and PDF export are live. Paddle environment consistency is enforced server-side: `isPaddleConfigured()` disables checkout when the `pdl_sdbx_`/`pdl_live_` API key and the `test_`/`live_` client token (or the optional `NEXT_PUBLIC_PADDLE_ENVIRONMENT` override) point at different environments. Live Paddle catalog (2 products, 5 USD prices), live client-side token, and live notification destination (`https://gekonstruct.dev/api/webhooks/paddle`) are created; webhooks verify Paddle's live `/ips` CIDR allowlist alongside `Paddle-Signature` HMAC-SHA256, store `paddleCustomerId` (`ctm_…`) for Paddle Retain (`pwCustomer`), and public legal/contact pages (`/terms`, `/privacy`, `/refund`, plus `support@gekonstruct.dev` in `SiteFooter`) are live. While `PADDLE_API_KEY` is unconfigured for live (founder under 18 / verification pending), `/pricing` keeps **Buy Flex pack** and **Start Builder** clickable and opens a minimal early-access pricing survey saved to `pricingFeedback` via `submitPricingSurveyAction`. Firestore rules for `purchases` and `webhookEvents` are deployed to `gekonstruct-14174`. `PipelineRunner` renders a connected signal-trace rail with circular dot nodes, immediate green state on finished stages, and live pulse/sweep animations. Underlying concept panel removed end-to-end from Debug & Learn pathway. Signal trace in Debug & Learn pathway renders hop text stably without scaling/bouncing animations. Architecture uses a four-section pager, React Flow skill map,
+Last verified: 2026-12-15 — `npx tsc --noEmit`, `npm run lint`, `npx vitest run` (209/209 across 28 files), and `npm run build` green. Google Apps Script repos (`.gs`, `appsscript.json`, `.clasp.json`) now ingest, detect as `google-apps-script`/JavaScript, and highlight as JavaScript in Shiki and Monaco; new unit tests cover manifest-free selection and stack detection. Checkout is consolidated on Paddle (`/pricing`, `/api/billing/checkout`, `/api/webhooks/paddle`), plan-aware project/debug limits, CONTEXT.md generation and PDF export are live. Paddle environment consistency is enforced server-side: `isPaddleConfigured()` disables checkout when the `pdl_sdbx_`/`pdl_live_` API key and the `test_`/`live_` client token (or the optional `NEXT_PUBLIC_PADDLE_ENVIRONMENT` override) point at different environments. Live Paddle catalog (2 products, 5 USD prices), live client-side token, and live notification destination (`https://gekonstruct.dev/api/webhooks/paddle`) are created; webhooks verify Paddle's live `/ips` CIDR allowlist alongside `Paddle-Signature` HMAC-SHA256, store `paddleCustomerId` (`ctm_…`) for Paddle Retain (`pwCustomer`), and public legal/contact pages (`/terms`, `/privacy`, `/refund`, plus `support@gekonstruct.dev` in `SiteFooter`) are live. While `PADDLE_API_KEY` is unconfigured for live (founder under 18 / verification pending), `/pricing` keeps **Buy Flex pack** and **Start Builder** clickable and opens a minimal early-access pricing survey saved to `pricingFeedback` via `submitPricingSurveyAction`. Firestore rules for `purchases` and `webhookEvents` are deployed to `gekonstruct-14174`. `PipelineRunner` renders a connected signal-trace rail with circular dot nodes, immediate green state on finished stages, and live pulse/sweep animations. Underlying concept panel removed end-to-end from Debug & Learn pathway. Signal trace in Debug & Learn pathway renders hop text stably without scaling/bouncing animations. Architecture uses a four-section pager, React Flow skill map,
 and a saved, step-by-step request walkthrough;
 Foundations include a progressive Monaco split workspace; Debug includes
 the detective board and the audited signal trace of how data moves between components. Ready projects can be shared via `/remix/[shareId]` so others can remix Architecture Map + Foundations at 0 progress without counting toward the 3-project cap (Debug & Learn and Repo Roast disabled on remixes). Projects include icon-only deletion with confirmation on Queued and remixed projects. Profile sharing renders a branded PNG and uses native file sharing
@@ -932,9 +936,48 @@ Append-only. Newest last.
   signal and exposes DeepSeek API spend); a generic homepage yes/no poll (weaker intent signal
   than clicking a concrete price tier).
 
+- **2026-12-15 — Google Apps Script is a first-class stack despite not appearing in BLUEPRINT §5.**
+  Apps Script repos are a real vibe-coder target and commonly have no `package.json` or other
+  standard manifest. `.gs` files are therefore entry-point sources (priority 3),
+  `appsscript.json` is a manifest (1) and `.clasp.json` is config (2); `detectStack` reports
+  `framework: "google-apps-script"`, `language: "javascript"` from any of them or
+  `@google/clasp`. This extends §5's priority/stack lists rather than replacing them: existing
+  stacks keep their current order, and unrecognizable repos still fail with the existing stack
+  error. Rejected: treating `.gs` as a generic fallback source (root scripts could lose budget to
+  READMEs), adding a separate `apps-script` language id (Shiki/Monaco only need JavaScript
+  highlighting), and adding an npm dependency for `appsscript.json` parsing (path markers are
+  enough for deterministic detection).
+
 ## Change Log
 
 Newest first.
+
+- **2026-12-15 — First-class Google Apps Script repository support (`.gs`, `appsscript.json`, `.clasp.json`).**
+  Files: `src/lib/pipeline/ingest.ts`, `src/lib/pipeline/ingest.test.ts`,
+  `src/lib/pipeline/stack.ts`, `src/lib/pipeline/stack.test.ts`,
+  `src/lib/pipeline/ingest-runner.ts`, `src/lib/code-language.ts`,
+  `src/lib/code-language.test.ts` (new), `src/components/projects/foundation-workspace.tsx`,
+  `PROJECT_CONTEXT.md`.
+  Why: Apps Script repos are a real vibe-coder target and often ship no `package.json` or other
+  standard manifest, so ingestion previously put `.gs` files in the lowest fallback bucket and
+  stack detection failed on manifest-free projects.
+  What:
+  - `.gs` is now a source extension and a priority-3 entry-point source, so root scripts are
+    selected before README/fallback files. `appsscript.json` is a priority-1 manifest and
+    `.clasp.json` is a priority-2 config file; both are captured when present. This keeps
+    manifest-free `.gs` repos inside the 60-file / 150k-character snapshot budget.
+  - `detectStack` recognises `google-apps-script` / `javascript` from `.gs`, `appsscript.json`,
+    `.clasp.json`, or `@google/clasp`. Truly empty or unrecognisable repos still return `null`
+    and hit the existing stack error; the message now names `appsscript.json` as a valid manifest.
+  - `languageForPath` maps `.gs` to JavaScript for Shiki `<CodeBlock>` previews, and the
+    Foundations Monaco helper maps `.gs` to JavaScript as well.
+  How to verify: `npx tsc --noEmit`, `npm run lint`, `npx vitest run` (209/209 across 28 files),
+  and `npm run build` green. Connect a public Apps Script repo whose root contains only `.gs`
+  files (with or without `appsscript.json` / `.clasp.json`). If it failed ingestion before this
+  change, open the project and click **Retry ingestion**; otherwise start the pipeline. Confirm
+  the snapshot includes the root `.gs` files, the stack chips show `google-apps-script` and
+  `javascript`, and opening a Foundation lesson or Debug evidence `.gs` file renders JavaScript
+  highlighting.
 
 - **2026-12-14 — README restyled: centered logo header, live-site link, tighter copy, emoji sections.**
   Files: `README.md`, `PROJECT_CONTEXT.md`.

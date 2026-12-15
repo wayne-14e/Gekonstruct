@@ -64,7 +64,7 @@ export async function runIngestion(repo: RepoRef): Promise<IngestionResult> {
   const stack = detectStack(fetched.map(({ path, content }) => ({ path, content })));
   if (!stack) {
     throw new IngestError(
-      "We couldn't recognize the stack. Gekonstruct needs a manifest (package.json, requirements.txt, pyproject.toml, go.mod or Cargo.toml) or recognizable source files.",
+      "We couldn't recognize the stack. Gekonstruct needs a manifest (package.json, requirements.txt, pyproject.toml, go.mod, Cargo.toml or appsscript.json) or recognizable source files.",
       "stack-not-recognized",
       422,
     );

@@ -111,6 +111,7 @@ const MANIFESTS = new Set([
   "pyproject.toml",
   "go.mod",
   "cargo.toml",
+  "appsscript.json",
 ]);
 
 function basename(path: string): string {
@@ -161,9 +162,11 @@ const CONFIG_FILES = new Set([
   "vercel.json",
   "supabase/config.toml",
 ]);
+const APPS_SCRIPT_CONFIG = new Set([".clasp.json"]);
 const ROUTE_DIRS = new Set(["pages"]);
 const LIB_DIRS = new Set(["lib", "services", "api", "utils", "hooks", "store"]);
-const SOURCE_EXTENSIONS = new Set(["ts", "tsx", "js", "jsx", "mjs", "cjs"]);
+const SOURCE_EXTENSIONS = new Set(["ts", "tsx", "js", "jsx", "mjs", "cjs", "gs"]);
+const APPS_SCRIPT_SOURCE = /\.gs$/i;
 
 function isSource(path: string): boolean {
   return SOURCE_EXTENSIONS.has(extension(path));
@@ -184,15 +187,24 @@ function isSupabaseMigration(path: string): boolean {
 /**
  * BLUEPRINT §5 priority order. Lower numbers are read first; `7` covers the root layout
  * plus the five largest component files (selection is handled in `selectSnapshotFiles`).
+ * Google Apps Script `.gs` files are entry-point sources (3); its `appsscript.json`
+ * manifest and `.clasp.json` config are read first (1/2).
  */
 export function filePriority(path: string): FilePriority {
   const name = basename(path).toLowerCase();
   const full = path.toLowerCase();
 
   if (MANIFESTS.has(name)) return 1;
-  if (CONFIG_FILES.has(full) || NEXT_CONFIG.test(name) || TAILWIND_CONFIG.test(name) || VITE_CONFIG.test(name)) {
+  if (
+    CONFIG_FILES.has(full) ||
+    APPS_SCRIPT_CONFIG.has(name) ||
+    NEXT_CONFIG.test(name) ||
+    TAILWIND_CONFIG.test(name) ||
+    VITE_CONFIG.test(name)
+  ) {
     return 2;
   }
+  if (APPS_SCRIPT_SOURCE.test(path)) return 3;
   if (
     (APP_PAGE_FILE.test(name) && hasSegment(full, new Set(["app"]))) ||
     (APP_ROUTE_FILE.test(name) && hasSegment(full, new Set(["app"]))) ||

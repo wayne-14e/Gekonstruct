@@ -66,8 +66,14 @@ export function detectStack(files: StackInputFile[]): Stack | null {
   const hasTypeScript =
     pathMatch(/(^|\/)tsconfig(\.[^/]+)?\.json$/) ||
     paths.some((path) => /\.(ts|tsx|mts|cts)$/.test(path));
+  const hasAppsScript =
+    pathMatch(/(^|\/)appsscript\.json$/) ||
+    pathMatch(/(^|\/)\.clasp\.json$/) ||
+    paths.some((path) => /\.gs$/.test(path));
   const hasJavaScript =
-    deps.size > 0 || paths.some((path) => /\.(js|jsx|mjs|cjs)$/.test(path));
+    deps.size > 0 ||
+    hasAppsScript ||
+    paths.some((path) => /\.(js|jsx|mjs|cjs)$/.test(path));
 
   const hasTailwind =
     dep("tailwindcss", "@tailwindcss/postcss", "tailwindcss-animate") ||
@@ -107,6 +113,7 @@ export function detectStack(files: StackInputFile[]): Stack | null {
   else if (dep("fastify")) framework = "fastify";
   else if (dep("hono")) framework = "hono";
   else if (dep("koa")) framework = "koa";
+  else if (hasAppsScript || dep("@google/clasp")) framework = "google-apps-script";
   else if (hasGo) framework = "go";
   else if (hasRust) framework = "rust";
   else if (hasPython) framework = "python";

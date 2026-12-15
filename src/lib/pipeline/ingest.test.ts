@@ -64,15 +64,21 @@ describe("excludedReason", () => {
   it("keeps ordinary source files", () => {
     expect(excludedReason("src/app/page.tsx", 2_000)).toBeNull();
     expect(excludedReason("package.json", 500)).toBeNull();
+    expect(excludedReason("Code.gs", 2_000)).toBeNull();
+    expect(excludedReason("appsscript.json", 500)).toBeNull();
   });
 });
 
 describe("filePriority", () => {
   it("follows the blueprint order", () => {
     expect(filePriority("package.json")).toBe(1);
+    expect(filePriority("appsscript.json")).toBe(1);
     expect(filePriority("tsconfig.json")).toBe(2);
+    expect(filePriority(".clasp.json")).toBe(2);
     expect(filePriority("app/dashboard/page.tsx")).toBe(3);
     expect(filePriority("pages/index.tsx")).toBe(3);
+    expect(filePriority("Code.gs")).toBe(3);
+    expect(filePriority("lib/Helpers.gs")).toBe(3);
     expect(filePriority("prisma/schema.prisma")).toBe(4);
     expect(filePriority("lib/firebase/admin.ts")).toBe(5);
     expect(filePriority("README.md")).toBe(6);
@@ -144,6 +150,39 @@ describe("selectSnapshotFiles", () => {
       "components/d.tsx",
       "components/c.tsx",
       "components/b.tsx",
+    ]);
+  });
+
+  it("selects manifest-free Apps Script sources before README and loose source", () => {
+    const entries = [
+      file("README.md", 100),
+      file("src/random.ts", 100),
+      file("Utils.gs", 100),
+      file("Code.gs", 200),
+    ];
+
+    expect(selectSnapshotFiles(entries).map((entry) => entry.path)).toEqual([
+      "Code.gs",
+      "Utils.gs",
+      "README.md",
+      "src/random.ts",
+    ]);
+  });
+
+  it("keeps appsscript.json and .clasp.json ahead of .gs files inside the budget", () => {
+    const entries = [
+      file("appsscript.json", 100),
+      file(".clasp.json", 100),
+      ...Array.from({ length: MAX_FILES + 5 }, (_, index) =>
+        file(`Script${String(index).padStart(3, "0")}.gs`, 10),
+      ),
+    ];
+
+    const selected = selectSnapshotFiles(entries);
+    expect(selected).toHaveLength(MAX_FILES);
+    expect(selected.slice(0, 2).map((entry) => entry.path)).toEqual([
+      "appsscript.json",
+      ".clasp.json",
     ]);
   });
 

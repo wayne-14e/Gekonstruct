@@ -15,6 +15,7 @@ const Editor = dynamic(() => import("@monaco-editor/react"), { ssr: false });
 function languageForPath(path: string): string {
   if (/\.tsx?$/.test(path)) return "typescript";
   if (/\.jsx?$/.test(path)) return "javascript";
+  if (/\.gs$/.test(path)) return "javascript";
   if (/\.json$/.test(path)) return "json";
   if (/\.css$/.test(path)) return "css";
   if (/\.ya?ml$/.test(path)) return "yaml";

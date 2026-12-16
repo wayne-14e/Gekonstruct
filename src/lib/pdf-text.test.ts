@@ -6,8 +6,16 @@ describe("sanitizePdfText", () => {
     expect(sanitizePdfText("“Geko’s map” → data")).toBe('"Geko\'s map" -> data');
   });
 
-  it("strips accents and unsupported characters without throwing", () => {
-    expect(sanitizePdfText("café — naïve ✓")).toBe("cafe - naive  ");
+  it("preserves accented Latin characters", () => {
+    expect(sanitizePdfText("café — naïve")).toBe("café - naïve");
+  });
+
+  it("preserves Cyrillic text and the numero sign", () => {
+    expect(sanitizePdfText("Привет, мир! № 5")).toBe("Привет, мир! № 5");
+  });
+
+  it("replaces emoji the bundled font cannot draw", () => {
+    expect(sanitizePdfText("ok🚀")).toBe("ok ");
   });
 
   it("keeps newlines", () => {

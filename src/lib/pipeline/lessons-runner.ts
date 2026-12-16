@@ -7,8 +7,9 @@ import { requestStructured } from "@/lib/llm";
 import { normalizeLessons } from "@/lib/pipeline/lessons";
 import {
   LESSONS_PROMPT_VERSION,
-  LESSONS_SYSTEM_PROMPT,
   buildLessonsUserPrompt,
+  lessonsSystemPrompt,
+  type PromptLanguage,
 } from "@/lib/prompts";
 
 export type LessonsResult = {
@@ -38,7 +39,9 @@ export async function runLessons(input: {
   part: Part;
   /** Part 1 lessons when writing part 2; empty when writing part 1. */
   existingLessons: LessonDoc[];
+  language?: PromptLanguage;
 }): Promise<LessonsResult> {
+  const language = input.language ?? "en";
   const allowedPaths = input.snapshot.files.map((file) => file.path);
   const allowedCount = lessonPartLimits(input.part, input.existingLessons.length);
   const startOrder =
@@ -52,11 +55,12 @@ export async function runLessons(input: {
     guidebook: input.guidebook,
     files: input.snapshot.files,
     existingLessons: input.existingLessons,
+    language,
   });
 
   const result = await requestStructured({
     label: `lessons${input.part}`,
-    system: LESSONS_SYSTEM_PROMPT,
+    system: lessonsSystemPrompt(language),
     user: prompt,
     invalidOutputMessage:
       "The AI couldn't produce lessons that match this repository. Try again — a retry usually fixes it.",

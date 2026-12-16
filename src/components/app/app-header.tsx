@@ -1,13 +1,18 @@
+"use client";
+
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
+import { LanguageToggle } from "@/components/app/language-toggle";
 import { UserMenu } from "@/components/app/user-menu";
+import { useTranslation } from "@/lib/i18n/client";
 import type { SessionUser } from "@/lib/auth/session";
 import type { UserPlan } from "@/lib/domain/user";
 
 /**
  * Sticky top bar. `nav` items are passed in by the route that owns the context so the
- * header never has to guess where it is.
+ * header never has to guess where it is. Client-side only so the signed-out "Sign in"
+ * label can follow the active locale.
  */
 export function AppHeader({
   user,
@@ -20,6 +25,8 @@ export function AppHeader({
   plan?: UserPlan;
   children?: React.ReactNode;
 }) {
+  const { t } = useTranslation();
+
   return (
     <header className="sticky top-0 z-40 border-b border-border/80 bg-[#0b0f14]/85 backdrop-blur-xl">
       <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-3 px-4 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:px-6">
@@ -29,7 +36,7 @@ export function AppHeader({
         </div>
         {nav ? (
           <nav
-            aria-label="Main"
+            aria-label={t("common.mainNavigation")}
             className="hidden items-center justify-center gap-1 sm:flex sm:justify-self-center"
           >
             {nav}
@@ -41,9 +48,12 @@ export function AppHeader({
           {user ? (
             <UserMenu user={user} plan={plan} />
           ) : (
-            <Button asChild size="sm" variant="outline">
-              <Link href="/login">Sign in</Link>
-            </Button>
+            <>
+              <LanguageToggle />
+              <Button asChild size="sm" variant="outline">
+                <Link href="/login">{t("common.signIn")}</Link>
+              </Button>
+            </>
           )}
         </div>
       </div>

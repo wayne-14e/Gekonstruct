@@ -44,6 +44,34 @@ describe("UserDocSchema plan", () => {
   });
 });
 
+describe("UserDocSchema language", () => {
+  it("defaults legacy users without a language preference to null", () => {
+    expect(UserDocSchema.parse(baseUser).preferredLanguage).toBeNull();
+  });
+
+  it("accepts English and Russian preferences", () => {
+    expect(
+      UserDocSchema.parse({ ...baseUser, preferredLanguage: "en" }).preferredLanguage,
+    ).toBe("en");
+    expect(
+      UserDocSchema.parse({ ...baseUser, preferredLanguage: "ru" }).preferredLanguage,
+    ).toBe("ru");
+  });
+
+  it("rejects unknown language values", () => {
+    expect(
+      UserDocSchema.safeParse({ ...baseUser, preferredLanguage: "de" }).success,
+    ).toBe(false);
+  });
+
+  it("creates new users with no language preference", () => {
+    expect(
+      emptyUserDoc({ email: null, displayName: "New", photoURL: null })
+        .preferredLanguage,
+    ).toBeNull();
+  });
+});
+
 describe("plan entitlements", () => {
   it("allows PDF export on Flex and Builder only", () => {
     expect(canExportPdf("free")).toBe(false);

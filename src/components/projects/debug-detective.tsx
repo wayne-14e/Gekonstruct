@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check, FileCode2, Search, ShieldCheck } from "lucide-react";
 import type { LikelyCause } from "@/lib/domain/debug";
+import { useTranslation } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 
 export function DebugDetective({
@@ -12,6 +13,7 @@ export function DebugDetective({
   symptom: string;
   causes: LikelyCause[];
 }) {
+  const { t } = useTranslation();
   const [selected, setSelected] = useState<number | null>(null);
   const [evidenceOpen, setEvidenceOpen] = useState<number[]>([]);
 
@@ -22,10 +24,11 @@ export function DebugDetective({
           <Search className="size-5" aria-hidden="true" />
         </span>
         <div>
-          <p className="label-mono">Detective board</p>
-          <h2 className="mt-1 text-lg">Rank the suspects</h2>
+          <p className="label-mono">{t("debug.detective.eyebrow")}</p>
+          <h2 className="mt-1 text-lg">{t("debug.detective.title")}</h2>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            Symptom: <span className="font-mono text-foreground">&ldquo;{symptom}&rdquo;</span>
+            {t("debug.detective.symptom")}{" "}
+            <span className="font-mono text-foreground">&ldquo;{symptom}&rdquo;</span>
           </p>
         </div>
       </div>
@@ -43,7 +46,9 @@ export function DebugDetective({
             aria-pressed={selected === index}
           >
             <div className="flex items-start justify-between gap-3">
-              <span className="text-sm font-semibold">Suspect #{index + 1}</span>
+              <span className="text-sm font-semibold">
+                {t("debug.detective.suspect", { number: index + 1 })}
+              </span>
               <span className={cn(
                 "rounded-md border px-2 py-0.5 font-mono text-[0.625rem] uppercase",
                 cause.confidence === "high"
@@ -52,7 +57,11 @@ export function DebugDetective({
                     ? "border-[#584211] text-[#ffc53d]"
                     : "border-border text-muted-foreground",
               )}>
-                {cause.confidence}
+                {cause.confidence === "high"
+                  ? t("debug.confidence.high")
+                  : cause.confidence === "medium"
+                    ? t("debug.confidence.medium")
+                    : t("debug.confidence.low")}
               </span>
             </div>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{cause.cause}</p>
@@ -82,14 +91,14 @@ export function DebugDetective({
         <div className="mt-4 flex items-start gap-3 rounded-xl border border-[#1e5033] bg-[#0e2a1c]/50 p-4">
           <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
           <div>
-            <p className="text-sm font-semibold">Your prime suspect</p>
+            <p className="text-sm font-semibold">{t("debug.detective.prime")}</p>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              Compare its evidence with the real code below before choosing the fix.
+              {t("debug.detective.compare")}
             </p>
             {evidenceOpen.length === causes[selected]?.evidenceFiles.length ? (
               <p className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary">
                 <Check className="size-3" aria-hidden="true" />
-                Evidence reviewed
+                {t("debug.detective.reviewed")}
               </p>
             ) : null}
           </div>

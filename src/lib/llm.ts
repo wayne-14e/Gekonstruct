@@ -45,7 +45,7 @@ export type StructuredResult<T> = {
 const DEFAULT_MODEL = "deepseek-flash";
 const DEFAULT_BASE_URL = "https://api.deepseek.com";
 const REQUEST_TIMEOUT_MS = 50_000; // stage budget is 60s
-const MAX_OUTPUT_TOKENS = 8_192;
+const MAX_OUTPUT_TOKENS = 12_288;
 const MAX_ATTEMPTS = 2;
 
 /**

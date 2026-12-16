@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Bot, Check, ChevronDown, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 
 /**
@@ -12,6 +13,7 @@ import { cn } from "@/lib/utils";
  * stays scannable; expanding shows the exact prompt that gets copied.
  */
 export function DebugAgentPrompt({ prompt }: { prompt: string }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -20,10 +22,10 @@ export function DebugAgentPrompt({ prompt }: { prompt: string }) {
       await navigator.clipboard.writeText(prompt);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
-      toast.success("Agent prompt copied — paste it into your coding agent.");
+      toast.success(t("debugAgent.copyOk"));
     } catch {
       setOpen(true);
-      toast.error("Couldn't copy automatically. Select the prompt text and copy it manually.");
+      toast.error(t("debugAgent.copyFail"));
     }
   }
 
@@ -40,13 +42,12 @@ export function DebugAgentPrompt({ prompt }: { prompt: string }) {
               <Bot className="size-4" aria-hidden="true" />
             </span>
             <div>
-              <p className="label-mono text-muted-foreground">Fix it in your coding agent</p>
+              <p className="label-mono text-muted-foreground">{t("debugAgent.eyebrow")}</p>
               <h2 id="agent-prompt-heading" className="mt-1 text-lg font-semibold text-foreground">
-                Copy this bug report into Cursor, Claude Code or Copilot
+                {t("debugAgent.title")}
               </h2>
               <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
-                The prompt names your real files, ranks the suspects by confidence and gives an
-                ordered fix plan — so your agent can fix it in one pass without rewriting neighbouring files.
+                {t("debugAgent.body")}
               </p>
             </div>
           </div>
@@ -56,12 +57,12 @@ export function DebugAgentPrompt({ prompt }: { prompt: string }) {
               {copied ? (
                 <>
                   <Check aria-hidden="true" />
-                  Copied
+                  {t("debugAgent.copied")}
                 </>
               ) : (
                 <>
                   <Copy aria-hidden="true" />
-                  Copy prompt
+                  {t("debugAgent.copy")}
                 </>
               )}
             </Button>
@@ -78,7 +79,7 @@ export function DebugAgentPrompt({ prompt }: { prompt: string }) {
                 aria-hidden="true"
                 className={cn("transition-transform", open && "rotate-180")}
               />
-              {open ? "Hide prompt" : "Show prompt"}
+              {open ? t("debugAgent.hide") : t("debugAgent.show")}
             </Button>
           </div>
         </div>
@@ -93,7 +94,7 @@ export function DebugAgentPrompt({ prompt }: { prompt: string }) {
             {prompt}
           </pre>
           <p className="mt-3 font-mono text-[0.6875rem] text-muted-foreground">
-            {prompt.split("\n").length} lines · select manually if copying is blocked
+            {t("debugAgent.lines", { count: prompt.split("\n").length })}
           </p>
         </div>
       ) : null}

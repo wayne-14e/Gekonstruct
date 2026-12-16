@@ -134,6 +134,7 @@ export async function handleLessonsStage(request: Request, part: Part): Promise<
       guidebook: parsedGuidebook.data,
       part,
       existingLessons: part === 2 ? partOneLessons : [],
+      language: project.language,
     });
 
     const now = Date.now();

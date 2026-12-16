@@ -9,6 +9,7 @@ import type { SnapshotFile } from "@/lib/domain/project";
 import { LessonMarkdown } from "@/components/projects/lesson-markdown";
 import { Quiz } from "@/components/projects/quiz";
 import { SpeechBubble } from "@/components/brand/speech-bubble";
+import { useTranslation } from "@/lib/i18n/client";
 
 const Editor = dynamic(() => import("@monaco-editor/react"), { ssr: false });
 
@@ -50,6 +51,7 @@ export function FoundationWorkspace({
   alreadyPassed: boolean;
   nextLesson: { id: string; title: string } | null;
 }) {
+  const { t, tCount } = useTranslation();
   const workspaceFiles = useMemo(() => {
     if (position === lessons.length - 1) return snapshotFiles;
 
@@ -91,14 +93,14 @@ export function FoundationWorkspace({
     <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
       <div className="min-w-0">
         <section aria-labelledby="goal-heading" className="rounded-2xl border border-border bg-card p-5">
-          <p className="label-mono">After this lesson you can</p>
+          <p className="label-mono">{t("lesson.afterYouCan")}</p>
           <p id="goal-heading" className="mt-2 text-sm leading-relaxed text-card-foreground">
             {lesson.goal}
           </p>
         </section>
 
         <article aria-labelledby="explain-heading" className="mt-5 rounded-2xl border border-border bg-card p-5 sm:p-6">
-          <h2 id="explain-heading" className="text-lg">Read the concept</h2>
+          <h2 id="explain-heading" className="text-lg">{t("lesson.readConcept")}</h2>
           <div className="mt-4">
             <LessonMarkdown text={lesson.explain} />
           </div>
@@ -118,7 +120,7 @@ export function FoundationWorkspace({
         />
       </div>
 
-      <aside className="min-w-0 lg:sticky lg:top-20" aria-label="Lesson code workspace">
+      <aside className="min-w-0 lg:sticky lg:top-20" aria-label={t("lesson.workspaceAria")}>
         <div className="overflow-hidden rounded-2xl border border-border bg-[#0e141b]">
           <div className="flex min-h-12 items-center justify-between gap-3 border-b border-border px-3 py-2">
             <div className="flex min-w-0 items-center gap-2">
@@ -126,11 +128,14 @@ export function FoundationWorkspace({
               <div className="min-w-0">
                 <p className="truncate font-mono text-[0.6875rem] text-[#a9bccb]">
                   {position === lessons.length - 1
-                    ? "Full codebase"
-                    : `${workspaceFiles.length} ${workspaceFiles.length === 1 ? "file" : "files"} unlocked`}
+                    ? t("lesson.fullCodebase")
+                    : tCount("common.filesUnlocked", workspaceFiles.length)}
                 </p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  Lesson {position + 1} of {lessons.length}
+                  {t("lesson.position", {
+                    position: position + 1,
+                    total: lessons.length,
+                  })}
                 </p>
               </div>
             </div>
@@ -206,7 +211,7 @@ export function FoundationWorkspace({
             />
           ) : (
             <div className="grid h-[680px] place-items-center px-6 text-center text-sm text-muted-foreground">
-              This lesson has no unlocked code files yet.
+              {t("lesson.noFiles")}
             </div>
           )}
         </div>

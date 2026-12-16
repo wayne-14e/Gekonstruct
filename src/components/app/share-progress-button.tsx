@@ -7,6 +7,7 @@ import {
   buildProgressShareText,
   createProgressShareImage,
 } from "@/lib/share-progress";
+import { useTranslation } from "@/lib/i18n/client";
 
 type ShareProgressButtonProps = {
   displayName: string;
@@ -19,6 +20,7 @@ export function ShareProgressButton({
   totalXp,
   badges,
 }: ShareProgressButtonProps) {
+  const { t } = useTranslation();
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
 
@@ -53,11 +55,11 @@ export function ShareProgressButton({
       ) {
         try {
           await navigator.share({
-            title: "My Gekonstruct progress",
+            title: t("profile.share.title"),
             text,
             files: [image],
           });
-          setMessage({ error: false, text: "Your image and caption are ready in the share sheet." });
+          setMessage({ error: false, text: t("profile.share.ready") });
           return;
         } catch (error) {
           if (isShareCancelled(error)) return;
@@ -70,17 +72,17 @@ export function ShareProgressButton({
 
       if (!nativeShareFailed && typeof navigator.share === "function") {
         try {
-          await navigator.share({ title: "My Gekonstruct progress", text });
+          await navigator.share({ title: t("profile.share.title"), text });
           setMessage({
             error: false,
-            text: "The image card was downloaded; the share sheet opened with your caption.",
+            text: t("profile.share.downloadedSheet"),
           });
           return;
         } catch (error) {
           if (isShareCancelled(error)) {
             setMessage({
               error: false,
-              text: "The image card was downloaded. Add it to your post when you're ready.",
+              text: t("profile.share.downloaded"),
             });
             return;
           }
@@ -90,15 +92,15 @@ export function ShareProgressButton({
       await navigator.clipboard.writeText(text);
       setMessage({
         error: false,
-        text: "The image card was downloaded and its caption copied for your post.",
+        text: t("profile.share.copied"),
       });
     } catch (error) {
       console.error("share progress failed", error);
       setMessage({
         error: true,
         text: imageDownloaded
-          ? "The image card was downloaded, but its caption could not be copied."
-          : "Could not create or share your progress card. Check browser permissions and try again.",
+          ? t("profile.share.copyFailed")
+          : t("profile.share.error"),
       });
     } finally {
       setPending(false);
@@ -112,13 +114,12 @@ export function ShareProgressButton({
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="max-w-2xl">
-          <p className="label-mono">Achievement</p>
+          <p className="label-mono">{t("profile.share.eyebrow")}</p>
           <h2 id="share-progress-heading" className="mt-2 text-xl font-semibold text-foreground">
-            Show what you&apos;ve learned
+            {t("profile.share.title")}
           </h2>
           <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-            Share a branded image with your name, XP, badges, and the gekonstruct.dev link.
-            Your browser may download it separately if the share sheet can&apos;t attach images.
+            {t("profile.share.body")}
           </p>
         </div>
         <Button
@@ -129,7 +130,7 @@ export function ShareProgressButton({
           className="sm:shrink-0"
         >
           <Share2 aria-hidden="true" />
-          {pending ? "Preparing…" : "Share progress"}
+          {pending ? t("profile.share.preparing") : t("profile.share.cta")}
         </Button>
       </div>
       {message ? (

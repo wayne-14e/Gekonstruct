@@ -1,22 +1,24 @@
+"use client";
+
 import Link from "next/link";
 import { BookOpen, Bug, Map } from "lucide-react";
+import { useTranslation } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 
 export type PathwayKey = "map" | "learn" | "debug";
 
 const ITEMS: Array<{
   key: PathwayKey;
-  label: string;
   path: string;
   icon: typeof Map;
 }> = [
-  { key: "map", label: "Map", path: "overview", icon: Map },
-  { key: "learn", label: "Learn", path: "learn", icon: BookOpen },
-  { key: "debug", label: "Debug", path: "debug", icon: Bug },
+  { key: "map", path: "overview", icon: Map },
+  { key: "learn", path: "learn", icon: BookOpen },
+  { key: "debug", path: "debug", icon: Bug },
 ];
 
 /**
- * Shared pathway switcher for the project hub and every pathway page. A server component
+ * Shared pathway switcher for the project hub and every pathway page. A client component
  * with an explicit `active` prop keeps the pages server-rendered (no `usePathname` island).
  */
 export function PathwayNav({
@@ -30,41 +32,41 @@ export function PathwayNav({
   isRemixed?: boolean;
   className?: string;
 }) {
-  const visibleItems = isRemixed
-    ? ITEMS.filter((item) => item.key !== "debug")
-    : ITEMS;
+  const { t } = useTranslation();
+  const visibleItems = isRemixed ? ITEMS.filter((item) => item.key !== "debug") : ITEMS;
 
   return (
     <nav
-      aria-label="Project pathways"
+      aria-label={t("pathway.navAria")}
       className={cn(
-        "flex flex-wrap items-center gap-1.5 rounded-xl border border-border bg-card p-1.5",
+        "flex w-full max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-border bg-card p-1 [scrollbar-width:none] sm:w-fit [&::-webkit-scrollbar]:hidden",
         className,
       )}
     >
-      <span className="hidden px-2 font-mono text-[0.625rem] tracking-[0.12em] text-muted-foreground uppercase sm:inline">
-        Pathways
-      </span>
       {visibleItems.map((item) => {
         const Icon = item.icon;
-        const isActive = active === item.key;
+        const selected = item.key === active;
+        const label =
+          item.key === "map"
+            ? t("pathway.map")
+            : item.key === "learn"
+              ? t("pathway.learn")
+              : t("pathway.debug");
+
         return (
           <Link
             key={item.key}
             href={`/projects/${projectId}/${item.path}`}
-            aria-current={isActive ? "page" : undefined}
+            aria-current={selected ? "page" : undefined}
             className={cn(
-              "inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-sm font-medium transition-colors",
-              isActive
-                ? "border-[#1e5033] bg-[#0e2a1c] text-foreground"
-                : "border-transparent text-muted-foreground hover:bg-secondary hover:text-foreground",
+              "inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors",
+              selected
+                ? "bg-secondary text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]"
+                : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
             )}
           >
-            <Icon
-              className={cn("size-3.5", isActive ? "text-primary" : "text-muted-foreground")}
-              aria-hidden="true"
-            />
-            {item.label}
+            <Icon className="size-4" aria-hidden="true" />
+            {label}
           </Link>
         );
       })}

@@ -1,3 +1,5 @@
+import { getDictionary } from "@/lib/i18n";
+import type { Locale } from "@/lib/i18n/types";
 import { cn } from "@/lib/utils";
 
 /**
@@ -35,18 +37,22 @@ export function fileUrl(repoUrl: string, path: string): string {
 export function FileChip({
   path,
   repoUrl,
+  lang = "en",
   className,
 }: {
   path: string;
   repoUrl: string;
+  lang?: Locale;
   className?: string;
 }) {
+  const { t } = getDictionary(lang);
+
   return (
     <a
       href={fileUrl(repoUrl, path)}
       target="_blank"
       rel="noreferrer"
-      title={`Open ${path} on GitHub`}
+      title={t("code.openFile", { path })}
       className={cn(
         "path-chip max-w-full transition-colors hover:border-[#3a4b61] hover:text-foreground",
         className,
@@ -60,10 +66,12 @@ export function FileChip({
 export function FileChipList({
   files,
   repoUrl,
+  lang = "en",
   className,
 }: {
   files: string[];
   repoUrl: string;
+  lang?: Locale;
   className?: string;
 }) {
   if (files.length === 0) return null;
@@ -72,7 +80,7 @@ export function FileChipList({
     <ul className={cn("flex flex-wrap gap-1.5", className)}>
       {files.map((path) => (
         <li key={path} className="min-w-0 max-w-full">
-          <FileChip path={path} repoUrl={repoUrl} />
+          <FileChip path={path} repoUrl={repoUrl} lang={lang} />
         </li>
       ))}
     </ul>

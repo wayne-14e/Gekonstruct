@@ -1,15 +1,13 @@
+"use client";
+
 import Link from "next/link";
 import { ArrowUpRight, Check, Sparkles } from "lucide-react";
 import { PlanBadge } from "@/components/billing/plan-badge";
 import { Button } from "@/components/ui/button";
-import {
-  PLAN_MARKETING,
-} from "@/lib/billing/catalog";
-import {
-  PLAN_LABELS,
-  projectLimitForPlan,
-  type UserPlan,
-} from "@/lib/domain/user";
+import { PLAN_LABELS, projectLimitForPlan, type UserPlan } from "@/lib/domain/user";
+import { useTranslation } from "@/lib/i18n/client";
+import { localizedPlanMarketing } from "@/lib/i18n/plans";
+import { intlLocale } from "@/lib/i18n/types";
 
 export function PlanSummary({
   plan,
@@ -22,7 +20,9 @@ export function PlanSummary({
   extraProjectSlots: number;
   builderStatus: string | null;
 }) {
-  const marketing = PLAN_MARKETING.find((entry) => entry.id === plan);
+  const translator = useTranslation();
+  const { lang, t } = translator;
+  const marketing = localizedPlanMarketing(translator).find((entry) => entry.id === plan);
   const features = marketing?.features ?? [];
   const isFree = plan === "free";
 
@@ -33,7 +33,7 @@ export function PlanSummary({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="label-mono">Plan</p>
+          <p className="label-mono">{t("profile.plan.eyebrow")}</p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <h2 id="plan-heading" className="text-xl">
               {PLAN_LABELS[plan]}
@@ -42,25 +42,32 @@ export function PlanSummary({
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
             {isFree
-              ? "Free forever. Upgrade when you need more projects, PDFs or agent context."
+              ? t("profile.plan.freeBody")
               : planUntil
-                ? `${plan === "builder" ? "Builder" : "Flex"} access is active until ${new Date(planUntil).toLocaleDateString()}.`
-                : `${PLAN_LABELS[plan]} access is active.`}
+                ? t("profile.plan.activeUntil", {
+                    plan: PLAN_LABELS[plan],
+                    date: new Date(planUntil).toLocaleDateString(intlLocale(lang)),
+                  })
+                : t("profile.plan.active", { plan: PLAN_LABELS[plan] })}
           </p>
           {plan === "builder" && builderStatus && builderStatus !== "active" ? (
             <p className="mt-1 font-mono text-[0.6875rem] text-[#ffd57a]">
-              Subscription status: {builderStatus.replace("_", " ")}
+              {t("profile.plan.subscriptionStatus", {
+                status: builderStatus.replace("_", " "),
+              })}
             </p>
           ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-md border border-border bg-secondary px-2 py-1 font-mono text-[0.6875rem] tracking-[0.08em] text-muted-foreground uppercase">
-            {projectLimitForPlan(plan, extraProjectSlots)} project slots
+            {t("profile.plan.slots", {
+              count: projectLimitForPlan(plan, extraProjectSlots),
+            })}
           </span>
           <Button asChild size="sm">
             <Link href="/pricing">
               <Sparkles aria-hidden="true" />
-              {isFree ? "Upgrade" : "Manage plan"}
+              {isFree ? t("profile.plan.upgrade") : t("profile.plan.manage")}
               <ArrowUpRight aria-hidden="true" />
             </Link>
           </Button>
@@ -80,8 +87,7 @@ export function PlanSummary({
 
       {extraProjectSlots > 0 ? (
         <p className="mt-3 font-mono text-[0.6875rem] text-muted-foreground">
-          Includes {extraProjectSlots} extra project slot
-          {extraProjectSlots === 1 ? "" : "s"} from Flex packs.
+          {t("profile.plan.extra", { count: extraProjectSlots })}
         </p>
       ) : null}
     </section>

@@ -19,6 +19,8 @@ import { requireUser } from "@/lib/auth/session";
 import { getUserProfile } from "@/lib/auth/users";
 import { emptyProgressDoc } from "@/lib/domain/progress";
 import { isRemixedProject } from "@/lib/domain/project";
+import { getDictionary } from "@/lib/i18n";
+import { getLocaleForUser } from "@/lib/i18n/server";
 import { getLesson, getLessons, getProgress } from "@/lib/lessons";
 import { getProject, getSnapshot } from "@/lib/projects";
 import { cn } from "@/lib/utils";
@@ -51,6 +53,8 @@ export default async function LessonPage({
     recordLessonViewed(project.id, lesson.id, lesson.order).catch(() => undefined),
   );
 
+  const lang = await getLocaleForUser(profile?.preferredLanguage);
+  const { t } = getDictionary(lang);
   const safeProgress = progress ?? emptyProgressDoc();
   const passed = safeProgress.lessons[lesson.id]?.passed === true;
   const position = lessons.findIndex((item) => item.id === lesson.id);
@@ -64,13 +68,17 @@ export default async function LessonPage({
         className="inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
-        All Foundations lessons
+        {t("lesson.allLessons")}
       </Link>
 
       <div className="mt-5 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="label-mono">
-            Pathway 1 · Lesson {lesson.order} of {lessons.length} · Part {lesson.part}
+            {t("lesson.eyebrow", {
+              order: lesson.order,
+              total: lessons.length,
+              part: lesson.part,
+            })}
           </p>
           <h1 className="mt-2 text-3xl sm:text-4xl">{lesson.title}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -84,7 +92,7 @@ export default async function LessonPage({
             {passed ? (
               <span className="inline-flex h-6 items-center gap-1 rounded-md border border-[#1e5033] bg-[#0e2a1c] px-2 font-mono text-[0.625rem] tracking-[0.06em] text-[#8ce85f] uppercase">
                 <Check className="size-3" aria-hidden="true" />
-                Passed
+                {t("lesson.passed")}
               </span>
             ) : (
               <span className="inline-flex h-6 items-center rounded-md border border-[#584211] bg-[#2b1f06] px-2 font-mono text-[0.625rem] tracking-[0.06em] text-[#ffc53d] uppercase">
@@ -115,14 +123,14 @@ export default async function LessonPage({
       />
 
       <nav
-        aria-label="Lesson navigation"
+        aria-label={t("lesson.navAria")}
         className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5"
       >
         {previous ? (
           <Button asChild variant="outline" size="sm">
             <Link href={`/projects/${project.id}/learn/${previous.id}`}>
               <ArrowLeft aria-hidden="true" />
-              Previous
+              {t("lesson.previous")}
             </Link>
           </Button>
         ) : (
@@ -130,13 +138,13 @@ export default async function LessonPage({
         )}
 
         <Button asChild variant="ghost" size="sm">
-          <Link href={`/projects/${project.id}/learn`}>All lessons</Link>
+          <Link href={`/projects/${project.id}/learn`}>{t("lesson.allLessons")}</Link>
         </Button>
 
         {next ? (
           <Button asChild size="sm">
             <Link href={`/projects/${project.id}/learn/${next.id}`}>
-              Next
+              {t("lesson.next")}
               <ArrowRight aria-hidden="true" />
             </Link>
           </Button>
@@ -144,7 +152,7 @@ export default async function LessonPage({
           <Button asChild variant="outline" size="sm">
             <Link href={`/projects/${project.id}/learn`}>
               <CircleCheck aria-hidden="true" />
-              Finish
+              {t("lesson.finish")}
             </Link>
           </Button>
         )}
@@ -157,8 +165,8 @@ export default async function LessonPage({
         )}
       >
         {snapshot
-          ? `Code shown from the stored snapshot (${snapshot.files.length} files). Nothing is fetched from GitHub while you read.`
-          : "The stored snapshot is missing, so code blocks can't be shown. Open the project to re-run ingestion."}
+          ? t("lesson.snapshotOk", { count: snapshot.files.length })
+          : t("lesson.snapshotMissing")}
       </div>
     </div>
   );

@@ -9,6 +9,7 @@ import {
   OVERVIEW_SECTION_LABELS,
   type OverviewSection,
 } from "@/lib/domain/event";
+import { useTranslation } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 
 /**
@@ -27,6 +28,7 @@ export function OverviewTracker({
   initialViewed: readonly string[];
   initialBadgeEarned: boolean;
 }) {
+  const { t } = useTranslation();
   const [viewed, setViewed] = useState<string[]>(() => [...initialViewed]);
   const [badgeEarned, setBadgeEarned] = useState(initialBadgeEarned);
   const viewedRef = useRef(viewed);
@@ -63,8 +65,8 @@ export function OverviewTracker({
         if (result.badgeAwarded) {
           badgeEarnedRef.current = true;
           setBadgeEarned(true);
-          toast.success("Badge unlocked: Map Reader", {
-            description: "You read every section of your own architecture map.",
+          toast.success(t("toast.badgeMapReader"), {
+            description: t("toast.badgeMapReaderBody"),
           });
         }
       } catch {
@@ -121,18 +123,16 @@ export function OverviewTracker({
       mutations.disconnect();
       observer.disconnect();
     };
-  }, [projectId, initialViewed, initialBadgeEarned]);
+  }, [projectId, initialViewed, initialBadgeEarned, t]);
 
   const readCount = OVERVIEW_SECTIONS.filter((section) => viewed.includes(section)).length;
 
   return (
     <div className="mt-5 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3">
       <div className="min-w-0 flex-1">
-        <p className="label-mono">Map read</p>
+        <p className="label-mono">{t("overview.mapRead")}</p>
         <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-          {badgeEarned
-            ? "All four map areas read. Map Reader is yours."
-            : "Visit all four map areas to earn the Map Reader badge."}
+          {badgeEarned ? t("overview.mapReadDone") : t("overview.mapReadTodo")}
         </p>
       </div>
       <div className="flex items-center gap-1.5" aria-hidden="true">

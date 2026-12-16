@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { createProject } from "@/app/actions/projects";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useTranslation } from "@/lib/i18n/client";
 
 export function ConnectRepoForm({
   atLimit,
@@ -17,6 +18,7 @@ export function ConnectRepoForm({
   remaining: number;
   limit: number;
 }) {
+  const { t } = useTranslation();
   const [url, setUrl] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -36,7 +38,7 @@ export function ConnectRepoForm({
       }
 
       setUrl("");
-      toast.success("Repository connected. Reading the tree…");
+      toast.success(t("connect.success"));
       router.push(`/projects/${result.projectId}`);
       router.refresh();
     });
@@ -45,7 +47,7 @@ export function ConnectRepoForm({
   return (
     <div>
       <label htmlFor="repo-url" className="label-mono">
-        Public repository URL
+        {t("connect.inputLabel")}
       </label>
 
       <form onSubmit={handleSubmit} className="mt-2 flex flex-col gap-2 sm:flex-row">
@@ -61,7 +63,7 @@ export function ConnectRepoForm({
             inputMode="url"
             autoComplete="off"
             spellCheck={false}
-            placeholder="https://github.com/owner/repo"
+            placeholder={t("connect.placeholder")}
             className="pl-9 font-mono text-sm"
             value={url}
             onChange={(event) => setUrl(event.target.value)}
@@ -75,10 +77,10 @@ export function ConnectRepoForm({
           {pending ? (
             <>
               <Loader2 className="animate-spin" aria-hidden="true" />
-              Connecting…
+              {t("connect.connecting")}
             </>
           ) : (
-            "Connect repo"
+            t("connect.cta")
           )}
         </Button>
       </form>
@@ -88,8 +90,8 @@ export function ConnectRepoForm({
         className="mt-2 font-mono text-[0.6875rem] leading-relaxed tracking-[0.08em] text-muted-foreground uppercase"
       >
         {atLimit
-          ? `Limit reached · ${limit} of ${limit} projects connected`
-          : `Public repos only · read-only · ${remaining} of ${limit} slots open`}
+          ? t("connect.helpAtLimit", { limit })
+          : t("connect.help", { remaining, limit })}
       </p>
 
       {error ? (

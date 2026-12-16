@@ -8,7 +8,8 @@ import { normalizeDebugOutput } from "@/lib/pipeline/debug";
 import {
   buildDebugUserPrompt,
   DEBUG_PROMPT_VERSION,
-  DEBUG_SYSTEM_PROMPT,
+  debugSystemPrompt,
+  type PromptLanguage,
 } from "@/lib/prompts";
 
 export type RunDebugAnalysisInput = {
@@ -19,6 +20,7 @@ export type RunDebugAnalysisInput = {
   guidebook: GuidebookDoc;
   matchedFiles: SnapshotFile[];
   allSnapshotFiles: SnapshotFile[];
+  language?: PromptLanguage;
 };
 
 export type DebugAnalysisResult = {
@@ -33,6 +35,7 @@ export type DebugAnalysisResult = {
 export async function runDebugAnalysis(
   input: RunDebugAnalysisInput,
 ): Promise<DebugAnalysisResult> {
+  const language = input.language ?? "en";
   const allowedPaths = new Set(input.allSnapshotFiles.map((f) => f.path));
 
   const { prompt, includedFiles, includedChars } = buildDebugUserPrompt({
@@ -43,11 +46,12 @@ export async function runDebugAnalysis(
     guidebook: input.guidebook,
     matchedFiles: input.matchedFiles,
     allowedPaths: input.allSnapshotFiles.map((f) => f.path),
+    language,
   });
 
   const result: StructuredResult<DebugSessionContent> = await requestStructured<DebugSessionContent>({
     label: "debug",
-    system: DEBUG_SYSTEM_PROMPT,
+    system: debugSystemPrompt(language),
     user: prompt,
     invalidOutputMessage:
       "The AI couldn't analyze this symptom with verified evidence files. Try rephrasing the symptom or try again in a moment.",

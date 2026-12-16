@@ -2,6 +2,8 @@ import { ExternalLink } from "lucide-react";
 import { codeToHtml, type BundledLanguage } from "shiki";
 import { fileUrl } from "@/components/projects/guidebook-parts";
 import { languageForPath } from "@/lib/code-language";
+import { getDictionary } from "@/lib/i18n";
+import type { Locale } from "@/lib/i18n/types";
 import { cn } from "@/lib/utils";
 
 const THEME = "github-dark-default";
@@ -17,6 +19,7 @@ export async function CodeBlock({
   content,
   repoUrl,
   note,
+  lang,
   open = false,
   className,
 }: {
@@ -24,9 +27,11 @@ export async function CodeBlock({
   content: string;
   repoUrl: string;
   note?: string;
+  lang: Locale;
   open?: boolean;
   className?: string;
 }) {
+  const { t } = getDictionary(lang);
   const clipped =
     content.length > MAX_DISPLAY_CHARS
       ? `${content.slice(0, MAX_DISPLAY_CHARS)}\n\n// ... [truncated for this lesson — open the file on GitHub for the rest] ...`
@@ -57,7 +62,7 @@ export async function CodeBlock({
           {note}
         </span>
         <span className="mt-1 shrink-0 font-mono text-[0.625rem] tracking-[0.08em] text-muted-foreground uppercase">
-          code
+          {t("code.label")}
         </span>
       </summary>
       <div className="border-t border-border/70">
@@ -71,7 +76,7 @@ export async function CodeBlock({
             rel="noreferrer"
             className="inline-flex items-center gap-1 rounded-md text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
-            Open on GitHub
+            {t("code.openGithub")}
             <ExternalLink className="size-3" aria-hidden="true" />
           </a>
         </div>

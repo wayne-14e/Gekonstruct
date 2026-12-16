@@ -104,7 +104,7 @@ export async function createProject(repoUrlInput: string): Promise<CreateProject
   const projectRef = projects.doc();
   const now = Date.now();
 
-  const doc: ProjectDoc = {
+  const doc: Omit<ProjectDoc, "language"> = {
     ownerUid: user.uid,
     repoUrl: normalizeRepoUrl(repo),
     owner: repo.owner,
@@ -133,7 +133,11 @@ export async function createProject(repoUrlInput: string): Promise<CreateProject
       );
       if (currentCount >= limit) throw new ProjectLimitError(limit);
 
-      tx.set(projectRef, doc);
+      // The project learns in the language the owner chose on first login.
+      tx.set(projectRef, {
+        ...doc,
+        language: profile?.preferredLanguage ?? "en",
+      } satisfies ProjectDoc);
       tx.set(projectRef.collection("events").doc(), {
         type: "project_created",
         at: now,
@@ -295,6 +299,7 @@ export async function roastProjectAction(projectIdInput: unknown): Promise<Roast
         repo: parsedProject.data.repo,
         stack: parsedProject.data.stack,
         snapshot: parsedSnapshot.data,
+        language: parsedProject.data.language,
       });
       const completedAt = Date.now();
       const completedRoast = {
@@ -488,6 +493,7 @@ export async function remixProjectAction(shareIdInput: unknown): Promise<RemixPr
         updatedAt: now,
         lessonCount: lessons.length,
         shareId: null,
+        language: sourceProject.language,
         remixedFrom: {
           projectId: sourceProject.id,
           ownerUid: sourceProject.ownerUid,

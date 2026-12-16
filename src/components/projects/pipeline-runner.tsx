@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { SpeechBubble } from "@/components/brand/speech-bubble";
 import { Button } from "@/components/ui/button";
 import type { ProjectStage } from "@/lib/domain/project";
+import { useTranslation } from "@/lib/i18n/client";
 import {
   initialFailedStep,
   resolveRunnerProgress,
@@ -16,45 +17,11 @@ import {
 } from "@/lib/pipeline/runner-state";
 import { cn } from "@/lib/utils";
 
-const STEPS: Array<{
-  key: StepKey;
-  label: string;
-  detail: string;
-  endpoint: string;
-  success: string;
-}> = [
-  {
-    key: "ingest",
-    label: "Ingest the repository",
-    detail:
-      "Reads the default branch, skips noise, keeps up to 60 files and detects the stack. Nothing is written back to GitHub.",
-    endpoint: "/api/pipeline/ingest",
-    success: "Snapshot stored.",
-  },
-  {
-    key: "architecture",
-    label: "Map the architecture",
-    detail:
-      "Sends the snapshot to the analysis engine and checks every file it cites against your real files.",
-    endpoint: "/api/pipeline/architecture",
-    success: "Architecture map ready.",
-  },
-  {
-    key: "lessons1",
-    label: "Write the first lessons",
-    detail:
-      "Builds the first half of the Foundations pathway: what the project is, the request flow, and where data lives.",
-    endpoint: "/api/pipeline/lessons1",
-    success: "First half of the lessons stored.",
-  },
-  {
-    key: "lessons2",
-    label: "Finish the lessons",
-    detail:
-      "Adds auth, safe feature work and debugging lessons. Every code reference and quiz answer is checked against your snapshot.",
-    endpoint: "/api/pipeline/lessons2",
-    success: "Foundations lessons ready.",
-  },
+const STEPS: Array<{ key: StepKey; endpoint: string }> = [
+  { key: "ingest", endpoint: "/api/pipeline/ingest" },
+  { key: "architecture", endpoint: "/api/pipeline/architecture" },
+  { key: "lessons1", endpoint: "/api/pipeline/lessons1" },
+  { key: "lessons2", endpoint: "/api/pipeline/lessons2" },
 ];
 
 /**
@@ -78,6 +45,7 @@ export function PipelineRunner({
   lessonCount: number;
 }) {
   const router = useRouter();
+  const { t } = useTranslation();
   const [running, setRunning] = useState(false);
   const [activeStep, setActiveStep] = useState<StepKey | null>(null);
   const [failedStep, setFailedStep] = useState<StepKey | null>(() => initialFailedStep(stage));
@@ -105,7 +73,7 @@ export function PipelineRunner({
   });
 
   const mappedDone = done.architecture;
-  const failedStepLabel = STEPS.find((step) => step.key === failedStep)?.label ?? null;
+  const failedStepLabel = failedStep ? t(`pipeline.step.${failedStep}.label`) : null;
   const startStep = STEPS[startIndex];
 
   async function run() {
@@ -134,7 +102,7 @@ export function PipelineRunner({
         const payload: unknown = await response.json().catch(() => null);
 
         if (response.status === 401) {
-          const message = "Your session expired. Sign in again to continue this pipeline.";
+          const message = t("pipeline.sessionExpired");
           setError(message);
           setFailedStep(step.key);
           toast.error(message);
@@ -143,7 +111,12 @@ export function PipelineRunner({
         }
 
         if (!response.ok || !isSuccess(payload)) {
-          const message = readError(payload) ?? `${step.label} failed (HTTP ${response.status}).`;
+          const message =
+            readError(payload) ??
+            t("pipeline.stepFailed", {
+              step: t(`pipeline.step.${step.key}.label`),
+              status: response.status,
+            });
           setError(message);
           setFailedStep(step.key);
           toast.error(message);
@@ -159,9 +132,9 @@ export function PipelineRunner({
         router.refresh();
       }
 
-      toast.success("Your guidebook is ready — map and lessons.");
+      toast.success(t("pipeline.success"));
     } catch {
-      const message = "We couldn't reach the server. Check your connection and try again.";
+      const message = t("pipeline.networkError");
       setError(message);
       setFailedStep(currentStepKey);
       toast.error(message);
@@ -172,33 +145,33 @@ export function PipelineRunner({
   }
 
   const label = running
-    ? `running · ${elapsed}s`
+    ? t("pipeline.statusRunning", { seconds: elapsed })
     : failedStep
-      ? "stopped"
-      : "ready to read";
+      ? t("pipeline.statusStopped")
+      : t("pipeline.statusReady");
   const heading =
     startIndex <= 1
       ? startIndex === 0
-        ? "Read your repository"
-        : "Map your architecture"
-      : "Write your lessons";
+        ? t("pipeline.headingRead")
+        : t("pipeline.headingMap")
+      : t("pipeline.headingLessons");
   const buttonLabel = running
-    ? "Working…"
+    ? t("pipeline.working")
     : failedStep === "ingest"
-      ? "Retry ingestion"
+      ? t("pipeline.retryIngestion")
       : failedStep === "architecture"
-        ? "Retry the map"
+        ? t("pipeline.retryMap")
         : failedStep === "lessons1"
-          ? "Retry the first lessons"
+          ? t("pipeline.retryFirstLessons")
           : failedStep === "lessons2"
-            ? "Retry the final lessons"
+            ? t("pipeline.retryFinalLessons")
             : startIndex === 0
-              ? "Start the pipeline"
+              ? t("pipeline.start")
               : startIndex === 1
-                ? "Build the architecture map"
+                ? t("pipeline.buildMap")
                 : startIndex === 2
-                  ? "Write the first lessons"
-                  : "Finish the lessons";
+                  ? t("pipeline.writeFirst")
+                  : t("pipeline.finishLessons");
 
   return (
     <section
@@ -214,7 +187,7 @@ export function PipelineRunner({
                 className="inline-block size-1.5 animate-pulse rounded-full bg-primary shadow-[0_0_8px_#5be000]"
               />
             ) : null}
-            Pipeline
+            {t("pipeline.eyebrow")}
           </p>
           <h2 id="pipeline-heading" className="mt-2 text-xl">
             {heading}
@@ -242,7 +215,10 @@ export function PipelineRunner({
         aria-valuemin={0}
         aria-valuemax={STEPS.length}
         aria-valuenow={completedCount}
-        aria-label={`${completedCount} of ${STEPS.length} pipeline steps saved`}
+        aria-label={t("pipeline.progressAria", {
+          done: completedCount,
+          total: STEPS.length,
+        })}
       >
         <div
           className={cn(
@@ -263,10 +239,10 @@ export function PipelineRunner({
         <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-[#0e141b] px-4 py-3">
           <Route className="size-4 shrink-0 text-primary" aria-hidden="true" />
           <p className="min-w-0 flex-1 text-sm text-muted-foreground">
-            Your architecture map is ready. You can read it while the lessons are written.
+            {t("pipeline.mapReady")}
           </p>
           <Button asChild variant="outline" size="sm">
-            <Link href={`/projects/${projectId}/overview`}>Open the map</Link>
+            <Link href={`/projects/${projectId}/overview`}>{t("pipeline.openMap")}</Link>
           </Button>
         </div>
       ) : null}
@@ -285,14 +261,14 @@ export function PipelineRunner({
             const isLast = index === STEPS.length - 1;
             const status =
               state === "done"
-                ? "saved"
+                ? t("pipeline.statusSaved")
                 : state === "active"
-                  ? "running"
+                  ? t("pipeline.statusRunningShort")
                   : state === "failed"
-                    ? "failed"
+                    ? t("pipeline.statusFailed")
                     : isNext
-                      ? "next"
-                      : "waiting";
+                      ? t("pipeline.statusNext")
+                      : t("pipeline.statusWaiting");
 
             return (
               <li key={step.key} className="relative flex items-stretch gap-3">
@@ -318,7 +294,9 @@ export function PipelineRunner({
                 >
                   <div className="flex min-w-0 items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-foreground">{step.label}</p>
+                      <p className="text-sm font-semibold text-foreground">
+                        {t(`pipeline.step.${step.key}.label`)}
+                      </p>
                       <p
                         className={cn(
                           "mt-0.5 text-xs leading-relaxed",
@@ -329,7 +307,7 @@ export function PipelineRunner({
                               : "text-muted-foreground",
                         )}
                       >
-                        {step.detail}
+                        {t(`pipeline.step.${step.key}.detail`)}
                       </p>
                     </div>
                     <span
@@ -366,14 +344,19 @@ export function PipelineRunner({
           <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <div className="min-w-0">
             <p className="font-semibold">
-              {failedStepLabel ? `${failedStepLabel} stopped` : "The pipeline stopped"}
+              {failedStepLabel
+                ? t("pipeline.stopTitle", { step: failedStepLabel })
+                : t("pipeline.stopTitleGeneric")}
             </p>
             <p className="mt-0.5 leading-relaxed">{error}</p>
             {completedCount > 0 ? (
               <p className="mt-1 text-xs leading-relaxed text-[#ffb0a8]">
-                {completedCount} earlier {completedCount === 1 ? "step is" : "steps are"} saved.
-                Retrying continues from &ldquo;{failedStepLabel ?? startStep?.label}&rdquo; and
-                reuses them.
+                {t("pipeline.earlierSaved", {
+                  count: completedCount,
+                  step:
+                    failedStepLabel ??
+                    (startStep ? t(`pipeline.step.${startStep.key}.label`) : ""),
+                })}
               </p>
             ) : null}
           </div>
@@ -383,7 +366,7 @@ export function PipelineRunner({
       <div className="mt-5 flex flex-wrap items-center gap-3">
         <Button type="button" size="lg" onClick={run} disabled={running || startIndex >= STEPS.length}>
           {running ? (
-            "Working…"
+            t("pipeline.working")
           ) : failedStep ? (
             <>
               <RotateCcw aria-hidden="true" />
@@ -398,19 +381,19 @@ export function PipelineRunner({
         </Button>
         <p className="font-mono text-[0.6875rem] tracking-[0.08em] text-muted-foreground uppercase">
           {startIndex === 0
-            ? "60 files max · 150k characters"
+            ? t("pipeline.limitIngest")
             : startIndex === 1
-              ? "One analysis call · ~20–60s"
-              : "One model call per half · 60s budget"}
+              ? t("pipeline.limitMap")
+              : t("pipeline.limitLessons")}
         </p>
       </div>
 
       <SpeechBubble mood="encouraging" className="mt-6" label="Geko">
         {startIndex === 0
-          ? "I read the tree, skip node_modules and lockfiles, and keep only the files that explain how this project works."
+          ? t("pipeline.gekoIngest")
           : startIndex === 1
-            ? "Now I map what I kept: the layers, the path a request takes, and the concepts you need to name. Every file I mention will be one that really exists in your repo."
-            : "Lessons come straight from your snapshot and the map. Each one points at real files, and its quiz is answerable only if you read that lesson."}
+            ? t("pipeline.gekoMap")
+            : t("pipeline.gekoLessons")}
       </SpeechBubble>
     </section>
   );

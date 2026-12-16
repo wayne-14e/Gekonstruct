@@ -1,11 +1,30 @@
+"use client";
+
 import { cn } from "@/lib/utils";
-import { stageLabel, type ProjectStage } from "@/lib/domain/project";
+import type { ProjectStage } from "@/lib/domain/project";
+import { useTranslation } from "@/lib/i18n/client";
+import type { MessageKey } from "@/lib/i18n/en";
+
+const STAGE_KEYS: Record<ProjectStage, MessageKey> = {
+  created: "stage.created",
+  ingested: "stage.ingested",
+  architecture: "stage.architecture",
+  lessons1: "stage.lessons1",
+  lessons2: "stage.lessons2",
+  ready: "stage.ready",
+  "failed:ingested": "stage.failed.ingested",
+  "failed:architecture": "stage.failed.architecture",
+  "failed:lessons1": "stage.failed.lessons1",
+  "failed:lessons2": "stage.failed.lessons2",
+};
 
 /**
  * Stage pill shared by the dashboard cards and the project header. Failures are the only
  * danger-coloured state; queued work stays quiet so the active stage reads loudest.
  */
 export function StageBadge({ stage, className }: { stage: ProjectStage; className?: string }) {
+  const { t } = useTranslation();
+
   return (
     <span
       className={cn(
@@ -14,7 +33,7 @@ export function StageBadge({ stage, className }: { stage: ProjectStage; classNam
         className,
       )}
     >
-      {stageLabel(stage)}
+      {t(STAGE_KEYS[stage])}
     </span>
   );
 }

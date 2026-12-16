@@ -5,6 +5,7 @@ import { Flame, Share2 } from "lucide-react";
 import { roastProjectAction } from "@/app/actions/projects";
 import { Button } from "@/components/ui/button";
 import { buildRoastShareText, createRoastShareImage } from "@/lib/share-roast";
+import { useTranslation } from "@/lib/i18n/client";
 import type { CompletedRepoRoast } from "@/lib/domain/repo-roast";
 
 type RepoRoastProps = {
@@ -22,6 +23,7 @@ export function RepoRoast({
   hasSnapshot,
   initialRoast,
 }: RepoRoastProps) {
+  const { t } = useTranslation();
   const [roast, setRoast] = useState(initialRoast);
   const [pending, startTransition] = useTransition();
   const [sharing, setSharing] = useState(false);
@@ -76,11 +78,11 @@ export function RepoRoast({
       ) {
         try {
           await navigator.share({
-            title: `Geko roasted ${projectTitle}`,
+            title: t("roast.shareTitle", { name: projectTitle }),
             text,
             files: [image],
           });
-          setMessage({ error: false, text: "Your roast image and caption are ready in the share sheet." });
+          setMessage({ error: false, text: t("roast.shareReady") });
           return;
         } catch (error) {
           if (error instanceof DOMException && error.name === "AbortError") return;
@@ -92,25 +94,26 @@ export function RepoRoast({
       imageDownloaded = true;
       if (!nativeShareFailed && typeof navigator.share === "function") {
         try {
-          await navigator.share({ title: `Geko roasted ${projectTitle}`, text });
-          setMessage({ error: false, text: "The roast image downloaded and the share sheet opened." });
+          await navigator.share({
+            title: t("roast.shareTitle", { name: projectTitle }),
+            text,
+          });
+          setMessage({ error: false, text: t("roast.downloadedSheet") });
           return;
         } catch (error) {
           if (error instanceof DOMException && error.name === "AbortError") {
-            setMessage({ error: false, text: "The roast image downloaded. Add it to your post." });
+            setMessage({ error: false, text: t("roast.downloaded") });
             return;
           }
         }
       }
 
       await navigator.clipboard.writeText(text);
-      setMessage({ error: false, text: "The roast image downloaded and its caption was copied." });
+      setMessage({ error: false, text: t("roast.copied") });
     } catch {
       setMessage({
         error: true,
-        text: imageDownloaded
-          ? "The roast image downloaded, but its caption could not be copied."
-          : "Could not create or share the roast. Check browser permissions and try again.",
+        text: imageDownloaded ? t("roast.copyFailed") : t("roast.error"),
       });
     } finally {
       setSharing(false);
@@ -125,7 +128,7 @@ export function RepoRoast({
       <div className="flex items-center gap-2">
         <Flame className="size-4 text-[#ffc53d]" aria-hidden="true" />
         <p id="repo-roast-heading" className="label-mono text-[#ffc53d]">
-          Repo Roast
+          {t("roast.eyebrow")}
         </p>
       </div>
 
@@ -135,12 +138,12 @@ export function RepoRoast({
         </blockquote>
       ) : (
         <p className="mt-3 text-sm leading-relaxed text-[#d8b96d]">
-          Let Geko spot one suspicious pattern in your repository. One roast per project.
+          {t("roast.emptyBody")}
         </p>
       )}
       {roast ? (
         <p className="mt-2 text-xs text-[#d8b96d]">
-          This project gets one roast. Save or share the one Geko found.
+          {t("roast.oneOnly")}
         </p>
       ) : null}
 
@@ -163,7 +166,7 @@ export function RepoRoast({
           className="border-[#584211] bg-[#ffc53d] text-[#211707] shadow-[0_3px_0_#8a6512] hover:bg-[#ffd77a] hover:brightness-100"
         >
           <Flame aria-hidden="true" />
-          {pending ? "Geko is judging…" : roast ? "Roast used" : "Roast my project"}
+          {pending ? t("roast.pending") : roast ? t("roast.used") : t("roast.cta")}
         </Button>
         {roast ? (
           <Button
@@ -174,7 +177,7 @@ export function RepoRoast({
             className="border-[#584211] text-[#ffd57a] hover:border-[#ffc53d] hover:bg-[#3a2b0c]"
           >
             <Share2 aria-hidden="true" />
-            {sharing ? "Preparing…" : "Share roast"}
+            {sharing ? t("roast.preparing") : t("roast.share")}
           </Button>
         ) : null}
       </div>

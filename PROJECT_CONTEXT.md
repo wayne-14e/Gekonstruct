@@ -150,7 +150,26 @@ short subtitle, two CTAs, limits line) above a full-width sample-pipeline window
 mac-style red/yellow/green dots, followed by the pathways, how-it-works and closing CTA (with the IndieTools and Fazier listing badges centred below it on elevated plates).
 Signed-in visitors are redirected to `/dashboard`; signing out returns them to `/`.
 
-Last verified: 2026-12-15 — `npx tsc --noEmit`, `npm run lint`, `npx vitest run` (209/209 across 28 files), and `npm run build` green. Google Apps Script repos (`.gs`, `appsscript.json`, `.clasp.json`) now ingest, detect as `google-apps-script`/JavaScript, and highlight as JavaScript in Shiki and Monaco; new unit tests cover manifest-free selection and stack detection. Checkout is consolidated on Paddle (`/pricing`, `/api/billing/checkout`, `/api/webhooks/paddle`), plan-aware project/debug limits, CONTEXT.md generation and PDF export are live. Paddle environment consistency is enforced server-side: `isPaddleConfigured()` disables checkout when the `pdl_sdbx_`/`pdl_live_` API key and the `test_`/`live_` client token (or the optional `NEXT_PUBLIC_PADDLE_ENVIRONMENT` override) point at different environments. Live Paddle catalog (2 products, 5 USD prices), live client-side token, and live notification destination (`https://gekonstruct.dev/api/webhooks/paddle`) are created; webhooks verify Paddle's live `/ips` CIDR allowlist alongside `Paddle-Signature` HMAC-SHA256, store `paddleCustomerId` (`ctm_…`) for Paddle Retain (`pwCustomer`), and public legal/contact pages (`/terms`, `/privacy`, `/refund`, plus `support@gekonstruct.dev` in `SiteFooter`) are live. While `PADDLE_API_KEY` is unconfigured for live (founder under 18 / verification pending), `/pricing` keeps **Buy Flex pack** and **Start Builder** clickable and opens a minimal early-access pricing survey saved to `pricingFeedback` via `submitPricingSurveyAction`. Firestore rules for `purchases` and `webhookEvents` are deployed to `gekonstruct-14174`. `PipelineRunner` renders a connected signal-trace rail with circular dot nodes, immediate green state on finished stages, and live pulse/sweep animations. Underlying concept panel removed end-to-end from Debug & Learn pathway. Signal trace in Debug & Learn pathway renders hop text stably without scaling/bouncing animations. Architecture uses a four-section pager, React Flow skill map,
+**Bilingual EN/RU — done (2026-12-16).** The product can now be used in English or
+Russian without changing the URL structure (no `/[locale]` segments, so auth redirects,
+Paddle return URLs and webhooks stay untouched). A first-login non-dismissible picker
+("Choose your language / Выберите язык") writes `users/{uid}.preferredLanguage`, mirrors
+it in the httpOnly `geko_locale` cookie, and every page resolves
+`user.preferredLanguage ?? cookie ?? "en"`. The same `EN | RU` toggle appears on the
+signed-out landing/pricing headers (cookie-backed) and in `/profile` and the account
+menu. Dictionaries live in `src/lib/i18n/{en,ru}.ts` with compile-time key parity and
+`Intl.PluralRules` plural forms; server components use `getDictionary`, client components
+use `useTranslation`. DeepSeek prompts are parameterized by the project's stored
+`language`: `architecture-v3`, `lessons-v3`, `debug-v5` and `roast-v3` write
+learner-facing copy in natural Russian while keeping JSON keys, enum values, slug ids,
+file paths and code identifiers in Latin script. CONTEXT.md and the debug coding-agent
+brief intentionally stay English (they are inputs for English-first coding agents).
+Cyrillic PDF export works through bundled JetBrains Mono (OFL) + `@pdf-lib/fontkit`;
+`pdf-text.ts` preserves Latin-1/Latin Extended/Cyrillic and only replaces glyphs the
+font cannot draw. Legal prose (`/terms`, `/privacy`, `/refund`) stays English for Paddle
+compliance while its header/footer chrome follows the locale.
+
+Last verified: 2026-12-16 — `npx tsc --noEmit`, `npm run lint`, `npx vitest run` (231/231 across 30 files), and `npm run build` green. Google Apps Script repos (`.gs`, `appsscript.json`, `.clasp.json`) now ingest, detect as `google-apps-script`/JavaScript, and highlight as JavaScript in Shiki and Monaco; new unit tests cover manifest-free selection and stack detection. Checkout is consolidated on Paddle (`/pricing`, `/api/billing/checkout`, `/api/webhooks/paddle`), plan-aware project/debug limits, CONTEXT.md generation and PDF export are live. Paddle environment consistency is enforced server-side: `isPaddleConfigured()` disables checkout when the `pdl_sdbx_`/`pdl_live_` API key and the `test_`/`live_` client token (or the optional `NEXT_PUBLIC_PADDLE_ENVIRONMENT` override) point at different environments. Live Paddle catalog (2 products, 5 USD prices), live client-side token, and live notification destination (`https://gekonstruct.dev/api/webhooks/paddle`) are created; webhooks verify Paddle's live `/ips` CIDR allowlist alongside `Paddle-Signature` HMAC-SHA256, store `paddleCustomerId` (`ctm_…`) for Paddle Retain (`pwCustomer`), and public legal/contact pages (`/terms`, `/privacy`, `/refund`, plus `support@gekonstruct.dev` in `SiteFooter`) are live. While `PADDLE_API_KEY` is unconfigured for live (founder under 18 / verification pending), `/pricing` keeps **Buy Flex pack** and **Start Builder** clickable and opens a minimal early-access pricing survey saved to `pricingFeedback` via `submitPricingSurveyAction`. Firestore rules for `purchases` and `webhookEvents` are deployed to `gekonstruct-14174`. `PipelineRunner` renders a connected signal-trace rail with circular dot nodes, immediate green state on finished stages, and live pulse/sweep animations. Underlying concept panel removed end-to-end from Debug & Learn pathway. Signal trace in Debug & Learn pathway renders hop text stably without scaling/bouncing animations. Architecture uses a four-section pager, React Flow skill map,
 and a saved, step-by-step request walkthrough;
 Foundations include a progressive Monaco split workspace; Debug includes
 the detective board and the audited signal trace of how data moves between components. Ready projects can be shared via `/remix/[shareId]` so others can remix Architecture Map + Foundations at 0 progress without counting toward the 3-project cap (Debug & Learn and Repo Roast disabled on remixes). Projects include icon-only deletion with confirmation on Queued and remixed projects. Profile sharing renders a branded PNG and uses native file sharing
@@ -225,6 +244,7 @@ not replace missing tester results with synthetic events.
            `submitPricingSurveyAction` → `pricingFeedback/{id}`
   lib: firebase/client (browser), firebase/admin (server), github, projects, debug, llm,
        prompts, lessons, quiz, badges, analytics, context-generator, pdf-generator, pdf-text,
+       i18n/{types,en,ru,index,client,server,cookie,plans} (server + client locale layer),
        billing/{catalog,purchases,fulfillment,providers,environment,paddle,paddle-ips,paddle-signature,pricing-survey,webhook-events},
        paddle-client (browser),
        domain/{project,architecture,lesson,progress,event,debug,repo-roast,context-md,user},
@@ -258,7 +278,10 @@ lessons,lessons-runner,lessons-route,debug,debug-runner,runner-state}.ts`,
 `src/lib/billing/{catalog,purchases,fulfillment,providers,environment,paddle,paddle-ips,paddle-signature,webhook-events}.ts`,
 `src/lib/paddle-client.ts`,
 `src/lib/domain/{activity,context-md,user}.ts`,
-`src/lib/nav.ts`, `src/app/actions/{auth,projects,lessons,debug,progress,profile}.ts`,
+`src/lib/nav.ts`, `src/app/actions/{auth,projects,lessons,debug,progress,profile,locale}.ts`,
+`src/lib/i18n/{types,en,ru,index,client,server,cookie,plans}.ts` (flat dot-key dictionaries,
+compile-time RU parity, `Intl.PluralRules` counts, server `getDictionary` / client
+`LocaleProvider`+`useTranslation`),
 `src/app/api/billing/checkout/route.ts`, `src/app/api/webhooks/paddle/route.ts`,
 `src/components/{brand,auth,app,projects,billing}/*` (incl. `badge-shelf.tsx`, `pathway-nav.tsx`,
 `profile-actions.tsx`, `app-nav.tsx`, `project-progress-card.tsx`, `overview-tracker.tsx`,
@@ -279,13 +302,20 @@ Client/server boundary: server components by default; `"use client"` only for th
 button, account menu, route-aware app navigation, profile forms/confirmation dialog and
 progress sharing, Repo Roast UI/sharing, connect form, pipeline runner, overview tracker,
 request walkthrough, quizzes, the debug detective board, the debug signal trace, the
-collapsible agent-prompt card, and the pricing checkout buttons.
+collapsible agent-prompt card, the language picker/toggle, and the pricing checkout buttons.
+`LocaleProvider` wraps the `(app)` group (locale from the profile + cookie), the public
+landing/login/pricing/remix pages, and the legal shell; the root layout remains
+locale-neutral so `/_not-found` stays static.
 
 ## Data Model
 
 As built through 2026-12-12 (all timestamps are epoch **milliseconds**, not Firestore Timestamp):
 
-- `users/{uid}` — `{ email, displayName, photoURL|null, totalXp: 0, badges: [], plan: 'free'|'flex'|'builder', createdAt, projectsCreatedCount: 0 }`.
+- `users/{uid}` — `{ email, displayName, photoURL|null, totalXp: 0, badges: [],
+  plan: 'free'|'flex'|'builder', preferredLanguage: 'en'|'ru'|null, createdAt,
+  projectsCreatedCount: 0 }`. `preferredLanguage` defaults to `null` for legacy docs;
+  `null` means the first-login picker has not run yet, and new projects fall back to
+  English until the user chooses.
   Billing fields (zod defaults keep legacy docs valid): `flexUntil: number|null`,
   `builderUntil: number|null`, `builderInterval: 'monthly'|'annual'|null`,
   `builderStatus: 'active'|'past_due'|'cancelled'|'expired'|null`,
@@ -317,8 +347,12 @@ As built through 2026-12-12 (all timestamps are epoch **milliseconds**, not Fire
   Flex 5, Builder unlimited); failed analysis attempts count. Profile reset **preserves**
   these records so resetting progress cannot be used to generate unlimited debug sessions.
 - `projects/{pid}` — `{ ownerUid, repoUrl, owner, repo, title, stage, stageError: string|null,
-  stack: Stack|null, createdAt, updatedAt, lessonCount, shareId: string|null,
-  remixedFrom: { projectId, ownerUid, ownerName, shareId, remixedAt } | null }`. Created by `createProject` inside a
+  stack: Stack|null, language: 'en'|'ru', createdAt, updatedAt, lessonCount,
+  shareId: string|null,
+  remixedFrom: { projectId, ownerUid, ownerName, shareId, remixedAt } | null }`.
+  `language` is copied from `users/{uid}.preferredLanguage` at creation (English when
+  unset), defaults to `'en'` for legacy project docs, is copied onto remixes, and drives
+  every DeepSeek prompt and PDF heading for that project. Created by `createProject` inside a
   transaction that checks `users/{uid}.projectsCreatedCount` against the cap (3), or by `remixProjectAction`
   (copying `snapshot/main`, `guidebook/main`, and `lessons/*` from a ready shared project at 0 progress without
   incrementing `projectsCreatedCount`, and without Debug & Learn or Repo Roast). Stage values: `created`,
@@ -422,10 +456,10 @@ Prompts live in `src/lib/prompts.ts` only. Version constant + last change:
 
 | Version | Stage | Last changed | Notes |
 |---|---|---|---|
-| `architecture-v2` | architecture | 2026-11-20 | Architecture map copy now prefers one idea per sentence and scannable UI-ready mission, clue, evidence and trace language while retaining the real-path and JSON constraints. |
-| `lessons-v2` | lessons1 / lessons2 | 2026-11-20 | Foundations copy now prefers short, scannable, mission-ready explanations and keeps the existing 250–500-word and real-codeRef constraints. |
-| `debug-v4` | debug | 2026-11-24 | Removes whyItWorks (Underlying concept) from debug generation to streamline output, avoid unnecessary token usage, and focus on real evidence, audited data path and actionable fix steps. |
-| `roast-v2` | repo roast | 2026-11-26 | Grounds Repo Roast in pre-computed VERIFIED FACTS from the snapshot, requires observable evidence in the snippet, removes README/code mismatch hints, and forbids missing-file claims. |
+| `architecture-v3` | architecture | 2026-12-16 | Adds a language parameter: English uses the original voice rules, Russian uses natural developer Russian (вебхук, эндпоинт, токен, мидлвар, стейт) while JSON keys, enum values, ids and file paths stay unchanged. Real-path and JSON constraints retained. |
+| `lessons-v3` | lessons1 / lessons2 | 2026-12-16 | Same language parameter for both lesson halves; learner-facing titles, goals, explanations, quiz options and tips follow the project language, while the 250–500-word, real-codeRef and JSON constraints are unchanged. |
+| `debug-v5` | debug | 2026-12-16 | Adds the language parameter to causes, fix steps, signal-trace narration and quiz copy. Still omits whyItWorks, keeps audited data paths and requires real evidence files. |
+| `roast-v3` | repo roast | 2026-12-16 | Adds the language parameter while keeping VERIFIED FACTS grounding, one-sentence output, a real file reference and the no-fabrication rules. |
 | `context-md-v1` | contextMd | 2026-12-11 | Builder-only CONTEXT.md writer. Requires five sections (overview, file structure, conventions, architecture decisions, pitfalls), real snapshot paths only, and under 2,000 tokens. |
 
 Every prompt change = version bump + this table + a Decisions Log entry.
@@ -948,9 +982,91 @@ Append-only. Newest last.
   highlighting), and adding an npm dependency for `appsscript.json` parsing (path markers are
   enough for deterministic detection).
 
+- **2026-12-16 — Locale is resolved from the user/cookie, not a `/[locale]` route segment.**
+  Adding locale segments would have touched every auth redirect, Paddle `successUrl`, webhook
+  path and existing bookmark. Instead `users/{uid}.preferredLanguage` (and the httpOnly
+  `geko_locale` cookie for signed-out visitors) selects the dictionary inside the existing
+  routes; the root layout stays non-dynamic and a client `LocaleProvider` keeps
+  `<html lang>` in sync. Rejected: path-prefixed locales (large routing/compliance churn for
+  two languages) and a single global cookie only (it would forget the choice across devices
+  and could desync from the stored profile).
+- **2026-12-16 — One parameterized prompt per stage instead of parallel RU prompt files.**
+  `architectureSystemPrompt(language)`, `lessonsSystemPrompt(language)`,
+  `debugSystemPrompt(language)` and `roastSystemPrompt(language)` share one schema and one
+  real-file audit; only the voice/output-language block changes. This keeps validation and
+  repair logic identical in both languages and makes drift impossible. Rejected: copying
+  each prompt into `prompts.ru.ts` (two schemas and two validator paths to maintain) and
+  asking the model to translate the finished JSON (loses the natural developer vocabulary
+  and risks translating enum values/ids).
+- **2026-12-16 — CONTEXT.md and the debug coding-agent brief stay English.**
+  Both are external technical hand-offs for Cursor/Claude Code/Copilot and their
+  English-first context windows; translating them would add tokens without improving the
+  agent's understanding of the code. The surrounding UI, labels and buttons are localized.
+  Rejected: translating agent briefs for consistency (worse tool compatibility, no learner
+  benefit) and removing them from Russian sessions (breaks parity of the Builder/debug
+  workflows).
+- **2026-12-16 — Cyrillic PDFs use bundled JetBrains Mono + `@pdf-lib/fontkit`.**
+  `pdf-generator.ts` embeds `src/assets/fonts/JetBrainsMono-{Regular,Bold}.ttf` (OFL licence
+  kept beside them), subsets them per document and loads them from the server bundle;
+  `next.config.ts` `outputFileTracingIncludes` keeps the fonts available in production
+  builds. `pdf-text.ts` now preserves Latin-1, Latin Extended and Cyrillic rather than
+  stripping to ASCII, replacing only unsupported emoji/symbols. Rejected: relying on
+  pdf-lib's standard fonts (WinAnsi cannot draw Cyrillic), fetching fonts from the network
+  at render time (cold-start latency and a new failure mode), and a separate Russian PDF
+  renderer (duplicate layout code).
+- **2026-12-16 — Legal prose remains English; only legal-page chrome follows the locale.**
+  Paddle's domain/account review reads `/terms`, `/privacy` and `/refund`, so the policy text
+  stays in the language reviewers expect; the shared header, footer, skip link, "back"
+  links and support line still localize. Rejected: translating legal text now (requires a
+  second legal review and creates ambiguity about which version governs).
+
 ## Change Log
 
 Newest first.
+
+- **2026-12-16 — Full English/Russian localization (UI, prompts, PDF) without URL changes.**
+  Files: `src/lib/i18n/{types,en,ru,index,client,server,cookie,plans}.ts` (new),
+  `src/lib/prompts.ts`, `src/lib/pipeline/{architecture,lessons,debug,roast}-runner.ts`,
+  `src/app/api/pipeline/{architecture,lessons1,lessons2}/route.ts`, `src/app/api/debug/run/route.ts`,
+  `src/app/actions/{profile,locale,projects}.ts`, `src/lib/domain/{user,project,activity}.ts`,
+  `src/lib/{activity,pdf-text,pdf-generator}.ts`, `next.config.ts`, `package.json`/lock,
+  `src/assets/fonts/{JetBrainsMono-Regular.ttf,JetBrainsMono-Bold.ttf,OFL.txt}` (new),
+  `src/app/(app)/layout.tsx`, `src/app/(app)/{dashboard,projects,profile}/page.tsx`,
+  `src/app/(app)/projects/[id]/page.tsx`, `src/app/(app)/projects/[id]/{overview,learn,debug}/**`,
+  `src/app/{page,login/page,pricing/page,remix/[shareId]/page}.tsx`,
+  `src/components/app/{app-header,app-nav,user-menu,site-footer,stage-badge,badge-shelf,
+  recent-activity-feed,support-link,xp-badge,profile-actions,share-progress-button,
+  language-picker,language-toggle,legal-page}.tsx`,
+  `src/components/projects/*` (all learner-facing components), `src/components/billing/*`,
+  `src/components/brand/logo.tsx`, plus new tests `src/lib/{prompts,i18n/i18n}.test.ts`.
+  Why: the founder and a large share of the target vibe-coder audience are Russian-speaking;
+  English-only output made lessons and debugging explanations harder to absorb, and Cyrillic
+  was stripped from PDFs.
+  What:
+  - `preferredLanguage` on user docs (nullable, default `null`), `language` on project docs
+    (default `'en'`), first-login non-dismissible `LanguagePicker`, `EN | RU` toggles on
+    landing/pricing header, profile and account menu, and a httpOnly one-year `geko_locale`
+    cookie written by shared server actions.
+  - Typed flat dictionaries with exact key parity and `Intl.PluralRules` counted nouns; all
+    listed surfaces (landing, login, dashboard, projects, project hub, overview, learn,
+    debug, remix, profile, pricing, nav/menu/footer, activity and badge copy) now render
+    from `en.ts`/`ru.ts`. Brand names (Gekonstruct, Free/Flex/Builder, Geko) stay unchanged.
+  - Prompt language parameter + version bumps (`architecture-v3`, `lessons-v3`, `debug-v5`,
+    `roast-v3`); `MAX_OUTPUT_TOKENS` raised to 12,288 for the longer Russian JSON.
+    CONTEXT.md and the debug coding-agent brief remain English by design.
+  - PDF export embeds bundled JetBrains Mono Regular/Bold with `@pdf-lib/fontkit`, keeps
+    Cyrillic/accents, localizes headings, footer and page numbers by project language, and
+    keeps the one-hour in-memory cache (key now includes the language).
+  - Tests added for schema language defaults, dictionary key/plural parity, locale helpers,
+    Russian prompt voice/user-prompt output and Cyrillic PDF text.
+  How to verify: `npx tsc --noEmit`, `npm run lint`, `npx vitest run` (231/231 across 30
+  files), `npm run build` green. Sign in with a fresh Google account → the language picker
+  blocks the app until you choose Русский; confirm `/dashboard`, `/projects`, a project hub,
+  `/overview`, `/learn`, `/debug`, `/profile` and `/pricing` render Russian without clipped
+  labels. Connect a repo while in Russian, finish the pipeline, and confirm lessons/debug
+  copy is Russian while file paths, JSON fields and slug ids stay Latin. Export a PDF from
+  the project while in Russian and confirm Cyrillic headings and body text render. Toggle to
+  English and confirm the cookie-backed signed-out landing header follows the choice.
 
 - **2026-12-15 — First-class Google Apps Script repository support (`.gs`, `appsscript.json`, `.clasp.json`).**
   Files: `src/lib/pipeline/ingest.ts`, `src/lib/pipeline/ingest.test.ts`,
@@ -2067,8 +2183,8 @@ Older entries, one line each (full detail in git history):
   page is also future work.
 - **Durable PDF cache** (Firebase Storage or object storage) if serverless regeneration
   becomes expensive; the current cache is one hour per warm instance.
-- Theme toggle / light appearance, i18n, mobile app, leaderboards, streaks
-  (BLUEPRINT §2).
+- Theme toggle / light appearance, mobile app, leaderboards, streaks
+  (BLUEPRINT §2). EN/RU i18n shipped 2026-12-16; additional languages remain out of scope.
 - Private repos, ZIP upload, GitLab/Bitbucket.
 - Auto-fixing code; Gekonstruct never writes to the user's repo.
 - Mermaid diagram is optional polish — never blocks a milestone.

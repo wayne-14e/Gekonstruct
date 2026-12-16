@@ -6,6 +6,10 @@ const nextConfig: NextConfig = {
   // Revisit if the marketing pages ever need static generation at scale.
   cacheComponents: false,
   partialPrefetching: false,
+  // Bundled PDF fonts are read from disk at runtime by `pdf-generator.ts`.
+  outputFileTracingIncludes: {
+    "/**": ["./src/assets/fonts/**"],
+  },
   turbopack: {
     rules: {
       "*.css": {

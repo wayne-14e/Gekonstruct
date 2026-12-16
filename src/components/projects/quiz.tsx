@@ -9,6 +9,8 @@ import { SpeechBubble } from "@/components/brand/speech-bubble";
 import { Button } from "@/components/ui/button";
 import { completeLesson, type CompleteLessonResult } from "@/app/actions/lessons";
 import type { PublicQuizQuestion } from "@/lib/domain/lesson";
+import { useTranslation } from "@/lib/i18n/client";
+import { intlLocale } from "@/lib/i18n/types";
 import { cn } from "@/lib/utils";
 
 /**
@@ -31,6 +33,7 @@ export function Quiz({
   nextLesson: { id: string; title: string } | null;
 }) {
   const router = useRouter();
+  const { lang, t, tCount } = useTranslation();
   const [answers, setAnswers] = useState<Array<number | null>>(() => quiz.map(() => null));
   const [result, setResult] = useState<CompleteLessonResult | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -49,7 +52,7 @@ export function Quiz({
     event.preventDefault();
     if (locked) return;
     if (!answeredAll) {
-      setError("Answer every question before submitting.");
+      setError(t("quiz.answerAll"));
       return;
     }
 
@@ -70,26 +73,26 @@ export function Quiz({
 
       if (payload.passed) {
         if (payload.xpAwarded > 0) {
-          toast.success(`+${payload.xpAwarded} XP saved`);
+          toast.success(t("quiz.toastXp", { xp: payload.xpAwarded }));
         } else if (payload.alreadyPassed) {
-          toast.success("Already passed — no XP is awarded twice.");
+          toast.success(t("quiz.toastAlready"));
         } else {
-          toast.success("Lesson passed");
+          toast.success(t("quiz.toastPassed"));
         }
         if (payload.pathwayComplete && payload.bonusXp > 0) {
-          toast.success(`Pathway complete: +${payload.bonusXp} bonus XP`);
+          toast.success(t("quiz.toastPathway", { xp: payload.bonusXp }));
         }
         if (payload.badgeAwarded) {
-          toast.success("Badge unlocked: Foundation Builder", {
-            description: "You passed every lesson in this pathway.",
+          toast.success(t("quiz.toastBadge"), {
+            description: t("quiz.toastBadgeBody"),
           });
         }
       } else {
-        toast.error("Not a pass yet — read the notes and try again.");
+        toast.error(t("quiz.toastFail"));
       }
       router.refresh();
     } catch {
-      setError("We couldn't send your answers. Check your connection and try again.");
+      setError(t("quiz.submitError"));
     } finally {
       setSubmitting(false);
     }
@@ -108,20 +111,18 @@ export function Quiz({
     <section aria-labelledby="quiz-heading" className="mt-10">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <p className="label-mono">Check yourself</p>
+          <p className="label-mono">{t("quiz.eyebrow")}</p>
           <h2 id="quiz-heading" className="mt-2 text-xl">
-            Quiz · {quiz.length} questions
+            {t("quiz.title", { count: tCount("common.questionsCount", quiz.length) })}
           </h2>
         </div>
         <span className="rounded-md border border-[#584211] bg-[#2b1f06] px-2 py-1 font-mono text-[0.6875rem] tracking-[0.06em] text-[#ffc53d] uppercase">
-          +{xp} XP on first pass
+          {t("quiz.xpFirstPass", { xp })}
         </span>
       </div>
 
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-        {alreadyPassed
-          ? "You already passed this lesson. You can retry any time; XP is only awarded once."
-          : "Answer from memory. A pass needs at least 70%; a failed attempt costs nothing and can be retried immediately."}
+        {alreadyPassed ? t("quiz.alreadyPassed") : t("quiz.instructions")}
       </p>
 
       <form onSubmit={submit} className="mt-5 space-y-4">
@@ -132,7 +133,9 @@ export function Quiz({
               key={`${question.question}-${questionIndex}`}
               className="min-w-0 rounded-2xl border border-border bg-card p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
             >
-              <legend className="sr-only">Question {questionIndex + 1}</legend>
+              <legend className="sr-only">
+                {t("quiz.question", { number: questionIndex + 1 })}
+              </legend>
               <p className="max-w-full text-sm font-semibold leading-relaxed text-foreground [overflow-wrap:anywhere]">
                 {questionIndex + 1}. {question.question}
               </p>
@@ -165,9 +168,15 @@ export function Quiz({
                       />
                       <span className="min-w-0 flex-1">{option}</span>
                       {isCorrect ? (
-                        <Check className="mt-0.5 size-4 shrink-0 text-primary" aria-label="Correct answer" />
+                        <Check
+                          className="mt-0.5 size-4 shrink-0 text-primary"
+                          aria-label={t("quiz.correctAnswer")}
+                        />
                       ) : isChosenWrong ? (
-                        <X className="mt-0.5 size-4 shrink-0 text-destructive" aria-label="Your answer" />
+                        <X
+                          className="mt-0.5 size-4 shrink-0 text-destructive"
+                          aria-label={t("quiz.yourAnswer")}
+                        />
                       ) : null}
                     </label>
                   );
@@ -176,7 +185,7 @@ export function Quiz({
               {review ? (
                 <p className="mt-3 rounded-lg border-l-2 border-primary/70 bg-[#0e141b] px-3 py-2 text-sm leading-relaxed text-[#a9bccb]">
                   <span className="font-mono text-[0.625rem] tracking-[0.12em] text-muted-foreground uppercase">
-                    Why
+                    {t("quiz.why")}
                   </span>
                   <span className="mt-1 block">{review.why[questionIndex]}</span>
                 </p>
@@ -199,10 +208,13 @@ export function Quiz({
           <div aria-live="polite" className="rounded-2xl border border-border bg-card p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="label-mono">Result</p>
+                <p className="label-mono">{t("quiz.result")}</p>
                 <p className="mt-1 text-lg font-semibold text-foreground">
-                  {outcome.correctCount} / {outcome.total} correct ·{" "}
-                  {Math.round(outcome.score * 100)}%
+                  {t("quiz.score", {
+                    correct: outcome.correctCount,
+                    total: outcome.total,
+                    percent: Math.round(outcome.score * 100),
+                  })}
                 </p>
               </div>
               <span
@@ -213,16 +225,24 @@ export function Quiz({
                     : "border-destructive/30 bg-destructive/12 text-destructive",
                 )}
               >
-                {outcome.passed ? "Passed" : "Not yet"}
+                {outcome.passed ? t("quiz.passed") : t("quiz.notYet")}
               </span>
             </div>
 
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
               <span>
-                {outcome.xpAwarded > 0 ? `+${outcome.xpAwarded} XP saved` : "No XP awarded this attempt"}
+                {outcome.xpAwarded > 0
+                  ? t("quiz.xpSaved", { xp: outcome.xpAwarded })
+                  : t("quiz.noXp")}
               </span>
-              {outcome.bonusXp > 0 ? <span>+{outcome.bonusXp} pathway bonus</span> : null}
-              <span className="font-mono text-xs">Total {outcome.totalXp.toLocaleString()} XP</span>
+              {outcome.bonusXp > 0 ? (
+                <span>{t("quiz.pathwayBonus", { xp: outcome.bonusXp })}</span>
+              ) : null}
+              <span className="font-mono text-xs">
+                {t("quiz.totalXp", {
+                  xp: outcome.totalXp.toLocaleString(intlLocale(lang)),
+                })}
+              </span>
             </div>
 
             <SpeechBubble mood={outcome.passed ? "proud" : "encouraging"} className="mt-4" label="Geko">
@@ -234,14 +254,14 @@ export function Quiz({
                 nextLesson ? (
                   <Button asChild>
                     <Link href={`/projects/${projectId}/learn/${nextLesson.id}`}>
-                      Next: {nextLesson.title}
+                      {t("quiz.nextLesson", { title: nextLesson.title })}
                       <ArrowRight aria-hidden="true" />
                     </Link>
                   </Button>
                 ) : (
                   <Button asChild>
                     <Link href={`/projects/${projectId}/learn`}>
-                      Back to all lessons
+                      {t("quiz.backToLessons")}
                       <ArrowRight aria-hidden="true" />
                     </Link>
                   </Button>
@@ -249,12 +269,12 @@ export function Quiz({
               ) : (
                 <Button type="button" onClick={retry}>
                   <RotateCcw aria-hidden="true" />
-                  Try again
+                  {t("quiz.tryAgain")}
                 </Button>
               )}
               {outcome.passed ? (
                 <Button type="button" variant="outline" onClick={retry}>
-                  Retry for review
+                  {t("quiz.retryReview")}
                 </Button>
               ) : null}
             </div>
@@ -262,10 +282,16 @@ export function Quiz({
         ) : (
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" size="lg" disabled={submitting}>
-              {submitting ? "Checking…" : passed ? "Passed" : "Submit answers"}
+              {submitting
+                ? t("quiz.checking")
+                : passed
+                  ? t("quiz.passed")
+                  : t("quiz.submit")}
             </Button>
             <p className="font-mono text-[0.6875rem] tracking-[0.08em] text-muted-foreground uppercase">
-              {quiz.length} questions · 70% to pass
+              {t("quiz.footnote", {
+                count: tCount("common.questionsCount", quiz.length),
+              })}
             </p>
           </div>
         )}

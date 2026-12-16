@@ -10,17 +10,16 @@ import { ARCHITECTURE_LIMITS } from "@/lib/domain/architecture";
  * constant + update PROJECT_CONTEXT.md → Prompts + a Decisions Log entry.
  */
 
-export const ARCHITECTURE_PROMPT_VERSION = "architecture-v2";
-export const LESSONS_PROMPT_VERSION = "lessons-v2";
-export const DEBUG_PROMPT_VERSION = "debug-v4";
-export const ROAST_PROMPT_VERSION = "roast-v2";
+export const ARCHITECTURE_PROMPT_VERSION = "architecture-v3";
+export const LESSONS_PROMPT_VERSION = "lessons-v3";
+export const DEBUG_PROMPT_VERSION = "debug-v5";
+export const ROAST_PROMPT_VERSION = "roast-v3";
 export const CONTEXT_MD_PROMPT_VERSION = "context-md-v1";
 
-/**
- * Voice rules shared by every stage. BLUEPRINT §6 + §10: plain English, short sentences,
- * real file paths, no generic tutorial prose, no hype.
- */
-const VOICE_RULES = `Voice rules for every human-readable field:
+/** Language of the learner-facing prose the model writes. JSON keys never change. */
+export type PromptLanguage = "en" | "ru";
+
+const ENGLISH_VOICE_RULES = `Voice rules for every human-readable field:
 - Plain English. Short sentences. Never use jargon without a one-clause explanation.
 - Every explanation must point at a real file path from ALLOWED FILE PATHS, written in backticks exactly as listed.
 - Talk about THIS repository only. No generic tutorial content, no imagined features.
@@ -29,11 +28,38 @@ const VOICE_RULES = `Voice rules for every human-readable field:
 - Prefer one idea per sentence and short, scannable paragraphs.
 - Write copy that can become a UI mission, clue, evidence card, or trace step.`;
 
-export const ARCHITECTURE_SYSTEM_PROMPT = `You are Gekonstruct's analysis engine. You turn a codebase into a teaching guidebook for the person who built it with AI but never learned to read it.
+const RUSSIAN_VOICE_RULES = `Voice rules for every human-readable field:
+- Natural Russian, the way an experienced developer explains code to a colleague. Short sentences. Explain jargon in one clause.
+- Use the vocabulary Russian developers actually use: вебхук, эндпоинт, токен, мидлвар, стейт, коммит, репозиторий, фреймворк, рендер.
+- Every explanation must point at a real file path from ALLOWED FILE PATHS, written in backticks exactly as listed.
+- Talk about THIS repository only. No generic tutorial content, no imagined features.
+- If something is uncertain, say what is uncertain instead of inventing files or behaviour.
+- No emojis, no hype words, no markdown headings, no code fences inside strings.
+- Prefer one idea per sentence and short, scannable paragraphs.
+- Write copy that can become a UI mission, clue, evidence card, or trace step.
 
-${VOICE_RULES}
+OUTPUT LANGUAGE: Russian.
+- Write every human-readable string value in natural Russian: names, purposes, explanations, questions, options, tips, fix steps and quotes.
+- Keep JSON keys, enum values (for example "high", "medium", "low"), lowercase kebab-case ids and every file path or code identifier exactly as provided. Never translate, transliterate or rename them.
+- Backticked file paths, commands, package names and code symbols stay in Latin script exactly as listed.`;
+
+function voiceRules(language: PromptLanguage): string {
+  return language === "ru" ? RUSSIAN_VOICE_RULES : ENGLISH_VOICE_RULES;
+}
+
+function outputLanguageRules(language: PromptLanguage): string {
+  return language === "ru"
+    ? `Write every human-readable value in natural Russian. Keep JSON keys, enum values, ids and file paths unchanged.`
+    : `Write every human-readable value in English. Keep JSON keys, enum values, ids and file paths unchanged.`;
+}
+
+export function architectureSystemPrompt(language: PromptLanguage = "en"): string {
+  return `You are Gekonstruct's analysis engine. You turn a codebase into a teaching guidebook for the person who built it with AI but never learned to read it.
+
+${voiceRules(language)}
 
 Return only the JSON object. No prose before or after it.`;
+}
 
 const STACK_LABELS: Array<[keyof Stack, string]> = [
   ["framework", "framework"],
@@ -52,7 +78,9 @@ export function buildArchitectureUserPrompt(input: {
   repo: string;
   stack: Stack | null;
   files: SnapshotFile[];
+  language?: PromptLanguage;
 }): { prompt: string; includedFiles: number; includedChars: number } {
+  const language = input.language ?? "en";
   const stackLines = input.stack
     ? STACK_LABELS.flatMap(([key, label]) => {
         const value = input.stack?.[key];
@@ -95,6 +123,7 @@ FILE CONTENTS
 ${contents.join("\n\n")}${skippedLine}
 
 TASK
+${outputLanguageRules(language)}
 Explain this repository's architecture to its own builder. Return one JSON object with exactly these keys:
 
 {
@@ -146,13 +175,15 @@ HARD CONSTRAINTS
 /** Lessons share the architecture snapshot, with a slightly smaller budget per call. */
 export const MAX_LESSON_FILE_CHARS = 120_000;
 
-export const LESSONS_SYSTEM_PROMPT = `You are Gekonstruct's lesson writer. You turn a codebase into the Foundations pathway: ordered lessons that teach the person who built the project with AI how to read and change it safely.
+export function lessonsSystemPrompt(language: PromptLanguage = "en"): string {
+  return `You are Gekonstruct's lesson writer. You turn a codebase into the Foundations pathway: ordered lessons that teach the person who built the project with AI how to read and change it safely.
 
-${VOICE_RULES}
+${voiceRules(language)}
 
 The pathway must feel like one course about THIS repo, not a stack of unrelated articles. Later lessons may assume earlier ones were read.
 
 Return only the JSON object. No prose before or after it.`;
+}
 
 export type LessonsPromptInput = {
   owner: string;
@@ -162,6 +193,7 @@ export type LessonsPromptInput = {
   guidebook: GuidebookDoc;
   files: SnapshotFile[];
   existingLessons: LessonDoc[];
+  language?: PromptLanguage;
 };
 
 function mapSummary(guidebook: GuidebookDoc, options?: { includeDataFlow?: boolean }): string {
@@ -193,6 +225,10 @@ ${concepts}${dataFlow}`;
 
 export const MAX_CONTEXT_MD_FILE_CHARS = 120_000;
 
+/**
+ * CONTEXT.md is a technical brief for an external coding agent, so it deliberately stays
+ * in English in both UI languages. Only the surrounding panel copy is localized.
+ */
 export const CONTEXT_MD_SYSTEM_PROMPT = `You are Gekonstruct's CONTEXT.md writer. You turn a real codebase into a concise, practical briefing for an AI coding assistant that will work inside this repository.
 
 Write for an engineer or agent who has the code but not the history. Be specific to THIS repository. Never write generic advice that could belong to any project.
@@ -306,6 +342,7 @@ export function buildLessonsUserPrompt(input: LessonsPromptInput): {
   includedChars: number;
   allowedCount: { min: number; max: number };
 } {
+  const language = input.language ?? "en";
   const stackLines = input.stack
     ? STACK_LABELS.flatMap(([key, label]) => {
         const value = input.stack?.[key];
@@ -375,6 +412,7 @@ FILE CONTENTS
 ${contents.join("\n\n")}${skippedLine}
 
 TASK
+${outputLanguageRules(language)}
 ${partTask}
 
 The Foundations pathway must progress in this order:
@@ -429,13 +467,15 @@ HARD CONSTRAINTS
 /** Debug pathway budget for the top matched files. */
 export const MAX_DEBUG_FILE_CHARS = 80_000;
 
-export const DEBUG_SYSTEM_PROMPT = `You are Gekonstruct's debugging mentor. You explain and teach bugs in the user's own codebase, narrated for a vibe-coder who built the project with AI and needs to understand how to fix it safely without breaking other files.
+export function debugSystemPrompt(language: PromptLanguage = "en"): string {
+  return `You are Gekonstruct's debugging mentor. You explain and teach bugs in the user's own codebase, narrated for a vibe-coder who built the project with AI and needs to understand how to fix it safely without breaking other files.
 
-${VOICE_RULES}
+${voiceRules(language)}
 
 You explain and teach — you do NOT rewrite or auto-fix their code. Ground every cause, fix step and concept in the real files provided.
 
 Return only the JSON object. No prose before or after it.`;
+}
 
 export type DebugPromptInput = {
   owner: string;
@@ -445,6 +485,7 @@ export type DebugPromptInput = {
   guidebook: GuidebookDoc;
   matchedFiles: SnapshotFile[];
   allowedPaths: string[];
+  language?: PromptLanguage;
 };
 
 export function buildDebugUserPrompt(input: DebugPromptInput): {
@@ -452,6 +493,7 @@ export function buildDebugUserPrompt(input: DebugPromptInput): {
   includedFiles: number;
   includedChars: number;
 } {
+  const language = input.language ?? "en";
   const stackLines = input.stack
     ? STACK_LABELS.flatMap(([key, label]) => {
         const value = input.stack?.[key];
@@ -501,6 +543,7 @@ MATCHED CODEBASE FILES
 ${contents.join("\n\n")}${skippedLine}
 
 TASK
+${outputLanguageRules(language)}
 Analyze the reported symptom in the context of THIS codebase. Explain the likely causes, trace how the data moves between components until it breaks, provide actionable fix steps, teach the underlying engineering concept using their own files, and test their understanding with a short quiz.
 
 Return one JSON object with exactly this shape:
@@ -572,6 +615,22 @@ Voice rules:
 - No emojis, profanity, generic programming advice, or markdown.
 
 Return only the JSON object. No prose before or after it.`;
+
+export function roastSystemPrompt(language: PromptLanguage = "en"): string {
+  return `You are Geko, Gekonstruct's witty orange roast narrator. You roast THIS repository with affectionate, specific observation — never cruelty, harassment, slurs, or personal attacks.
+
+${voiceRules(language)}
+
+Roast rules:
+- Exactly one sentence.
+- Direct and punchy, 8-30 words.
+- Your observation MUST come from something literally visible in the CODE SNAPSHOT — a name, a count, a pattern, a comment, a structure — not from inference or assumption.
+- Point the target at one real file path from ALLOWED FILE PATHS.
+- You may call the project or its choices chaotic, but never insult the user.
+- No emojis, profanity, generic programming advice, or markdown.
+
+Return only the JSON object. No prose before or after it.`;
+}
 
 /** Pre-computed structural facts derived from the snapshot without any LLM. */
 export interface RoastFacts {
@@ -699,7 +758,9 @@ export function buildRoastUserPrompt(input: {
   stack: Stack | null;
   files: SnapshotFile[];
   facts: RoastFacts;
+  language?: PromptLanguage;
 }): { prompt: string; includedFiles: number; includedChars: number } {
+  const language = input.language ?? "en";
   const stackLines = input.stack
     ? STACK_LABELS.flatMap(([key, label]) => {
         const value = input.stack?.[key];
@@ -733,6 +794,7 @@ CODE SNAPSHOT
 ${contents.join("\n\n")}
 
 TASK
+${outputLanguageRules(language)}
 Find one specific, funny, affectionate roast based on something literally present in the CODE SNAPSHOT above.
 Good targets: naming patterns you can see, TODO/FIXME debt confirmed by VERIFIED FACTS, dependency count from VERIFIED FACTS, duplicate filenames from VERIFIED FACTS, auth-file spread from VERIFIED FACTS, oversized files from VERIFIED FACTS, repetitive boilerplate, folder structure choices.
 

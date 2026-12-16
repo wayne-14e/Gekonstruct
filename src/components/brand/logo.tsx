@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useTranslation } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 import { GekoBadge } from "./geko-avatar";
 
@@ -11,6 +14,7 @@ export function Logo({
   href?: string | null;
   showWordmark?: boolean;
 }) {
+  const { t } = useTranslation();
   const content = (
     <span className={cn("inline-flex items-center gap-2.5", className)}>
       <GekoBadge />
@@ -28,7 +32,7 @@ export function Logo({
     <Link
       href={href}
       className="rounded-lg outline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
-      aria-label="Gekonstruct home"
+      aria-label={t("common.home")}
     >
       {content}
     </Link>

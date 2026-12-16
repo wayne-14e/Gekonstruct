@@ -12,6 +12,7 @@ import {
 import "@xyflow/react/dist/style.css";
 import { Network } from "lucide-react";
 import type { GuidebookDoc } from "@/lib/domain/architecture";
+import { useTranslation } from "@/lib/i18n/client";
 
 type ArchitectureExplorerProps = {
   guidebook: GuidebookDoc;
@@ -19,6 +20,7 @@ type ArchitectureExplorerProps = {
 };
 
 export function ArchitectureExplorer({ guidebook, repoUrl }: ArchitectureExplorerProps) {
+  const { t } = useTranslation();
   const [selectedId, setSelectedId] = useState(guidebook.architecture.layers[0]?.id ?? "");
 
   const nodes = useMemo<Node[]>(() => {
@@ -32,7 +34,9 @@ export function ArchitectureExplorer({ guidebook, repoUrl }: ArchitectureExplore
       data: {
         label: (
           <div className="w-full">
-            <p className="font-mono text-[0.625rem] text-primary">NODE {String(index + 1).padStart(2, "0")}</p>
+            <p className="font-mono text-[0.625rem] text-primary">
+              {t("overview.node")} {String(index + 1).padStart(2, "0")}
+            </p>
             <p className="mt-1 text-sm font-semibold text-foreground">{layer.name}</p>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{layer.purpose}</p>
           </div>
@@ -50,7 +54,7 @@ export function ArchitectureExplorer({ guidebook, repoUrl }: ArchitectureExplore
         boxShadow: selectedId === layer.id ? "0 0 22px rgba(91,224,0,.14)" : "none",
       },
     })).concat(count === 0 ? [] : []);
-  }, [guidebook.architecture.layers, selectedId]);
+  }, [guidebook.architecture.layers, selectedId, t]);
 
   const edges = useMemo<Edge[]>(() => {
     const result: Edge[] = [];
@@ -76,8 +80,8 @@ export function ArchitectureExplorer({ guidebook, repoUrl }: ArchitectureExplore
     <section className="mt-8" data-overview-section="skillmap">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="label-mono">Skill map</p>
-          <h2 className="mt-1 text-xl">Explore the system</h2>
+          <p className="label-mono">{t("overview.skillMap")}</p>
+          <h2 className="mt-1 text-xl">{t("overview.exploreSystem")}</h2>
         </div>
       </div>
 
@@ -90,7 +94,7 @@ export function ArchitectureExplorer({ guidebook, repoUrl }: ArchitectureExplore
             fitView
             minZoom={0.55}
             nodesFocusable
-            aria-label="Interactive architecture map"
+            aria-label={t("overview.interactiveMap")}
           >
             <Background color="#26313b" gap={18} size={1} />
             <Controls position="bottom-right" showInteractive={false} />
@@ -102,7 +106,7 @@ export function ArchitectureExplorer({ guidebook, repoUrl }: ArchitectureExplore
             <div className="flex items-start gap-3">
               <Network className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
               <div className="min-w-0">
-                <p className="label-mono">Selected node</p>
+                <p className="label-mono">{t("overview.selectedNode")}</p>
                 <h3 className="mt-1 text-lg">{selected.name}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                   {selected.plainExplanation}

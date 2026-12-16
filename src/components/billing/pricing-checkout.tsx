@@ -15,17 +15,17 @@ import { PlanBadge } from "@/components/billing/plan-badge";
 import {
   BUILDER_PLANS,
   FLEX_PACKS,
-  PLAN_MARKETING,
   PRODUCTS,
   formatUsd,
   type FlexPackId,
   type ProductId,
 } from "@/lib/billing/catalog";
+import { PLAN_LABELS, type BuilderInterval, type UserPlan } from "@/lib/domain/user";
+import { useTranslation } from "@/lib/i18n/client";
 import {
-  PLAN_LABELS,
-  type BuilderInterval,
-  type UserPlan,
-} from "@/lib/domain/user";
+  localizedPlanMarketing,
+  localizedSavings,
+} from "@/lib/i18n/plans";
 import { ensurePaddleInitialized, openPaddleCheckout } from "@/lib/paddle-client";
 import { cn } from "@/lib/utils";
 
@@ -53,6 +53,9 @@ export function PricingCheckout({
   notice: Notice;
 }) {
   const router = useRouter();
+  const translator = useTranslation();
+  const { t } = translator;
+  const plans = localizedPlanMarketing(translator);
   const [flexPackId, setFlexPackId] = useState<FlexPackId>("flex-1");
   const [builderInterval, setBuilderInterval] = useState<BuilderInterval>("annual");
   const [pendingProductId, setPendingProductId] = useState<ProductId | null>(null);
@@ -101,7 +104,7 @@ export function PricingCheckout({
       if (!response.ok || !data.ok) {
         setError(
           data.ok
-            ? "Checkout did not return a transaction. Please try again."
+            ? t("pricing.checkoutNoTransaction")
             : data.error,
         );
         return;
@@ -113,7 +116,7 @@ export function PricingCheckout({
         paddleCustomerId,
       });
     } catch {
-      setError("Checkout could not open. Please try again or contact support.");
+      setError(t("pricing.checkoutError"));
     } finally {
       setPendingProductId(null);
     }
@@ -147,7 +150,7 @@ export function PricingCheckout({
       ) : null}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        {PLAN_MARKETING.map((plan) => {
+        {plans.map((plan) => {
           const isCurrent = plan.id === currentPlan;
           const isIncluded = plan.id === "free" && currentPlan !== "free";
           const featured = plan.featured === true;
@@ -182,7 +185,7 @@ export function PricingCheckout({
                 {featured ? (
                   <span className="inline-flex shrink-0 items-center gap-1 rounded border border-[#1e5033] bg-[#0e2a1c] px-2 py-0.5 font-mono text-[0.625rem] tracking-[0.08em] text-[#8ce85f] uppercase">
                     <Sparkles className="size-3" aria-hidden="true" />
-                    Best value
+                    {t("pricing.bestValue")}
                   </span>
                 ) : null}
               </div>
@@ -224,14 +227,14 @@ export function PricingCheckout({
                         )}
                       >
                         <span className="block text-xs font-semibold text-foreground">
-                          {pack.slots} project{pack.slots === 1 ? "" : "s"}
+                          {translator.tCount("pricing.repoSlots", pack.slots)}
                         </span>
                         <span className="mt-0.5 block font-mono text-[0.6875rem] text-muted-foreground">
                           {formatUsd(pack.amountCents)}
                         </span>
                         {pack.savings ? (
                           <span className="mt-0.5 block text-[0.625rem] text-primary">
-                            {pack.savings}
+                            {localizedSavings(pack.savings, translator)}
                           </span>
                         ) : null}
                       </button>
@@ -239,8 +242,7 @@ export function PricingCheckout({
                   </div>
                   {extraProjectSlots > 0 ? (
                     <p className="mt-2 font-mono text-[0.625rem] text-[#8db59c]">
-                      You already own {extraProjectSlots} extra slot
-                      {extraProjectSlots === 1 ? "" : "s"}.
+                      {t("pricing.extraSlots", { count: extraProjectSlots })}
                     </p>
                   ) : null}
                 </div>
@@ -274,7 +276,7 @@ export function PricingCheckout({
                         </span>
                         {option.badge ? (
                           <span className="mt-0.5 block text-[0.625rem] text-primary">
-                            {option.badge}
+                            {t("pricing.annualBadge")}
                           </span>
                         ) : null}
                       </button>
@@ -298,11 +300,15 @@ export function PricingCheckout({
               <div className="mt-5">
                 {plan.id === "free" ? (
                   <Button type="button" size="sm" variant="outline" className="w-full" disabled>
-                    {isIncluded ? "Included in your plan" : isCurrent ? "Current plan" : "Free"}
+                    {isIncluded
+                      ? t("pricing.included")
+                      : isCurrent
+                        ? t("pricing.currentPlan")
+                        : t("pricing.free")}
                   </Button>
                 ) : isCurrent && plan.id === "builder" ? (
                   <Button type="button" size="sm" variant="outline" className="w-full" disabled>
-                    Current plan
+                    {t("pricing.currentPlan")}
                   </Button>
                 ) : (
                   <Button
@@ -319,10 +325,10 @@ export function PricingCheckout({
                       <ShieldCheck aria-hidden="true" />
                     )}
                     {busy
-                      ? "Opening checkout…"
+                      ? t("pricing.openingCheckout")
                       : plan.id === "flex"
-                        ? "Buy Flex pack"
-                        : "Start Builder"}
+                        ? t("pricing.buyFlex")
+                        : t("pricing.startBuilder")}
                     {!busy ? <ArrowRight className="ml-auto" aria-hidden="true" /> : null}
                   </Button>
                 )}
@@ -334,31 +340,14 @@ export function PricingCheckout({
 
       <div className="mt-5 flex flex-col gap-2 text-xs leading-relaxed text-muted-foreground">
         <p>
-          Signed in as a <span className="text-foreground">{PLAN_LABELS[currentPlan]}</span>{" "}
-          user. Flex is a one-time pack: extra project slots stay, Flex benefits last 30
-          days. Builder renews monthly or annually until you cancel.
+          {t("pricing.signedInAs", { plan: PLAN_LABELS[currentPlan] })}
         </p>
         <p className="inline-flex items-start gap-2">
           <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-          <span>
-            Checkout, taxes and receipts are handled by Paddle as merchant of record.
-            Available payment methods depend on your region.
-          </span>
+          <span>{t("pricing.paddleNote")}</span>
         </p>
         {!available ? (
-          <p className="text-[#ffd57a]">
-            Early access beta — paid checkout opens soon. Click{" "}
-            <span className="text-foreground">Buy Flex pack</span> or{" "}
-            <span className="text-foreground">Start Builder</span> to share quick
-            pricing feedback, or email{" "}
-            <a
-              href="mailto:support@gekonstruct.dev"
-              className="text-primary underline-offset-4 hover:underline"
-            >
-              support@gekonstruct.dev
-            </a>
-            .
-          </p>
+          <p className="text-[#ffd57a]">{t("pricing.betaNote")}</p>
         ) : null}
       </div>
 

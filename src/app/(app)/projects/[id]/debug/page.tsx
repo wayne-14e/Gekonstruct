@@ -28,6 +28,9 @@ import {
 import { isRemixedProject } from "@/lib/domain/project";
 import { effectivePlan, PLAN_LABELS } from "@/lib/domain/user";
 import { emptyProgressDoc, type ProgressDoc } from "@/lib/domain/progress";
+import { getDictionary } from "@/lib/i18n";
+import { getLocaleForUser } from "@/lib/i18n/server";
+import { intlLocale } from "@/lib/i18n/types";
 import { getProgress } from "@/lib/lessons";
 import { getGuidebook, getProject, getSnapshot } from "@/lib/projects";
 
@@ -53,6 +56,8 @@ export default async function DebugPage({ params }: { params: Promise<{ id: stri
     getDebugSessionsUsed(user.uid, project.id),
   ]);
 
+  const lang = await getLocaleForUser(profile?.preferredLanguage);
+  const { t, tCount } = getDictionary(lang);
   const safeProgress: ProgressDoc = progress ?? emptyProgressDoc();
   const sessionsUsed = Math.max(sessions.length, recordedSessionsUsed);
   const plan = effectivePlan(profile);
@@ -72,13 +77,13 @@ export default async function DebugPage({ params }: { params: Promise<{ id: stri
           className="inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="size-4" aria-hidden="true" />
-          Back to {project.title}
+          {t("debug.backTo", { name: project.title })}
         </Link>
 
         <div className="mt-5 flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="label-mono">Pathway 2</p>
-            <h1 className="mt-2 truncate text-3xl sm:text-4xl">Debug &amp; Learn</h1>
+            <p className="label-mono">{t("debug.eyebrow")}</p>
+            <h1 className="mt-2 truncate text-3xl sm:text-4xl">{t("debug.title")}</h1>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <StageBadge stage={project.stage} />
               {project.remixedFrom ? (
@@ -102,23 +107,21 @@ export default async function DebugPage({ params }: { params: Promise<{ id: stri
 
         <section className="mt-8 rounded-2xl border border-border bg-card p-6 sm:p-8">
           <h2 className="text-xl font-semibold text-foreground">
-            Debug &amp; Learn isn&apos;t included on remixed projects
+            {t("debug.remixedTitle")}
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            Remixes include the Architecture Map and Foundations lessons so you can learn the
-            codebase right away without spending analysis credits. Connect your own repository on
-            the dashboard if you want symptom-led debugging.
+            {t("debug.remixedBody")}
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
             <Button asChild size="sm">
               <Link href={`/projects/${project.id}/learn`}>
-                Open Foundations
+                {t("debug.openFoundations")}
                 <ArrowRight aria-hidden="true" />
               </Link>
             </Button>
             <Button asChild variant="outline" size="sm">
               <Link href={`/projects/${project.id}/overview`}>
-                Open Architecture map
+                {t("debug.openMap")}
                 <ArrowRight aria-hidden="true" />
               </Link>
             </Button>
@@ -135,13 +138,13 @@ export default async function DebugPage({ params }: { params: Promise<{ id: stri
         className="inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
-        Back to {project.title}
+        {t("debug.backTo", { name: project.title })}
       </Link>
 
       <div className="mt-5 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="label-mono">Pathway 2</p>
-          <h1 className="mt-2 truncate text-3xl sm:text-4xl">Debug & Learn</h1>
+          <p className="label-mono">{t("debug.eyebrow")}</p>
+          <h1 className="mt-2 truncate text-3xl sm:text-4xl">{t("debug.title")}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <StageBadge stage={project.stage} />
             <a
@@ -162,11 +165,7 @@ export default async function DebugPage({ params }: { params: Promise<{ id: stri
 
       <div className="mt-6">
         <SpeechBubble mood="calm">
-          <p>
-            Tell me what&apos;s breaking, paste an error message, or describe what goes wrong. I&apos;ll
-            search your real files, isolate the likely causes with evidence, trace how the data moves
-            between your components until it breaks, and give you safe fix steps so you can resolve it.
-          </p>
+          <p>{t("debug.intro")}</p>
         </SpeechBubble>
       </div>
 
@@ -182,35 +181,31 @@ export default async function DebugPage({ params }: { params: Promise<{ id: stri
         ) : (
           <section className="mt-8 rounded-2xl border border-[#584211] bg-[#2b1f06] p-5 sm:p-6">
             <p className="label-mono text-[#ffc53d]">
-              {PLAN_LABELS[plan]} plan limit reached
+              {t("debug.limitTitle", { plan: PLAN_LABELS[plan] })}
             </p>
             <h2 className="mt-2 text-lg font-semibold text-foreground">
-              No debug sessions remaining
+              {t("debug.limitHeading")}
             </h2>
             <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-              This project has used all {sessionLimit} debug sessions included with the{" "}
-              {PLAN_LABELS[plan]} plan. Your past sessions are still available below, and
-              Flex or Builder unlocks more.
+              {t("debug.limitBody", { limit: sessionLimit ?? 0, plan: PLAN_LABELS[plan] })}
             </p>
             <Button asChild className="mt-4" size="sm">
-              <Link href="/pricing">Compare plans</Link>
+              <Link href="/pricing">{t("debug.comparePlans")}</Link>
             </Button>
           </section>
         )
       ) : (
         <section className="mt-8 rounded-2xl border border-border bg-card p-6">
-          <p className="label-mono">Locked</p>
+          <p className="label-mono">{t("debug.locked")}</p>
           <h2 className="mt-2 text-lg font-semibold text-foreground">
-            Debug unlocks after the map
+            {t("debug.lockedTitle")}
           </h2>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
-            The debug pathway matches your symptom against the stored snapshot and the
-            architecture summary. Finish ingestion and the architecture map first, then come
-            back with what is breaking.
+            {t("debug.lockedBody")}
           </p>
           <Button asChild className="mt-4" size="sm">
             <Link href={`/projects/${project.id}`}>
-              Open the project
+              {t("debug.openProject")}
               <ArrowRight aria-hidden="true" />
             </Link>
           </Button>
@@ -220,14 +215,14 @@ export default async function DebugPage({ params }: { params: Promise<{ id: stri
       <section aria-labelledby="sessions-heading" className="mt-12">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="label-mono">Session history</p>
+            <p className="label-mono">{t("debug.historyEyebrow")}</p>
             <h2 id="sessions-heading" className="mt-1 text-xl font-semibold text-foreground">
-              Past debug sessions ({sessions.length})
+              {t("debug.historyTitle", { count: sessions.length })}
             </h2>
           </div>
           {completedSessionCount > 0 ? (
             <span className="rounded-md border border-[#1e5033] bg-[#0e2a1c] px-2.5 py-1 font-mono text-xs text-primary">
-              {completedSessionCount} solved
+              {t("debug.solved", { count: completedSessionCount })}
             </span>
           ) : null}
         </div>
@@ -235,10 +230,8 @@ export default async function DebugPage({ params }: { params: Promise<{ id: stri
         {sessions.length === 0 ? (
           <div className="mt-4 rounded-2xl border border-dashed border-border p-8 text-center">
             <Bug className="mx-auto size-8 text-muted-foreground/60" aria-hidden="true" />
-            <p className="mt-3 text-sm font-medium text-foreground">No debug sessions yet</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Describe a bug or symptom above to start your first session and earn +30 XP.
-            </p>
+            <p className="mt-3 text-sm font-medium text-foreground">{t("debug.emptyTitle")}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{t("debug.emptyBody")}</p>
           </div>
         ) : (
           <div className="mt-4 space-y-3">
@@ -256,28 +249,28 @@ export default async function DebugPage({ params }: { params: Promise<{ id: stri
                         isCompleted ? (
                           <span className="inline-flex items-center gap-1 rounded-md border border-[#1e5033] bg-[#0e2a1c] px-2 py-0.5 font-mono text-[0.6875rem] text-primary">
                             <CheckCircle2 className="size-3" aria-hidden="true" />
-                            Completed
+                            {t("debug.completed")}
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 rounded-md border border-[#584211] bg-[#2b1f06] px-2 py-0.5 font-mono text-[0.6875rem] text-[#ffc53d]">
                             <HelpCircle className="size-3" aria-hidden="true" />
-                            Quiz pending (+30 XP)
+                            {t("debug.quizPending")}
                           </span>
                         )
                       ) : session.status === "pending" ? (
                         <span className="inline-flex items-center gap-1 rounded-md border border-[#2b3a4a] bg-[#121c26] px-2 py-0.5 font-mono text-[0.6875rem] text-[#8ab4f8]">
                           <Clock className="size-3 animate-spin" aria-hidden="true" />
-                          Analyzing
+                          {t("debug.analyzing")}
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 rounded-md border border-[#5a1c1c] bg-[#2c0f0f] px-2 py-0.5 font-mono text-[0.6875rem] text-[#ff7a70]">
                           <XCircle className="size-3" aria-hidden="true" />
-                          Failed
+                          {t("debug.failed")}
                         </span>
                       )}
 
                       <span className="text-xs text-muted-foreground">
-                        {new Date(session.createdAt).toLocaleDateString(undefined, {
+                        {new Date(session.createdAt).toLocaleDateString(intlLocale(lang), {
                           month: "short",
                           day: "numeric",
                           hour: "2-digit",
@@ -292,8 +285,7 @@ export default async function DebugPage({ params }: { params: Promise<{ id: stri
 
                     {session.likelyCauses && session.likelyCauses.length > 0 ? (
                       <p className="mt-1 text-xs text-muted-foreground">
-                        {session.likelyCauses.length} likely cause
-                        {session.likelyCauses.length > 1 ? "s" : ""} identified
+                        {tCount("debug.causesIdentified", session.likelyCauses.length)}
                       </p>
                     ) : null}
                   </div>
@@ -301,7 +293,9 @@ export default async function DebugPage({ params }: { params: Promise<{ id: stri
                   <div className="shrink-0">
                     <Button asChild variant="outline" size="sm" className="w-full sm:w-auto">
                       <Link href={`/projects/${project.id}/debug/${session.id}`}>
-                        {session.status === "done" ? "Open session" : "View status"}
+                        {session.status === "done"
+                          ? t("debug.openSession")
+                          : t("debug.viewStatus")}
                         <ArrowRight className="size-3.5" aria-hidden="true" />
                       </Link>
                     </Button>

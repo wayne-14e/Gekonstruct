@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
+import { useTranslation } from "@/lib/i18n/client";
 
 export function OverviewPager({
   labels,
@@ -15,6 +16,7 @@ export function OverviewPager({
   labels: string[];
   children: ReactNode;
 }) {
+  const { t } = useTranslation();
   const slides = Children.toArray(children).filter(isValidElement);
   const [active, setActive] = useState(0);
   const [touchStart, setTouchStart] = useState<number | null>(null);
@@ -25,7 +27,7 @@ export function OverviewPager({
   }
 
   return (
-    <section className="mt-8" aria-label="Architecture map sections">
+    <section className="mt-8" aria-label={t("overview.sectionsAria")}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-border bg-card p-1">
           {labels.map((label, index) => (
@@ -76,16 +78,16 @@ export function OverviewPager({
           className="inline-flex h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm font-semibold disabled:opacity-40"
         >
           <ArrowLeft className="size-4" aria-hidden="true" />
-          Back
+          {t("overview.back")}
         </button>
-        <div className="flex gap-1.5" aria-label="Map section position">
+        <div className="flex gap-1.5" aria-label={t("overview.positionAria")}>
           {labels.map((label, index) => (
             <button
               key={label}
               type="button"
               onClick={() => goTo(index)}
               className={active === index ? "size-2 rounded-full bg-primary" : "size-2 rounded-full bg-border"}
-              aria-label={`Go to ${label}`}
+              aria-label={t("overview.goTo", { label })}
               aria-current={active === index ? "step" : undefined}
             />
           ))}
@@ -96,7 +98,7 @@ export function OverviewPager({
           disabled={active === slides.length - 1}
           className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-40"
         >
-          Next
+          {t("overview.next")}
           <ArrowRight className="size-4" aria-hidden="true" />
         </button>
       </div>

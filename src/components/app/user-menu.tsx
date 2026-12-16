@@ -19,7 +19,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { PlanBadge } from "@/components/billing/plan-badge";
+import { LanguageToggle } from "@/components/app/language-toggle";
 import { signOutAction } from "@/app/actions/auth";
+import { useTranslation } from "@/lib/i18n/client";
 import type { SessionUser } from "@/lib/auth/session";
 import type { UserPlan } from "@/lib/domain/user";
 
@@ -39,6 +41,7 @@ export function UserMenu({
   plan?: UserPlan;
 }) {
   const router = useRouter();
+  const { t } = useTranslation();
   const [pending, startTransition] = useTransition();
 
   function handleSignOut() {
@@ -53,7 +56,7 @@ export function UserMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         className="flex items-center gap-2 rounded-full border border-border bg-card py-1 pr-2.5 pl-1 text-sm font-medium transition-colors hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        aria-label={`Account menu for ${user.displayName}`}
+        aria-label={t("common.accountMenu", { name: user.displayName })}
       >
         <span className="grid size-7 place-items-center rounded-full bg-secondary text-[0.6875rem] font-semibold tracking-wide text-secondary-foreground uppercase">
           {initials(user.displayName)}
@@ -69,17 +72,17 @@ export function UserMenu({
             <PlanBadge plan={plan} />
           </span>
           <span className="block truncate text-xs font-normal text-muted-foreground">
-            {user.email ?? "Signed in with Google"}
+            {user.email ?? t("menu.signedInWithGoogle")}
           </span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => router.push("/dashboard")}>
           <LayoutDashboard aria-hidden="true" />
-          Dashboard
+          {t("menu.dashboard")}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => router.push("/projects")}>
           <FolderGit2 aria-hidden="true" />
-          Projects
+          {t("menu.projects")}
         </DropdownMenuItem>
         <DropdownMenuItem
           onSelect={() => {
@@ -87,18 +90,25 @@ export function UserMenu({
           }}
         >
           <UserRound aria-hidden="true" />
-          My profile
+          {t("menu.profile")}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => router.push("/pricing")}>
           <Sparkles aria-hidden="true" />
-          {plan === "free" ? "Upgrade plan" : "Manage plan"}
+          {plan === "free" ? t("menu.upgrade") : t("menu.manage")}
           <ArrowUpRight className="ml-auto size-3.5" aria-hidden="true" />
         </DropdownMenuItem>
         <DropdownMenuSeparator />
+        <div className="flex items-center justify-between gap-2 px-2 py-1.5">
+          <span className="text-xs font-medium text-muted-foreground">
+            {t("common.language")}
+          </span>
+          <LanguageToggle signedIn />
+        </div>
+        <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" disabled={pending} onSelect={handleSignOut}>
           <LogOut aria-hidden="true" />
-          {pending ? "Signing out…" : "Sign out"}
+          {pending ? t("common.signingOut") : t("common.signOut")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

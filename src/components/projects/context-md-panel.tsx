@@ -4,6 +4,8 @@ import { useState, useTransition } from "react";
 import { Download, FileText, Loader2, RefreshCw, Sparkles } from "lucide-react";
 import { generateContextMd } from "@/app/actions/projects";
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "@/lib/i18n/client";
+import { intlLocale } from "@/lib/i18n/types";
 
 function downloadName(projectTitle: string): string {
   const slug = projectTitle
@@ -27,6 +29,7 @@ export function ContextMdPanel({
   initialGeneratedAt: number | null;
   className?: string;
 }) {
+  const { lang, t } = useTranslation();
   const [content, setContent] = useState<string | null>(initialContent);
   const [generatedAt, setGeneratedAt] = useState<number | null>(initialGeneratedAt);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -46,7 +49,7 @@ export function ContextMdPanel({
       setPreviewOpen(true);
       setMessage({
         error: false,
-        text: "CONTEXT.md is ready and saved to this project.",
+        text: t("context.ready"),
       });
     });
   }
@@ -78,14 +81,12 @@ export function ContextMdPanel({
             <FileText className="size-[18px]" aria-hidden="true" />
           </span>
           <div>
-            <p className="label-mono">Builder plan</p>
+            <p className="label-mono">{t("context.plan")}</p>
             <h3 id="context-md-heading" className="mt-1 text-lg font-semibold text-foreground">
-              CONTEXT.md for your coding agent
+              {t("context.title")}
             </h3>
             <p className="mt-1 max-w-xl text-sm leading-relaxed text-[#a9cbb8]">
-              A concise briefing built from your real files: overview, structure, conventions,
-              architecture decisions and gotchas. Paste it into Cursor, Claude Code or Copilot
-              before asking for changes.
+              {t("context.body")}
             </p>
           </div>
         </div>
@@ -101,7 +102,11 @@ export function ContextMdPanel({
           ) : (
             <FileText aria-hidden="true" />
           )}
-          {pending ? "Writing…" : content ? "Regenerate CONTEXT.md" : "Generate CONTEXT.md"}
+          {pending
+            ? t("context.writing")
+            : content
+              ? t("context.regenerate")
+              : t("context.generate")}
         </Button>
         <Button
           type="button"
@@ -112,7 +117,7 @@ export function ContextMdPanel({
           className="border-[#1e5033] text-[#c9f0b8] hover:border-[#2a6a45] hover:bg-[#123822]"
         >
           <Download aria-hidden="true" />
-          Download CONTEXT.md
+          {t("context.download")}
         </Button>
         {content ? (
           <Button
@@ -122,14 +127,17 @@ export function ContextMdPanel({
             onClick={() => setPreviewOpen((open) => !open)}
             aria-expanded={previewOpen}
           >
-            {previewOpen ? "Hide preview" : "Preview"}
+            {previewOpen ? t("context.hidePreview") : t("context.preview")}
           </Button>
         ) : null}
       </div>
 
       {content && generatedAt ? (
         <p className="mt-3 font-mono text-[0.6875rem] text-[#8db59c]">
-          Generated {new Date(generatedAt).toISOString().slice(0, 10)} · {content.split(/\s+/).length} words
+          {t("context.generated", {
+            date: new Date(generatedAt).toLocaleDateString(intlLocale(lang)),
+            count: content.split(/\s+/).length,
+          })}
         </p>
       ) : null}
 

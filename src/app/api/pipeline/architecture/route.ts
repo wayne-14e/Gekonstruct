@@ -91,6 +91,7 @@ export async function POST(request: Request) {
       repo: project.repo,
       stack: project.stack,
       snapshot: parsedSnapshot.data,
+      language: project.language,
     });
 
     const now = Date.now();

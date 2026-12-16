@@ -28,6 +28,10 @@ export type BuilderStatus = z.infer<typeof BuilderStatusSchema>;
 export const BillingProviderSchema = z.enum(["paddle"]);
 export type BillingProvider = z.infer<typeof BillingProviderSchema>;
 
+/** Learner-facing language. Kept here (not imported from i18n) so the domain stays pure. */
+export const PreferredLanguageSchema = z.enum(["en", "ru"]);
+export type PreferredLanguage = z.infer<typeof PreferredLanguageSchema>;
+
 /**
  * Firestore `users/{uid}`. Timestamps are epoch millis numbers everywhere in
  * Gekonstruct (see PROJECT_CONTEXT decisions) so server, rules and client agree.
@@ -66,6 +70,12 @@ export const UserDocSchema = z.object({
    * the account after the 30-day Flex benefits expire.
    */
   extraProjectSlots: z.number().int().nonnegative().default(0),
+
+  /**
+   * UI and lesson language chosen on first login. `null` means "not chosen yet" and
+   * triggers the non-dismissible language picker; legacy users therefore see it once.
+   */
+  preferredLanguage: PreferredLanguageSchema.nullable().default(null),
 });
 
 export type UserDoc = z.infer<typeof UserDocSchema>;
@@ -92,6 +102,7 @@ export function emptyUserDoc(input: {
     builderSubscriptionId: null,
     paddleCustomerId: null,
     extraProjectSlots: 0,
+    preferredLanguage: null,
   };
 }
 

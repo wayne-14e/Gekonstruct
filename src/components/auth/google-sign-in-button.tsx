@@ -7,6 +7,8 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { auth } from "@/lib/firebase/client";
 import { signInAction } from "@/app/actions/auth";
+import { useTranslation } from "@/lib/i18n/client";
+import type { Translate } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { safeNextPath } from "@/lib/nav";
 
@@ -14,7 +16,7 @@ export function GoogleSignInButton({
   next,
   className,
   size = "lg",
-  label = "Continue with Google",
+  label,
 }: {
   next?: string;
   className?: string;
@@ -22,6 +24,7 @@ export function GoogleSignInButton({
   label?: string;
 }) {
   const router = useRouter();
+  const { t } = useTranslation();
   const [status, setStatus] = useState<"idle" | "working">("idle");
   const [error, setError] = useState<string | null>(null);
 
@@ -50,7 +53,7 @@ export function GoogleSignInButton({
         setStatus("idle");
         return;
       }
-      setError(messageForCode(code));
+      setError(messageForCode(code, t));
       setStatus("idle");
     }
   }
@@ -68,10 +71,10 @@ export function GoogleSignInButton({
         {status === "working" ? (
           <>
             <Loader2 className="animate-spin" aria-hidden="true" />
-            Signing you in…
+            {t("login.signingIn")}
           </>
         ) : (
-          label
+          (label ?? t("login.google"))
         )}
       </Button>
       {error ? (
@@ -90,17 +93,17 @@ function errorCode(caught: unknown): string {
   return "unknown";
 }
 
-function messageForCode(code: string): string {
+function messageForCode(code: string, t: Translate): string {
   switch (code) {
     case "auth/popup-blocked":
-      return "Your browser blocked the sign-in window. Allow pop-ups for this site, then try again.";
+      return t("login.popupBlocked");
     case "auth/unauthorized-domain":
-      return "This domain is not authorised for Google sign-in yet. Add it in Firebase Auth → Settings → Authorized domains.";
+      return t("login.unauthorizedDomain");
     case "auth/network-request-failed":
-      return "Network hiccup. Check your connection and try again.";
+      return t("login.networkError");
     case "auth/operation-not-allowed":
-      return "Google sign-in is not enabled for this project yet.";
+      return t("login.notEnabled");
     default:
-      return "Sign-in did not go through. Please try again.";
+      return t("login.failed");
   }
 }

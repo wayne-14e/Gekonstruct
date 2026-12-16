@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useTranslation } from "@/lib/i18n/client";
 
 export function DeleteProjectButton({
   projectId,
@@ -24,6 +25,7 @@ export function DeleteProjectButton({
   isRemixed?: boolean;
 }) {
   const router = useRouter();
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -57,18 +59,16 @@ export function DeleteProjectButton({
         onClick={() => setOpen(true)}
         disabled={pending}
         className="grid size-9 shrink-0 place-items-center rounded-md border border-border text-muted-foreground transition-colors hover:border-destructive/60 hover:bg-destructive/10 hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        aria-label={`Delete ${projectTitle}`}
+        aria-label={t("project.deleteAria", { name: projectTitle })}
       >
         <Trash2 className="size-4" aria-hidden="true" />
       </button>
 
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Delete {projectTitle}?</DialogTitle>
+          <DialogTitle>{t("project.deleteTitle", { name: projectTitle })}</DialogTitle>
           <DialogDescription>
-            {isRemixed
-              ? "This permanently deletes your remixed copy and your learning progress on it. The original creator's project is not affected."
-              : "This permanently deletes the project and all of its snapshot, guidebook, lesson, progress, debug and analytics data. This action cannot be undone."}
+            {isRemixed ? t("project.deleteBodyRemixed") : t("project.deleteBody")}
           </DialogDescription>
         </DialogHeader>
         {error ? (
@@ -83,7 +83,7 @@ export function DeleteProjectButton({
             disabled={pending}
             onClick={() => setOpen(false)}
           >
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             type="button"
@@ -91,7 +91,7 @@ export function DeleteProjectButton({
             disabled={pending}
             onClick={deleteProject}
           >
-            {pending ? "Deleting…" : "Delete project"}
+            {pending ? t("project.deleting") : t("project.delete")}
           </Button>
         </DialogFooter>
       </DialogContent>

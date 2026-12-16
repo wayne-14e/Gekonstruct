@@ -203,6 +203,7 @@ export async function POST(request: Request) {
       guidebook: parsedGuidebook.data,
       matchedFiles,
       allSnapshotFiles: parsedSnapshot.data.files,
+      language: project.language,
     });
 
     const completedAt = Date.now();

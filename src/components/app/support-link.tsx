@@ -1,6 +1,9 @@
+"use client";
+
 import { Clock, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { UserPlan } from "@/lib/domain/user";
+import { useTranslation } from "@/lib/i18n/client";
 
 const SUPPORT_EMAIL = "support@gekonstruct.dev";
 
@@ -13,6 +16,7 @@ export function SupportLink({
   className?: string;
   plan?: Extract<UserPlan, "flex" | "builder">;
 }) {
+  const { t } = useTranslation();
   const subject = `Support Request - ${projectTitle?.trim() || "Gekonstruct"}`;
   const href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}`;
   const priority = plan === "builder";
@@ -31,26 +35,24 @@ export function SupportLink({
         </span>
         <div>
           <p className="label-mono text-primary">
-            {priority ? "Builder plan" : "Flex plan"}
+            {priority ? t("support.builderPlan") : t("support.flexPlan")}
           </p>
           <h2 id="priority-support-heading" className="mt-1 text-lg font-semibold text-foreground">
-            {priority ? "Priority support" : "Email support"}
+            {priority ? t("support.builderTitle") : t("support.flexTitle")}
           </h2>
           <p className="mt-1 max-w-xl text-sm leading-relaxed text-[#a9cbb8]">
-            {priority
-              ? "Email us about a project, a pipeline failure or a feature request. Builder plan subscribers get responses within 24 hours."
-              : "Email us about a project, a pipeline failure or a feature request. Flex includes 30 days of email support from the day the pack is paid."}
+            {priority ? t("support.builderBody") : t("support.flexBody")}
           </p>
           <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-[#8db59c]">
             <Clock className="size-3.5" aria-hidden="true" />
-            Subject pre-filled with your latest project.
+            {t("support.prefilled")}
           </p>
         </div>
       </div>
       <Button asChild>
         <a href={href}>
           <Mail aria-hidden="true" />
-          {priority ? "Priority support" : "Email support"}
+          {priority ? t("support.builderTitle") : t("support.flexTitle")}
         </a>
       </Button>
     </section>

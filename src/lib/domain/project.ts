@@ -112,6 +112,12 @@ export const ProjectDocSchema = z.object({
   lessonCount: z.number().int().nonnegative(),
   shareId: z.string().min(1).nullable().default(null),
   remixedFrom: RemixedFromSchema.nullable().default(null),
+  /**
+   * Language of the generated learning content. Chosen from the owner's
+   * `preferredLanguage` when the project is connected, then copied on remix.
+   * Legacy projects default to English.
+   */
+  language: z.enum(["en", "ru"]).default("en"),
 });
 
 export type ProjectDoc = z.infer<typeof ProjectDocSchema>;

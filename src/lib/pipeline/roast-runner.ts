@@ -7,7 +7,8 @@ import {
   buildRoastUserPrompt,
   computeRoastFacts,
   ROAST_PROMPT_VERSION,
-  ROAST_SYSTEM_PROMPT,
+  roastSystemPrompt,
+  type PromptLanguage,
 } from "@/lib/prompts";
 
 export async function runRepoRoast(input: {
@@ -15,6 +16,7 @@ export async function runRepoRoast(input: {
   repo: string;
   stack: Stack | null;
   snapshot: SnapshotDoc;
+  language?: PromptLanguage;
 }): Promise<{
   roast: RepoRoast;
   attempts: number;
@@ -22,6 +24,7 @@ export async function runRepoRoast(input: {
   promptVersion: string;
 }> {
   const allowedPaths = input.snapshot.files.map((file) => file.path);
+  const language = input.language ?? "en";
   const facts = computeRoastFacts(input.snapshot.files);
   const { prompt } = buildRoastUserPrompt({
     owner: input.owner,
@@ -29,11 +32,12 @@ export async function runRepoRoast(input: {
     stack: input.stack,
     files: input.snapshot.files,
     facts,
+    language,
   });
 
   const result = await requestStructured({
     label: "repo-roast",
-    system: ROAST_SYSTEM_PROMPT,
+    system: roastSystemPrompt(language),
     user: prompt,
     invalidOutputMessage:
       "Geko couldn't verify a sharp roast against this snapshot. Try again in a moment.",

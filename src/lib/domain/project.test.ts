@@ -59,4 +59,41 @@ describe("ProjectDocSchema backwards compatibility", () => {
     expect(parsed.remixedFrom).toBeNull();
     expect(isRemixedProject(parsed)).toBe(false);
   });
+
+  it("defaults language to English on legacy project documents", () => {
+    const parsed = ProjectDocSchema.parse({
+      ownerUid: "user-1",
+      repoUrl: "https://github.com/owner/repo",
+      owner: "owner",
+      repo: "repo",
+      title: "repo",
+      stage: "ready",
+      stageError: null,
+      stack: null,
+      createdAt: 1000,
+      updatedAt: 2000,
+      lessonCount: 6,
+    });
+
+    expect(parsed.language).toBe("en");
+  });
+
+  it("accepts Russian project language", () => {
+    const parsed = ProjectDocSchema.parse({
+      ownerUid: "user-1",
+      repoUrl: "https://github.com/owner/repo",
+      owner: "owner",
+      repo: "repo",
+      title: "repo",
+      stage: "ready",
+      stageError: null,
+      stack: null,
+      createdAt: 1000,
+      updatedAt: 2000,
+      lessonCount: 6,
+      language: "ru",
+    });
+
+    expect(parsed.language).toBe("ru");
+  });
 });

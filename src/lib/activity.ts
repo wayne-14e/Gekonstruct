@@ -1,10 +1,9 @@
 import "server-only";
 
-import {
-  AnalyticsEventDocSchema,
-} from "@/lib/domain/event";
+import { AnalyticsEventDocSchema } from "@/lib/domain/event";
 import { describeActivity, type ActivityDescription } from "@/lib/domain/activity";
 import { projectDocRef, type ProjectRecord } from "@/lib/projects";
+import type { Locale } from "@/lib/i18n/types";
 
 export type RecentActivity = ActivityDescription & {
   id: string;
@@ -18,6 +17,7 @@ const RECENT_ACTIVITY_LIMIT = 6;
 /** Loads validated activity from only the authenticated user's already-owned projects. */
 export async function listRecentActivity(
   projects: readonly ProjectRecord[],
+  language: Locale = "en",
 ): Promise<RecentActivity[]> {
   const eventsByProject = await Promise.all(
     projects.map(async (project) => {
@@ -31,7 +31,7 @@ export async function listRecentActivity(
         const parsed = AnalyticsEventDocSchema.safeParse(document.data());
         if (!parsed.success) return [];
 
-        const description = describeActivity(parsed.data);
+        const description = describeActivity(parsed.data, language);
         if (!description) return [];
 
         return [

@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
+import { useTranslation } from "@/lib/i18n/client";
 
 function TelegramIcon() {
   return (
@@ -37,31 +40,31 @@ const SOCIAL_LINK_CLASS =
   "inline-flex min-h-10 items-center gap-2 rounded-lg border-2 border-[#5be000] bg-[#5be000] px-2 py-2 font-mono text-xs font-bold text-[#0b0f14] shadow-[3px_3px_0_rgba(91,224,0,0.22)] transition-transform hover:-translate-y-0.5 hover:bg-[#74ef18] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
 
 export function SiteFooter() {
+  const { t } = useTranslation();
+
   return (
     <footer className="mt-auto border-t border-border/70 py-8">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div className="flex items-center gap-3">
           <Logo showWordmark={false} />
-          <span>
-            Gekonstruct — built for people who shipped before they understood.
-          </span>
+          <span>{t("footer.tagline")}</span>
         </div>
         <div className="flex flex-col items-start gap-3 sm:items-end">
           <nav
-            aria-label="Legal and support links"
+            aria-label={t("footer.legal")}
             className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs"
           >
             <Link href="/pricing" className="transition-colors hover:text-foreground">
-              Pricing
+              {t("footer.pricing")}
             </Link>
             <Link href="/terms" className="transition-colors hover:text-foreground">
-              Terms
+              {t("footer.terms")}
             </Link>
             <Link href="/privacy" className="transition-colors hover:text-foreground">
-              Privacy
+              {t("footer.privacy")}
             </Link>
             <Link href="/refund" className="transition-colors hover:text-foreground">
-              Refund Policy
+              {t("footer.refund")}
             </Link>
             <a
               href="mailto:support@gekonstruct.dev"
@@ -70,9 +73,9 @@ export function SiteFooter() {
               support@gekonstruct.dev
             </a>
           </nav>
-          <nav aria-label="Gekonstruct social links" className="flex items-center gap-2">
+          <nav aria-label={t("footer.social")} className="flex items-center gap-2">
             <a
-              aria-label="Gekonstruct on LinkedIn"
+              aria-label={t("footer.linkedin")}
               className={SOCIAL_LINK_CLASS}
               href="https://www.linkedin.com/company/gekonstruct/"
               target="_blank"
@@ -81,7 +84,7 @@ export function SiteFooter() {
               <LinkedInIcon />
             </a>
             <a
-              aria-label="Gekonstruct on Telegram"
+              aria-label={t("footer.telegram")}
               className={SOCIAL_LINK_CLASS}
               href="https://t.me/gekonstruct"
               target="_blank"

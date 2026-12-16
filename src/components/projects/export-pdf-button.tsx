@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Download, Loader2 } from "lucide-react";
 import { exportToPdf } from "@/app/actions/projects";
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "@/lib/i18n/client";
 
 function downloadBase64Pdf(base64: string, filename: string): void {
   const binary = atob(base64);
@@ -30,6 +31,7 @@ export function ExportPdfButton({
   projectId: string;
   kind: "overview" | "learn";
 }) {
+  const { t } = useTranslation();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
 
@@ -45,7 +47,7 @@ export function ExportPdfButton({
       downloadBase64Pdf(result.base64, result.filename);
       setMessage({
         error: false,
-        text: result.cached ? "PDF downloaded from the recent export cache." : "PDF downloaded.",
+        text: result.cached ? t("pdf.cached") : t("pdf.downloaded"),
       });
     });
   }
@@ -58,7 +60,7 @@ export function ExportPdfButton({
         ) : (
           <Download aria-hidden="true" />
         )}
-        {pending ? "Building PDF…" : "Export to PDF"}
+        {pending ? t("pdf.building") : t("pdf.export")}
       </Button>
       {message ? (
         <p

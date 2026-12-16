@@ -21,6 +21,9 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { getUserProfile } from "@/lib/auth/users";
 import { canShareProject } from "@/lib/domain/project";
 import { effectivePlan } from "@/lib/domain/user";
+import { getDictionary, type Translate } from "@/lib/i18n";
+import { LocaleProvider } from "@/lib/i18n/client";
+import { getLocaleForUser } from "@/lib/i18n/server";
 import { getLessons } from "@/lib/lessons";
 import { stackChips } from "@/lib/pipeline/stack";
 import {
@@ -64,14 +67,17 @@ export default async function RemixSharePage({
     : [null, [], null, null];
 
   const isAvailable = validShared !== null && guidebook !== null && lessons.length > 0;
+  const lang = await getLocaleForUser(profile?.preferredLanguage);
+  const { t } = getDictionary(lang);
 
   return (
+    <LocaleProvider lang={lang}>
     <div className="flex min-h-dvh flex-col">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:shadow"
       >
-        Skip to content
+        {t("common.skipToContent")}
       </a>
       <AppHeader
         user={headerUser}
@@ -85,14 +91,14 @@ export default async function RemixSharePage({
             <div className="mx-auto w-fit">
               <GekoAvatar mood="calm" size="lg" />
             </div>
-            <h1 className="mt-4 text-2xl sm:text-3xl">Share link unavailable</h1>
+            <h1 className="mt-4 text-2xl sm:text-3xl">{t("remix.unavailableTitle")}</h1>
             <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">
-              This project link is invalid, was removed, or isn&apos;t ready to remix anymore.
+              {t("remix.unavailableBody")}
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Button asChild>
                 <Link href={headerUser ? "/projects" : "/"}>
-                  {headerUser ? "Go to your projects" : "Go to Gekonstruct"}
+                  {headerUser ? t("remix.goProjects") : t("remix.goHome")}
                   <ArrowRight aria-hidden="true" />
                 </Link>
               </Button>
@@ -104,7 +110,7 @@ export default async function RemixSharePage({
             projectTitle={validShared.title}
             projectId={validShared.id}
             ownerUid={validShared.ownerUid}
-            ownerName={ownerProfile?.displayName.trim() || "A Gekonstruct builder"}
+            ownerName={ownerProfile?.displayName.trim() || t("remix.anonymousOwner")}
             repoOwner={validShared.owner}
             repoName={validShared.repo}
             repoUrl={validShared.repoUrl}
@@ -115,12 +121,14 @@ export default async function RemixSharePage({
             lessonCount={lessons.length}
             signedInUserId={sessionUser?.uid ?? null}
             existingRemixId={existingRemix?.id ?? null}
+            t={t}
           />
         )}
       </main>
 
       <SiteFooter />
     </div>
+    </LocaleProvider>
   );
 }
 
@@ -140,6 +148,7 @@ function RemixPreview({
   lessonCount,
   signedInUserId,
   existingRemixId,
+  t,
 }: {
   shareId: string;
   projectTitle: string;
@@ -156,6 +165,7 @@ function RemixPreview({
   lessonCount: number;
   signedInUserId: string | null;
   existingRemixId: string | null;
+  t: Translate;
 }) {
   const isOwner = signedInUserId !== null && signedInUserId === ownerUid;
   const loginHref = `/login?next=${encodeURIComponent(`/remix/${shareId}`)}`;
@@ -166,11 +176,11 @@ function RemixPreview({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[#155149] bg-[#0b2b2b] px-3 py-1 font-mono text-[0.6875rem] font-medium text-[#7ce7d8]">
             <GitFork className="size-3.5" aria-hidden="true" />
-            Shared by {ownerName}
+            {t("remix.sharedBy", { name: ownerName })}
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[#1e5033] bg-[#0e2a1c] px-2.5 py-1 font-mono text-[0.6875rem] font-medium text-[#8ce85f]">
             <Sparkles className="size-3" aria-hidden="true" />
-            Ready to learn · 0 credits
+            {t("remix.ready")}
           </span>
         </div>
 
@@ -211,28 +221,28 @@ function RemixPreview({
           <div className="rounded-xl border border-border bg-[#0e141b] p-4">
             <div className="flex items-center gap-2 text-xs font-medium text-foreground">
               <Map className="size-4 text-primary" aria-hidden="true" />
-              Architecture map
+              {t("remix.mapCard")}
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
-              {layerCount} layers &amp; {conceptCount} concepts ready to explore.
+              {t("remix.mapBody", { layers: layerCount, concepts: conceptCount })}
             </p>
           </div>
           <div className="rounded-xl border border-border bg-[#0e141b] p-4">
             <div className="flex items-center gap-2 text-xs font-medium text-foreground">
               <BookOpen className="size-4 text-primary" aria-hidden="true" />
-              Foundations
+              {t("remix.foundationsCard")}
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
-              {lessonCount} ordered lessons with interactive quizzes.
+              {t("remix.foundationsBody", { count: lessonCount })}
             </p>
           </div>
           <div className="rounded-xl border border-border bg-[#0e141b] p-4">
             <div className="flex items-center gap-2 text-xs font-medium text-foreground">
               <Layers className="size-4 text-primary" aria-hidden="true" />
-              Fresh start
+              {t("remix.freshCard")}
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
-              Starts at 0 progress and doesn&apos;t count toward your project limit.
+              {t("remix.freshBody")}
             </p>
           </div>
         </div>
@@ -241,11 +251,11 @@ function RemixPreview({
           {!signedInUserId ? (
             <div className="flex flex-wrap items-center justify-between gap-4">
               <p className="text-sm text-muted-foreground">
-                Sign in with Google to add this remix to your projects and start learning.
+                {t("remix.signInPrompt")}
               </p>
               <Button asChild size="lg">
                 <Link href={loginHref}>
-                  Sign in to remix
+                  {t("remix.signInCta")}
                   <ArrowRight aria-hidden="true" />
                 </Link>
               </Button>
@@ -253,12 +263,12 @@ function RemixPreview({
           ) : isOwner ? (
             <div className="flex flex-wrap items-center justify-between gap-4">
               <p className="text-sm text-muted-foreground">
-                This is your own shared project. Anyone else who opens this link can remix it.
+                {t("remix.ownerPrompt")}
               </p>
               <Button asChild variant="outline">
                 <Link href={`/projects/${projectId}`}>
                   <FolderGit2 aria-hidden="true" />
-                  Open project
+                  {t("remix.openProject")}
                   <ArrowRight aria-hidden="true" />
                 </Link>
               </Button>
@@ -266,11 +276,11 @@ function RemixPreview({
           ) : existingRemixId ? (
             <div className="flex flex-wrap items-center justify-between gap-4">
               <p className="text-sm text-muted-foreground">
-                You already remixed this project into your workspace.
+                {t("remix.existingPrompt")}
               </p>
               <Button asChild size="lg">
                 <Link href={`/projects/${existingRemixId}`}>
-                  Open your remix
+                  {t("remix.openRemix")}
                   <ArrowRight aria-hidden="true" />
                 </Link>
               </Button>
@@ -278,8 +288,7 @@ function RemixPreview({
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-4">
               <p className="text-sm text-muted-foreground">
-                Adds a <span className="text-foreground">Remixed from {ownerName}</span> copy to
-                your projects at 0 progress. Debug &amp; Learn isn&apos;t included on remixes.
+                {t("remix.addPrompt", { name: ownerName })}
               </p>
               <RemixProjectButton shareId={shareId} />
             </div>
@@ -288,8 +297,7 @@ function RemixPreview({
       </section>
 
       <SpeechBubble mood="encouraging" label="Geko">
-        No re-reading GitHub or spending ingestion credits — remixing copies the map and lessons
-        straight into your workspace so you can start learning from scratch right away.
+        {t("remix.bubble")}
       </SpeechBubble>
     </div>
   );

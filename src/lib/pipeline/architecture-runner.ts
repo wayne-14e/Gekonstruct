@@ -6,8 +6,9 @@ import { requestStructured } from "@/lib/llm";
 import { normalizeArchitecture, realPathsFromSnapshot } from "@/lib/pipeline/architecture";
 import {
   ARCHITECTURE_PROMPT_VERSION,
-  ARCHITECTURE_SYSTEM_PROMPT,
+  architectureSystemPrompt,
   buildArchitectureUserPrompt,
+  type PromptLanguage,
 } from "@/lib/prompts";
 
 export type ArchitectureResult = {
@@ -31,18 +32,21 @@ export async function runArchitecture(input: {
   repo: string;
   stack: Stack | null;
   snapshot: SnapshotDoc;
+  language?: PromptLanguage;
 }): Promise<ArchitectureResult> {
+  const language = input.language ?? "en";
   const allowedPaths = realPathsFromSnapshot(input.snapshot.files);
   const { prompt, includedFiles, includedChars } = buildArchitectureUserPrompt({
     owner: input.owner,
     repo: input.repo,
     stack: input.stack,
     files: input.snapshot.files,
+    language,
   });
 
   const result = await requestStructured({
     label: "architecture",
-    system: ARCHITECTURE_SYSTEM_PROMPT,
+    system: architectureSystemPrompt(language),
     user: prompt,
     validate: (raw) => {
       const normalized = normalizeArchitecture(raw, allowedPaths);

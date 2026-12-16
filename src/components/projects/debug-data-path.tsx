@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { InlineText, fileUrl } from "@/components/projects/guidebook-parts";
 import type { DataPath } from "@/lib/domain/debug";
+import { useTranslation } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 
 /**
@@ -21,6 +22,7 @@ import { cn } from "@/lib/utils";
  * scannable and the eye keeps moving down the rail.
  */
 export function DebugDataPath({ dataPath, repoUrl }: { dataPath: DataPath; repoUrl: string }) {
+  const { t } = useTranslation();
   const [activeIndex, setActiveIndex] = useState(0);
   const steps = dataPath.steps;
   const activeStep = steps[activeIndex];
@@ -36,18 +38,21 @@ export function DebugDataPath({ dataPath, repoUrl }: { dataPath: DataPath; repoU
           <div>
             <p className="label-mono flex items-center gap-1.5 text-[#2dd4bf]">
               <span className="inline-block size-1.5 animate-pulse rounded-full bg-[#2dd4bf]" />
-              Signal trace
+              {t("debug.path.eyebrow")}
             </p>
             <h2 id="data-path-heading" className="mt-1 text-xl font-semibold text-foreground">
-              Follow the data to the bug
+              {t("debug.path.title")}
             </h2>
             <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
-              Each hop is a real file. Tap one to see what it does to the data before the break.
+              {t("debug.path.body")}
             </p>
           </div>
           <div className="text-right">
             <p className="font-mono text-[0.625rem] tracking-[0.12em] text-muted-foreground uppercase">
-              hop {activeIndex + 1} / {steps.length}
+              {t("debug.path.hop", {
+                current: activeIndex + 1,
+                total: steps.length,
+              })}
             </p>
             <div className="mt-1.5 flex gap-1" aria-hidden>
               {steps.map((step, index) => (
@@ -86,7 +91,7 @@ export function DebugDataPath({ dataPath, repoUrl }: { dataPath: DataPath; repoU
               </span>
               <div className="min-w-0 pt-0.5">
                 <p className="font-mono text-[0.625rem] tracking-[0.12em] text-[#ffc53d] uppercase">
-                  In
+                  {t("debug.path.in")}
                 </p>
                 <p className="mt-0.5 text-sm leading-relaxed text-foreground">{dataPath.entry}</p>
               </div>
@@ -150,7 +155,7 @@ export function DebugDataPath({ dataPath, repoUrl }: { dataPath: DataPath; repoU
                             rel="noreferrer"
                             className="mt-2.5 inline-flex items-center gap-1 text-xs font-medium text-primary transition-colors hover:text-foreground"
                           >
-                            Open this hop on GitHub
+                            {t("debug.path.openGithub")}
                             <ExternalLink className="size-3" aria-hidden="true" />
                           </a>
                         </div>
@@ -180,7 +185,12 @@ export function DebugDataPath({ dataPath, repoUrl }: { dataPath: DataPath; repoU
 
         {activeStep ? (
           <p className="mt-4 pl-10 font-mono text-[0.6875rem] text-muted-foreground" aria-live="polite">
-            Hop {activeIndex + 1} of {steps.length} · {activeStep.from} → {activeStep.to}
+            {t("debug.path.position", {
+              current: activeIndex + 1,
+              total: steps.length,
+              from: activeStep.from,
+              to: activeStep.to,
+            })}
           </p>
         ) : null}
       </div>

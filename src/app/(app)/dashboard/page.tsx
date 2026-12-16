@@ -15,6 +15,8 @@ import {
   PLAN_LABELS,
   projectLimitForPlan,
 } from "@/lib/domain/user";
+import { getDictionary } from "@/lib/i18n";
+import { getLocaleForUser } from "@/lib/i18n/server";
 import { listProjects } from "@/lib/projects";
 
 export const metadata: Metadata = {
@@ -27,7 +29,9 @@ export default async function DashboardPage() {
     getUserProfile(user.uid),
     listProjects(user.uid),
   ]);
-  const activities = await listRecentActivity(projects);
+  const lang = await getLocaleForUser(profile?.preferredLanguage);
+  const { t, tCount } = getDictionary(lang);
+  const activities = await listRecentActivity(projects, lang);
 
   const totalXp = profile?.totalXp ?? 0;
   const ownProjectsCount = projects.filter((project) => !isRemixedProject(project)).length;
@@ -39,19 +43,29 @@ export default async function DashboardPage() {
   const remixedCount = projects.length - ownProjectsCount;
   const latestProjectTitle = projects[0]?.title;
 
+  const summary =
+    connectedCount === 0
+      ? remixedCount > 0
+        ? tCount("dashboard.summary.noneWithRemixes", remixedCount, {
+            limit: projectLimit,
+            plan: PLAN_LABELS[plan],
+          })
+        : t("dashboard.summary.none", { limit: projectLimit, plan: PLAN_LABELS[plan] })
+      : t("dashboard.summary.some", {
+          count: connectedCount,
+          limit: projectLimit,
+          plan: PLAN_LABELS[plan],
+        });
+
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="label-mono">Workspace</p>
-          <h1 className="mt-2 text-3xl sm:text-4xl">Hi, {displayName}</h1>
-          <p className="mt-2 max-w-xl text-muted-foreground">
-            {connectedCount === 0
-              ? remixedCount > 0
-                ? `No own repositories connected yet (${remixedCount} remixed ${remixedCount === 1 ? "project" : "projects"}). You can connect up to ${projectLimit} of your own on ${PLAN_LABELS[plan]}.`
-                : `No repositories connected yet. You can connect up to ${projectLimit} on ${PLAN_LABELS[plan]}.`
-              : `${connectedCount} of ${projectLimit} repositories connected on ${PLAN_LABELS[plan]}. See your latest learning activity below.`}
-          </p>
+          <p className="label-mono">{t("dashboard.eyebrow")}</p>
+          <h1 className="mt-2 text-3xl sm:text-4xl">
+            {t("dashboard.greeting", { name: displayName })}
+          </h1>
+          <p className="mt-2 max-w-xl text-muted-foreground">{summary}</p>
         </div>
         <XpBadge totalXp={totalXp} />
       </div>
@@ -62,17 +76,16 @@ export default async function DashboardPage() {
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="label-mono">Connect</p>
+            <p className="label-mono">{t("dashboard.connect.eyebrow")}</p>
             <h2 id="connect-heading" className="mt-2 text-xl">
-              Read a public repository
+              {t("dashboard.connect.title")}
             </h2>
             <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
-              Paste the repo root URL. Geko reads the tree once, keeps a snapshot of the
-              files that matter, and never writes back.
+              {t("dashboard.connect.body")}
             </p>
           </div>
           <span className="rounded-md border border-border bg-secondary px-2 py-1 font-mono text-[0.6875rem] tracking-[0.08em] text-muted-foreground tabular-nums uppercase">
-            {connectedCount} / {projectLimit} connected
+            {t("dashboard.connect.counter", { count: connectedCount, limit: projectLimit })}
           </span>
         </div>
 
@@ -90,12 +103,12 @@ export default async function DashboardPage() {
         className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] sm:p-6"
       >
         <div>
-          <p className="label-mono">Feedback</p>
+          <p className="label-mono">{t("dashboard.feedback.eyebrow")}</p>
           <h2 id="feedback-heading" className="mt-2 text-lg font-semibold">
-            Help shape Gekonstruct
+            {t("dashboard.feedback.title")}
           </h2>
           <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
-            Share what clicked, what confused you, or what you want to see next.
+            {t("dashboard.feedback.body")}
           </p>
         </div>
         <Button asChild variant="outline">
@@ -105,7 +118,7 @@ export default async function DashboardPage() {
             rel="noopener noreferrer"
           >
             <MessageSquare aria-hidden="true" />
-            Open feedback form
+            {t("dashboard.feedback.cta")}
             <ExternalLink className="size-3.5" aria-hidden="true" />
           </a>
         </Button>
@@ -117,9 +130,9 @@ export default async function DashboardPage() {
 
       <section aria-labelledby="activity-heading" className="mt-10">
         <div>
-          <p className="label-mono">Your journey</p>
+          <p className="label-mono">{t("dashboard.activity.eyebrow")}</p>
           <h2 id="activity-heading" className="mt-2 text-2xl">
-            Latest activity
+            {t("dashboard.activity.title")}
           </h2>
         </div>
         <RecentActivityFeed activities={activities} />

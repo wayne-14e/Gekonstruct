@@ -39,6 +39,9 @@ import {
   type Stack,
 } from "@/lib/domain/project";
 import { countPassedLessons, emptyProgressDoc, type ProgressDoc } from "@/lib/domain/progress";
+import { getDictionary, type MessageKey } from "@/lib/i18n";
+import { getLocaleForUser } from "@/lib/i18n/server";
+import type { Locale } from "@/lib/i18n/types";
 import { getLessons, getProgress } from "@/lib/lessons";
 import { stackChips } from "@/lib/pipeline/stack";
 import { getGuidebook, getProject, getSnapshot } from "@/lib/projects";
@@ -47,15 +50,25 @@ export const metadata: Metadata = {
   title: "Project",
 };
 
-const STACK_LABELS: Array<[keyof Stack, string]> = [
-  ["framework", "Framework"],
-  ["language", "Language"],
-  ["uiLib", "UI"],
-  ["backend", "Backend"],
-  ["db", "Data"],
-  ["auth", "Auth"],
-  ["hosting", "Hosting"],
+const STACK_KEYS: Array<keyof Stack> = [
+  "framework",
+  "language",
+  "uiLib",
+  "backend",
+  "db",
+  "auth",
+  "hosting",
 ];
+
+const STACK_LABEL_KEYS: Record<keyof Stack, MessageKey> = {
+  framework: "project.stack.framework",
+  language: "project.stack.language",
+  uiLib: "project.stack.ui",
+  backend: "project.stack.backend",
+  db: "project.stack.data",
+  auth: "project.stack.auth",
+  hosting: "project.stack.hosting",
+};
 
 export default async function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -66,6 +79,9 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   ]);
 
   if (!project) notFound();
+
+  const lang = await getLocaleForUser(profile?.preferredLanguage);
+  const { t } = getDictionary(lang);
 
   after(() => recordReturnVisit(project.id).catch(() => undefined));
 
@@ -104,12 +120,12 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
         className="inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
-        All projects
+        {t("common.allProjects")}
       </Link>
 
       <div className="mt-5 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="label-mono">Project</p>
+          <p className="label-mono">{t("project.eyebrow")}</p>
           <h1 className="mt-2 truncate text-3xl sm:text-4xl">{project.title}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <StageBadge stage={project.stage} />
@@ -158,6 +174,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
             />
           ) : guidebook ? (
             <ReadyPanel
+              lang={lang}
               projectId={project.id}
               guidebook={guidebook}
               snapshot={snapshot}
@@ -169,8 +186,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
             />
           ) : (
             <div className="rounded-2xl border border-[#584211] bg-[#2b1f06] p-5 text-sm leading-relaxed text-[#ffd57a]">
-              This project has moved past the architecture map but the guidebook is
-              missing. Reconnect the repository to rebuild it.
+              {t("project.guidebookMissing")}
             </div>
           )}
 
@@ -188,14 +204,14 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
         <aside className="space-y-4">
           {project.stack ? (
             <section className="rounded-2xl border border-border bg-card p-5">
-              <p className="label-mono">Detected stack</p>
+              <p className="label-mono">{t("project.detectedStack")}</p>
               <dl className="mt-3 space-y-2 text-sm">
-                {STACK_LABELS.map(([key, label]) => {
+                {STACK_KEYS.map((key) => {
                   const value = project.stack?.[key];
                   if (!value) return null;
                   return (
                     <div key={key} className="flex items-baseline justify-between gap-3">
-                      <dt className="text-muted-foreground">{label}</dt>
+                      <dt className="text-muted-foreground">{t(STACK_LABEL_KEYS[key])}</dt>
                       <dd className="font-mono text-xs text-foreground">{value}</dd>
                     </div>
                   );
@@ -217,11 +233,10 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           <section className="rounded-2xl border border-border bg-card p-5">
             <div className="flex items-center gap-2">
               <ShieldCheck className="size-4 text-primary" aria-hidden="true" />
-              <p className="label-mono">Read-only</p>
+              <p className="label-mono">{t("project.readOnly")}</p>
             </div>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Gekonstruct reads public files and stores a snapshot. It never writes to
-              GitHub, opens pull requests, or asks for a token from you.
+              {t("project.readOnlyBody")}
             </p>
           </section>
 
@@ -229,9 +244,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
             <div className="flex items-start gap-3">
               <GekoAvatar mood="calm" size="sm" />
               <p className="text-sm leading-relaxed text-muted-foreground">
-                {isRemixed
-                  ? "Start with the map if you feel lost. Start with lessons if you want to learn."
-                  : "Start with the map if you feel lost. Start with lessons if you want to learn. Start with debug when something is broken."}
+                {isRemixed ? t("project.startHintRemixed") : t("project.startHintFull")}
               </p>
             </div>
           </section>
@@ -242,6 +255,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
 }
 
 function ReadyPanel({
+  lang,
   projectId,
   guidebook,
   snapshot,
@@ -251,6 +265,7 @@ function ReadyPanel({
   progress,
   isRemixed,
 }: {
+  lang: Locale;
   projectId: string;
   guidebook: GuidebookDoc;
   snapshot: SnapshotDoc | null;
@@ -260,13 +275,18 @@ function ReadyPanel({
   progress: ProgressDoc;
   isRemixed: boolean;
 }) {
+  const { t } = getDictionary(lang);
   const layerCount = guidebook.architecture.layers.length;
   const conceptCount = guidebook.concepts.length;
   const stepCount = guidebook.architecture.dataFlow.length;
   const allPassed = lessons.length > 0 && passedCount === lessons.length;
   const completedDebugCount = Object.values(progress.debug).filter((d) => d.completed).length;
   const learnLabel =
-    passedCount === 0 ? "Start the lessons" : allPassed ? "Review the lessons" : "Continue learning";
+    passedCount === 0
+      ? t("project.learnStart")
+      : allPassed
+        ? t("project.learnReview")
+        : t("project.learnContinue");
 
   return (
     <section
@@ -275,9 +295,9 @@ function ReadyPanel({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="label-mono">Guidebook</p>
+          <p className="label-mono">{t("project.guidebook")}</p>
           <h2 id="ready-heading" className="mt-2 text-xl">
-            Your guidebook is ready
+            {t("project.readyTitle")}
           </h2>
         </div>
         <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-[#1e5033] bg-[#0e2a1c] text-primary">
@@ -290,12 +310,15 @@ function ReadyPanel({
       </p>
 
       <dl className="mt-5 grid grid-cols-3 gap-3">
-        <Stat label="Layers" value={layerCount.toLocaleString()} />
-        <Stat label="Lessons" value={`${passedCount}/${lessons.length}`} />
+        <Stat label={t("project.statLayers")} value={layerCount.toLocaleString()} />
+        <Stat
+          label={t("project.statLessons")}
+          value={`${passedCount}/${lessons.length}`}
+        />
         {isRemixed ? (
-          <Stat label="Concepts" value={conceptCount.toLocaleString()} />
+          <Stat label={t("project.statConcepts")} value={conceptCount.toLocaleString()} />
         ) : (
-          <Stat label="Debug solved" value={completedDebugCount.toLocaleString()} />
+          <Stat label={t("project.statDebug")} value={completedDebugCount.toLocaleString()} />
         )}
       </dl>
 
@@ -303,15 +326,14 @@ function ReadyPanel({
         <div className="flex flex-col rounded-xl border border-border bg-[#0e141b] p-4">
           <div className="flex items-center gap-2">
             <Map className="size-4 text-primary" aria-hidden="true" />
-            <p className="text-sm font-semibold text-foreground">Architecture map</p>
+            <p className="text-sm font-semibold text-foreground">{t("project.mapTitle")}</p>
           </div>
           <p className="mt-1.5 flex-1 text-sm leading-relaxed text-muted-foreground">
-            {layerCount} layers, {stepCount} flow steps and {conceptCount} concepts from your
-            real files.
+            {t("project.mapBody", { layers: layerCount, steps: stepCount, concepts: conceptCount })}
           </p>
           <Button asChild variant="outline" size="sm" className="mt-3 w-fit">
             <Link href={`/projects/${projectId}/overview`}>
-              Open map
+              {t("project.openMap")}
               <ArrowRight aria-hidden="true" />
             </Link>
           </Button>
@@ -320,13 +342,15 @@ function ReadyPanel({
         <div className="flex flex-col rounded-xl border border-[#1e5033] bg-[#0e2a1c] p-4">
           <div className="flex items-center gap-2">
             <BookOpen className="size-4 text-primary" aria-hidden="true" />
-            <p className="text-sm font-semibold text-foreground">Foundations</p>
+            <p className="text-sm font-semibold text-foreground">
+              {t("landing.pathway.foundations.name")}
+            </p>
           </div>
           <p className="mt-1.5 flex-1 text-sm leading-relaxed text-[#a9cbb8]">
-            {lessons.length} ordered lessons with quizzes and real code.{" "}
+            {t("project.foundationsBody", { count: lessons.length })}{" "}
             {allPassed
-              ? "All passed."
-              : `${passedCount}/${lessons.length} passed.`}
+              ? t("project.allPassed")
+              : t("project.passedOf", { passed: passedCount, total: lessons.length })}
           </p>
           <Button asChild size="sm" className="mt-3 w-fit">
             <Link href={`/projects/${projectId}/learn`}>
@@ -340,16 +364,16 @@ function ReadyPanel({
           <div className="flex flex-col rounded-xl border border-border bg-[#0e141b] p-4">
             <div className="flex items-center gap-2">
               <Bug className="size-4 text-primary" aria-hidden="true" />
-              <p className="text-sm font-semibold text-foreground">Debug & Learn</p>
+              <p className="text-sm font-semibold text-foreground">{t("debug.title")}</p>
             </div>
             <p className="mt-1.5 flex-1 text-sm leading-relaxed text-muted-foreground">
               {debugSessions.length > 0
-                ? `${debugSessions.length} session(s) run. Find evidence files in your code, get fix directions and +30 XP.`
-                : "Symptom-led debugging. Find evidence files in your code, get fix directions and +30 XP."}
+                ? t("project.debugBodySessions", { count: debugSessions.length })
+                : t("project.debugBody")}
             </p>
             <Button asChild variant="outline" size="sm" className="mt-3 w-fit">
               <Link href={`/projects/${projectId}/debug`}>
-                Open debug
+                {t("project.openDebug")}
                 <ArrowRight aria-hidden="true" />
               </Link>
             </Button>
@@ -361,9 +385,7 @@ function ReadyPanel({
         <div className="mt-4 flex items-start gap-3 rounded-xl border border-[#584211] bg-[#2b1f06] p-4">
           <Check className="mt-0.5 size-4 shrink-0 text-[#ffc53d]" aria-hidden="true" />
           <p className="text-sm leading-relaxed text-[#ffd57a]">
-            {isRemixed
-              ? "Foundations complete. Review the architecture map anytime to revisit how the pieces fit together."
-              : "Foundations complete. Next time you get stuck, the debug pathway explains the error in the context of these same files."}
+            {isRemixed ? t("project.completeRemixed") : t("project.completeFull")}
           </p>
         </div>
       ) : null}
@@ -371,7 +393,7 @@ function ReadyPanel({
       {snapshot ? (
         <details className="mt-5 rounded-xl border border-border bg-[#0e141b]">
           <summary className="cursor-pointer rounded-xl px-4 py-3 text-sm font-medium text-foreground outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring">
-            Files in this snapshot
+            {t("project.snapshotFiles")}
           </summary>
           <ul className="max-h-72 space-y-1 overflow-y-auto border-t border-border/70 px-4 py-3 font-mono text-xs">
             {snapshot.files.map((file) => (

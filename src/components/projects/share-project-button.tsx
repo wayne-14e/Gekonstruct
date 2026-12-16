@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { useTranslation } from "@/lib/i18n/client";
 
 export function ShareProjectButton({
   projectId,
@@ -24,6 +25,7 @@ export function ShareProjectButton({
   projectTitle: string;
   initialShareId: string | null;
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [shareId, setShareId] = useState<string | null>(initialShareId);
   const [copied, setCopied] = useState(false);
@@ -42,7 +44,7 @@ export function ShareProjectButton({
       await navigator.clipboard.writeText(url);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
-      if (showToast) toast.success("Remix link copied.");
+      if (showToast) toast.success(t("project.shareCopied"));
     } catch {
       // Clipboard may be blocked after an async transition; the dialog input stays available.
     }
@@ -82,37 +84,32 @@ export function ShareProjectButton({
         variant="outline"
         disabled={pending}
         onClick={handleOpen}
-        aria-label={`Share ${projectTitle} for remix`}
+        aria-label={t("project.shareAria", { name: projectTitle })}
       >
         {pending ? (
           <Loader2 className="animate-spin" aria-hidden="true" />
         ) : (
           <Share2 aria-hidden="true" />
         )}
-        Share
+        {t("project.share")}
       </Button>
 
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Share {projectTitle}</DialogTitle>
-          <DialogDescription>
-            Anyone with this link can remix this project into their own workspace after
-            signing in — ready to learn with zero re-ingestion.
-          </DialogDescription>
+          <DialogTitle>{t("project.shareTitle", { name: projectTitle })}</DialogTitle>
+          <DialogDescription>{t("project.shareBody")}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3">
           <div className="rounded-xl border border-border bg-[#0e141b] p-3 text-xs leading-relaxed text-muted-foreground">
-            Includes the Architecture Map and Foundations lessons. Your own learning
-            progress and Debug &amp; Learn sessions stay private — remixes always start at 0
-            progress.
+            {t("project.shareIncludes")}
           </div>
 
           <div className="flex items-center gap-2">
             <Input
               readOnly
               value={shareUrl}
-              aria-label="Shareable remix link"
+              aria-label={t("project.shareLinkAria")}
               className="font-mono text-xs"
               onFocus={(event) => event.currentTarget.select()}
             />
@@ -125,12 +122,12 @@ export function ShareProjectButton({
               {copied ? (
                 <>
                   <Check aria-hidden="true" />
-                  Copied
+                  {t("common.copied")}
                 </>
               ) : (
                 <>
                   <Copy aria-hidden="true" />
-                  Copy
+                  {t("common.copy")}
                 </>
               )}
             </Button>
@@ -145,7 +142,7 @@ export function ShareProjectButton({
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-            Done
+            {t("common.done")}
           </Button>
         </DialogFooter>
       </DialogContent>

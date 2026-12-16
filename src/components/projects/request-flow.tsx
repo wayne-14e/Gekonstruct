@@ -5,6 +5,7 @@ import { ArrowRight, Check } from "lucide-react";
 import { markRequestStepUnderstood } from "@/app/actions/progress";
 import { InlineText } from "@/components/projects/guidebook-parts";
 import type { GuidebookDoc } from "@/lib/domain/architecture";
+import { useTranslation } from "@/lib/i18n/client";
 
 type RequestStep = GuidebookDoc["architecture"]["dataFlow"][number];
 
@@ -17,6 +18,7 @@ export function RequestFlow({
   steps: RequestStep[];
   initialUnderstoodSteps: number[];
 }) {
+  const { t } = useTranslation();
   const [understoodSteps, setUnderstoodSteps] = useState(() =>
     Array.from(new Set(initialUnderstoodSteps.filter((index) => index < steps.length))).sort(
       (left, right) => left - right,
@@ -37,7 +39,7 @@ export function RequestFlow({
       }
       setUnderstoodSteps(result.understoodSteps);
     } catch {
-      setError("We couldn't save that step. Try again.");
+      setError(t("overview.saveStepError"));
     } finally {
       setSaving(false);
     }
@@ -48,12 +50,11 @@ export function RequestFlow({
       <div className="flex items-center gap-2">
         <ArrowRight className="size-4 text-primary" aria-hidden="true" />
         <h2 id="request-heading" className="text-xl">
-          One request, start to finish
+          {t("overview.requestTitle")}
         </h2>
       </div>
       <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-        Follow one real request through the code. Mark each step understood to move on;
-        your progress is saved.
+        {t("overview.requestBody")}
       </p>
 
       <ol className="mt-5 space-y-3">
@@ -101,7 +102,7 @@ export function RequestFlow({
                       disabled={saving}
                       className="mt-4 inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground disabled:cursor-wait disabled:opacity-60"
                     >
-                      {saving ? "Saving…" : "Understood"}
+                      {saving ? t("overview.saving") : t("overview.understood")}
                       {!saving ? <ArrowRight className="size-4" aria-hidden="true" /> : null}
                     </button>
                   ) : null}
@@ -118,8 +119,11 @@ export function RequestFlow({
       ) : null}
       <p className="mt-3 font-mono text-xs text-muted-foreground" aria-live="polite">
         {activeIndex < 0
-          ? `All ${steps.length} request steps understood.`
-          : `${understoodSteps.length} of ${steps.length} steps understood.`}
+          ? t("overview.allStepsUnderstood", { count: steps.length })
+          : t("overview.stepsUnderstood", {
+              done: understoodSteps.length,
+              total: steps.length,
+            })}
       </p>
     </section>
   );

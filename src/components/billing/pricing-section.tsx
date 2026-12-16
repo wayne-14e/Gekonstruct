@@ -1,31 +1,38 @@
+"use client";
+
 import Link from "next/link";
 import { ArrowRight, Check, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { FLEX_PACKS, PLAN_MARKETING, formatUsd } from "@/lib/billing/catalog";
+import { FLEX_PACKS, formatUsd } from "@/lib/billing/catalog";
+import { useTranslation } from "@/lib/i18n/client";
+import { localizedPlanMarketing, localizedSavings } from "@/lib/i18n/plans";
 import { cn } from "@/lib/utils";
 
 export function PricingSection() {
+  const translator = useTranslation();
+  const { t, tCount } = translator;
+  const plans = localizedPlanMarketing(translator);
+
   return (
     <section id="pricing" className="scroll-mt-20 border-b border-border/70 py-16 sm:py-20">
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="label-mono">Plans</p>
+            <p className="label-mono">{t("pricing.eyebrow")}</p>
             <h2 className="mt-2 text-3xl tracking-[-0.035em] sm:text-4xl">
-              Start free. Upgrade when the repo grows.
+              {t("pricing.section.title")}
             </h2>
             <p className="mt-2 max-w-xl text-muted-foreground">
-              No hidden tiers. Flex is a one-time pack; Builder is a subscription. Cancel
-              or switch whenever you need to.
+              {t("pricing.section.body")}
             </p>
           </div>
           <p className="font-mono text-[0.6875rem] tracking-[0.12em] text-muted-foreground uppercase">
-            secure checkout by Paddle
+            {t("pricing.secure")}
           </p>
         </div>
 
         <div className="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-3">
-          {PLAN_MARKETING.map((plan) => {
+          {plans.map((plan) => {
             const featured = plan.featured === true;
             return (
               <article
@@ -45,7 +52,7 @@ export function PricingSection() {
                   {featured ? (
                     <span className="inline-flex shrink-0 items-center gap-1 rounded border border-[#1e5033] bg-[#0e2a1c] px-2 py-0.5 font-mono text-[0.625rem] tracking-[0.08em] text-[#8ce85f] uppercase">
                       <Sparkles className="size-3" aria-hidden="true" />
-                      Best value
+                      {t("pricing.bestValue")}
                     </span>
                   ) : null}
                 </div>
@@ -66,13 +73,13 @@ export function PricingSection() {
                   <ul className="mt-4 space-y-1.5 rounded-xl border border-border/80 bg-[#0e141b] p-3 font-mono text-[0.6875rem] text-[#a9bccb]">
                     {FLEX_PACKS.map((pack) => (
                       <li key={pack.id} className="flex items-center justify-between gap-2">
-                        <span>
-                          {pack.slots} project{pack.slots === 1 ? "" : "s"}
-                        </span>
+                        <span>{tCount("pricing.repoSlots", pack.slots)}</span>
                         <span className="text-foreground">
                           {formatUsd(pack.amountCents)}
                           {pack.savings ? (
-                            <span className="ml-1 text-primary">({pack.savings})</span>
+                            <span className="ml-1 text-primary">
+                              ({localizedSavings(pack.savings, translator)})
+                            </span>
                           ) : null}
                         </span>
                       </li>
@@ -96,10 +103,10 @@ export function PricingSection() {
                   <Button asChild size="sm" variant={featured ? "default" : "outline"} className="w-full">
                     <Link href={plan.id === "free" ? "/login" : "/pricing"}>
                       {plan.id === "free"
-                        ? "Start free"
+                        ? t("pricing.startFree")
                         : plan.id === "flex"
-                          ? "Choose a Flex pack"
-                          : "Start Builder"}
+                          ? t("pricing.chooseFlex")
+                          : t("pricing.startBuilder")}
                       <ArrowRight aria-hidden="true" />
                     </Link>
                   </Button>
@@ -110,8 +117,7 @@ export function PricingSection() {
         </div>
 
         <p className="mt-4 text-center text-xs text-muted-foreground">
-          Prices in USD. Flex slots stay on your account; the 30-day Flex benefits start
-          when the pack is paid. Checkout is handled by Paddle.
+          {t("pricing.pricesNote")}
         </p>
       </div>
     </section>

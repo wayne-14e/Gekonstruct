@@ -28,6 +28,9 @@ import { buildDebugAgentPrompt } from "@/lib/debug-agent-prompt";
 import type { Confidence } from "@/lib/domain/debug";
 import { isRemixedProject } from "@/lib/domain/project";
 import { emptyProgressDoc, type ProgressDoc } from "@/lib/domain/progress";
+import { getDictionary, type Translate } from "@/lib/i18n";
+import { getLocaleForUser } from "@/lib/i18n/server";
+import { intlLocale } from "@/lib/i18n/types";
 import { getProgress } from "@/lib/lessons";
 import { getProject, getSnapshot } from "@/lib/projects";
 
@@ -57,6 +60,8 @@ export default async function DebugSessionPage({
 
   if (!session) notFound();
 
+  const lang = await getLocaleForUser(profile?.preferredLanguage);
+  const { t } = getDictionary(lang);
   const safeProgress: ProgressDoc = progress ?? emptyProgressDoc();
   const isCompleted = safeProgress.debug[session.id]?.completed === true;
 
@@ -83,23 +88,24 @@ export default async function DebugSessionPage({
         className="inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
-        All debug sessions
+        {t("debug.session.all")}
       </Link>
 
       <div className="mt-5 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="label-mono">Debug session</p>
+          <p className="label-mono">{t("debug.session.eyebrow")}</p>
           <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            Root Cause & Fix Walkthrough
+            {t("debug.session.title")}
           </h1>
           <p className="mt-1 text-xs text-muted-foreground">
-            Created on{" "}
-            {new Date(session.createdAt).toLocaleDateString(undefined, {
-              month: "short",
-              day: "numeric",
-              year: "numeric",
-              hour: "2-digit",
-              minute: "2-digit",
+            {t("debug.session.created", {
+              date: new Date(session.createdAt).toLocaleDateString(intlLocale(lang), {
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+              }),
             })}
           </p>
         </div>
@@ -111,16 +117,16 @@ export default async function DebugSessionPage({
       {/* Reported Symptom Card */}
       <section className="mt-6 rounded-2xl border border-border bg-card p-5">
         <div className="flex items-center justify-between gap-3">
-          <p className="label-mono text-muted-foreground">Reported symptom</p>
+          <p className="label-mono text-muted-foreground">{t("debug.session.reported")}</p>
           {isCompleted ? (
             <span className="inline-flex items-center gap-1 rounded-md border border-[#1e5033] bg-[#0e2a1c] px-2 py-0.5 font-mono text-[0.6875rem] text-primary">
               <CheckCircle2 className="size-3" aria-hidden="true" />
-              Completed (+30 XP)
+              {t("debug.session.completedXp", { xp: 30 })}
             </span>
           ) : (
             <span className="inline-flex items-center gap-1 rounded-md border border-[#584211] bg-[#2b1f06] px-2 py-0.5 font-mono text-[0.6875rem] text-[#ffc53d]">
               <HelpCircle className="size-3" aria-hidden="true" />
-              Quiz pending (+30 XP)
+              {t("debug.session.quizPendingXp", { xp: 30 })}
             </span>
           )}
         </div>
@@ -141,16 +147,15 @@ export default async function DebugSessionPage({
         <div className="mt-8 rounded-2xl border border-[#5a1c1c] bg-[#2c0f0f] p-6 text-sm text-[#ff7a70]">
           <div className="flex items-center gap-2">
             <AlertTriangle className="size-5 shrink-0" aria-hidden="true" />
-            <h2 className="text-base font-semibold">Analysis could not be completed</h2>
+            <h2 className="text-base font-semibold">{t("debug.session.analysisFailed")}</h2>
           </div>
           <p className="mt-2 leading-relaxed text-[#ffb0a8]">
-            {session.error ??
-              "The AI couldn't isolate the bug with verified evidence files. Try rephrasing your symptom description."}
+            {session.error ?? t("debug.session.analysisFailedBody")}
           </p>
           <Button asChild variant="outline" className="mt-4 gap-2 border-[#5a1c1c] bg-transparent text-[#ffb0a8]">
             <Link href={`/projects/${project.id}/debug`}>
               <RotateCcw className="size-4" aria-hidden="true" />
-              Start a new session
+              {t("debug.session.newSession")}
             </Link>
           </Button>
         </div>
@@ -159,9 +164,11 @@ export default async function DebugSessionPage({
       {session.status === "pending" ? (
         <div className="mt-8 rounded-2xl border border-border bg-card p-8 text-center">
           <Bug className="mx-auto size-8 animate-pulse text-primary" aria-hidden="true" />
-          <h2 className="mt-3 text-lg font-semibold text-foreground">Analyzing your codebase</h2>
+          <h2 className="mt-3 text-lg font-semibold text-foreground">
+            {t("debug.session.analyzingTitle")}
+          </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Searching snapshot files and matching symptoms against your architecture. This usually takes 15–30 seconds.
+            {t("debug.session.analyzingBody")}
           </p>
         </div>
       ) : null}
@@ -173,11 +180,11 @@ export default async function DebugSessionPage({
             <div className="flex items-center gap-2">
               <ShieldAlert className="size-5 text-primary" aria-hidden="true" />
               <h2 id="causes-heading" className="text-xl font-semibold text-foreground">
-                Likely Causes ({session.likelyCauses.length})
+                {t("debug.session.causesTitle", { count: session.likelyCauses.length })}
               </h2>
             </div>
             <p className="mt-1 text-sm text-muted-foreground">
-              Ground-truth causes identified in your own repository, backed by evidence files from your snapshot.
+              {t("debug.session.causesBody")}
             </p>
 
             <div className="mt-4 space-y-4">
@@ -187,8 +194,10 @@ export default async function DebugSessionPage({
                   className="rounded-2xl border border-border bg-card p-5 sm:p-6"
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <p className="label-mono">Cause #{causeIdx + 1}</p>
-                    <ConfidenceBadge confidence={cause.confidence} />
+                    <p className="label-mono">
+                      {t("debug.session.cause", { number: causeIdx + 1 })}
+                    </p>
+                    <ConfidenceBadge confidence={cause.confidence} t={t} />
                   </div>
 
                   <p className="mt-2 text-sm leading-relaxed text-foreground">
@@ -199,7 +208,9 @@ export default async function DebugSessionPage({
                     <div className="mt-4 space-y-2">
                       <p className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
                         <FileCode2 className="size-3.5 text-primary" aria-hidden="true" />
-                        Evidence files ({cause.evidenceFiles.length}):
+                        {t("debug.session.evidence", {
+                          count: cause.evidenceFiles.length,
+                        })}
                       </p>
                       <div className="space-y-3 pt-1">
                         {cause.evidenceFiles.map((filePath) => {
@@ -220,7 +231,8 @@ export default async function DebugSessionPage({
                               path={filePath}
                               content={content}
                               repoUrl={project.repoUrl}
-                              note="Evidence cited by analysis"
+                              note={t("debug.session.evidenceNote")}
+                              lang={lang}
                               open={causeIdx === 0}
                             />
                           );
@@ -239,11 +251,11 @@ export default async function DebugSessionPage({
               <div className="flex items-center gap-2">
                 <ListOrdered className="size-5 text-primary" aria-hidden="true" />
                 <h2 id="fix-heading" className="text-xl font-semibold text-foreground">
-                  Step-by-Step Fix Directions ({session.fixSteps.length} steps)
+                  {t("debug.session.fixTitle", { count: session.fixSteps.length })}
                 </h2>
               </div>
               <p className="mt-1 text-sm text-muted-foreground">
-                Follow these ordered steps to resolve the issue safely without breaking neighbouring files.
+                {t("debug.session.fixBody")}
               </p>
 
               <div className="mt-4 space-y-3">
@@ -267,7 +279,7 @@ export default async function DebugSessionPage({
 
           {/* Section 4: Geko Tip */}
           {session.gekoTip ? (
-            <section aria-label="Geko's debugging tip">
+            <section aria-label={t("debug.session.gekoTipAria")}>
               <SpeechBubble mood="calm">
                 <p>{session.gekoTip}</p>
               </SpeechBubble>
@@ -296,24 +308,30 @@ export default async function DebugSessionPage({
   );
 }
 
-function ConfidenceBadge({ confidence }: { confidence: Confidence }) {
+function ConfidenceBadge({
+  confidence,
+  t,
+}: {
+  confidence: Confidence;
+  t: Translate;
+}) {
   if (confidence === "high") {
     return (
       <span className="rounded-md border border-[#5a1c1c] bg-[#2c0f0f] px-2 py-0.5 font-mono text-[0.6875rem] text-[#ff7a70] uppercase">
-        High confidence
+        {t("debug.confidence.high")}
       </span>
     );
   }
   if (confidence === "medium") {
     return (
       <span className="rounded-md border border-[#584211] bg-[#2b1f06] px-2 py-0.5 font-mono text-[0.6875rem] text-[#ffc53d] uppercase">
-        Medium confidence
+        {t("debug.confidence.medium")}
       </span>
     );
   }
   return (
     <span className="rounded-md border border-border bg-[#0e141b] px-2 py-0.5 font-mono text-[0.6875rem] text-muted-foreground uppercase">
-      Low confidence
+      {t("debug.confidence.low")}
     </span>
   );
 }

@@ -6,6 +6,9 @@ import { SiteFooter } from "@/components/app/site-footer";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getUserProfile } from "@/lib/auth/users";
 import { effectivePlan } from "@/lib/domain/user";
+import { getDictionary } from "@/lib/i18n";
+import { LocaleProvider } from "@/lib/i18n/client";
+import { getLocaleForUser } from "@/lib/i18n/server";
 
 export type LegalSection = {
   heading: string;
@@ -28,14 +31,17 @@ export async function LegalPage({
   const user = await getCurrentUser();
   const profile = user ? await getUserProfile(user.uid) : null;
   const plan = effectivePlan(profile);
+  const lang = await getLocaleForUser(profile?.preferredLanguage);
+  const { t } = getDictionary(lang);
 
   return (
+    <LocaleProvider lang={lang}>
     <div className="flex min-h-dvh flex-col">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:shadow"
       >
-        Skip to content
+        {t("common.skipToContent")}
       </a>
 
       <AppHeader
@@ -45,9 +51,9 @@ export async function LegalPage({
             <AppNav />
           ) : (
             <>
-              <HeaderLink href="/#pathways">Pathways</HeaderLink>
-              <HeaderLink href="/#how">How it works</HeaderLink>
-              <HeaderLink href="/pricing">Pricing</HeaderLink>
+              <HeaderLink href="/#pathways">{t("nav.pathways")}</HeaderLink>
+              <HeaderLink href="/#how">{t("nav.howItWorks")}</HeaderLink>
+              <HeaderLink href="/pricing">{t("nav.pricing")}</HeaderLink>
             </>
           )
         }
@@ -59,7 +65,7 @@ export async function LegalPage({
           <p className="label-mono">{eyebrow}</p>
           <h1 className="mt-2 text-3xl tracking-[-0.035em] sm:text-4xl">{title}</h1>
           <p className="mt-2 font-mono text-xs text-muted-foreground">
-            Last updated: {updatedAt}
+            {t("legal.updated", { date: updatedAt })}
           </p>
           <p className="mt-4 text-base leading-relaxed text-muted-foreground">
             {summary}
@@ -89,10 +95,10 @@ export async function LegalPage({
               className="inline-flex items-center gap-1.5 transition-colors hover:text-foreground"
             >
               <ArrowLeft className="size-3.5" aria-hidden="true" />
-              {user ? "Back to dashboard" : "Back to home"}
+              {user ? t("legal.backDashboard") : t("legal.backHome")}
             </Link>
             <span>
-              Questions? Email{" "}
+              {t("legal.questions")}{" "}
               <a
                 href="mailto:support@gekonstruct.dev"
                 className="text-primary underline-offset-4 hover:underline"
@@ -106,5 +112,6 @@ export async function LegalPage({
 
       <SiteFooter />
     </div>
+    </LocaleProvider>
   );
 }

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslation } from "@/lib/i18n/client";
 
 const linkClass =
   "rounded-md px-2.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground";
@@ -10,6 +11,7 @@ const activeLinkClass =
 
 export function AppNav() {
   const pathname = usePathname();
+  const { t } = useTranslation();
   const dashboardActive = pathname === "/dashboard";
   const projectsActive = pathname === "/projects" || pathname.startsWith("/projects/");
   const profileActive = pathname === "/profile";
@@ -22,28 +24,28 @@ export function AppNav() {
         aria-current={dashboardActive ? "page" : undefined}
         className={dashboardActive ? activeLinkClass : linkClass}
       >
-        Dashboard
+        {t("nav.dashboard")}
       </Link>
       <Link
         href="/projects"
         aria-current={pathname === "/projects" ? "page" : undefined}
         className={projectsActive ? activeLinkClass : linkClass}
       >
-        Projects
-      </Link>
-      <Link
-        href="/pricing"
-        aria-current={pricingActive ? "page" : undefined}
-        className={pricingActive ? activeLinkClass : linkClass}
-      >
-        Pricing
+        {t("nav.projects")}
       </Link>
       <Link
         href="/profile"
         aria-current={profileActive ? "page" : undefined}
         className={profileActive ? activeLinkClass : linkClass}
       >
-        Profile
+        {t("nav.profile")}
+      </Link>
+      <Link
+        href="/pricing"
+        aria-current={pricingActive ? "page" : undefined}
+        className={pricingActive ? activeLinkClass : linkClass}
+      >
+        {t("nav.pricing")}
       </Link>
     </>
   );

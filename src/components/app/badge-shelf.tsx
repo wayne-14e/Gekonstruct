@@ -1,3 +1,5 @@
+"use client";
+
 import {
   Award,
   Bug,
@@ -8,19 +10,35 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import {
-  BADGES,
   BADGE_IDS,
   earnedBadgeCount,
   isBadgeId,
   uniqueBadgeList,
   type BadgeId,
 } from "@/lib/badges";
+import { useTranslation } from "@/lib/i18n/client";
+import type { MessageKey } from "@/lib/i18n/en";
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<BadgeId, LucideIcon> = {
   "map-reader": Map,
   "foundation-builder": GraduationCap,
   "bug-whisperer": Bug,
+};
+
+const BADGE_KEYS: Record<BadgeId, { name: MessageKey; description: MessageKey }> = {
+  "map-reader": {
+    name: "badges.map-reader.name",
+    description: "badges.map-reader.description",
+  },
+  "foundation-builder": {
+    name: "badges.foundation-builder.name",
+    description: "badges.foundation-builder.description",
+  },
+  "bug-whisperer": {
+    name: "badges.bug-whisperer.name",
+    description: "badges.bug-whisperer.description",
+  },
 };
 
 /**
@@ -36,6 +54,7 @@ export function BadgeShelf({
   compact?: boolean;
   className?: string;
 }) {
+  const { t } = useTranslation();
   const list = uniqueBadgeList(badges);
   const earned = earnedBadgeCount(list);
 
@@ -43,7 +62,7 @@ export function BadgeShelf({
     return (
       <ul className={cn("space-y-2", className)}>
         {BADGE_IDS.map((id) => {
-          const definition = BADGES[id];
+          const keys = BADGE_KEYS[id];
           const Icon = ICONS[id];
           const has = list.includes(id);
           return (
@@ -77,10 +96,10 @@ export function BadgeShelf({
                     has ? "text-[#ffd57a]" : "text-muted-foreground",
                   )}
                 >
-                  {definition.name}
+                  {t(keys.name)}
                 </span>
                 <span className="mt-0.5 block text-[0.6875rem] leading-snug text-muted-foreground">
-                  {has ? definition.description : "Locked"}
+                  {has ? t(keys.description) : t("badges.locked")}
                 </span>
               </span>
             </li>
@@ -93,14 +112,14 @@ export function BadgeShelf({
   return (
     <div className={className}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="label-mono">Badges</p>
+        <p className="label-mono">{t("badges.title")}</p>
         <p className="font-mono text-[0.6875rem] tracking-[0.08em] text-muted-foreground uppercase">
-          {earned} of {BADGE_IDS.length} earned
+          {t("badges.earnedOf", { earned, total: BADGE_IDS.length })}
         </p>
       </div>
       <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
         {BADGE_IDS.map((id) => {
-          const definition = BADGES[id];
+          const keys = BADGE_KEYS[id];
           const Icon = ICONS[id];
           const has = list.includes(id);
           return (
@@ -133,17 +152,17 @@ export function BadgeShelf({
                       has ? "text-[#ffd57a]" : "text-foreground",
                     )}
                   >
-                    {definition.name}
+                    {t(keys.name)}
                   </p>
                   {has ? (
                     <span className="inline-flex items-center gap-0.5 rounded border border-[#584211] bg-[#3a2a08] px-1 font-mono text-[0.5625rem] tracking-[0.06em] text-[#ffc53d] uppercase">
                       <Check className="size-2.5" aria-hidden="true" />
-                      Earned
+                      {t("badges.earned")}
                     </span>
                   ) : null}
                 </div>
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  {has ? definition.description : "Locked"}
+                  {has ? t(keys.description) : t("badges.locked")}
                 </p>
               </div>
             </li>
@@ -153,7 +172,7 @@ export function BadgeShelf({
       {earned === BADGE_IDS.length ? (
         <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-[#ffd57a]">
           <Award className="size-3.5" aria-hidden="true" />
-          Every MVP badge earned. Suspiciously well-read for a vibe-coder.
+          {t("badges.allEarned")}
         </p>
       ) : null}
     </div>
@@ -162,14 +181,14 @@ export function BadgeShelf({
 
 /** Small inline badge chip for the project hub and profile surfaces. */
 export function BadgeChip({ id }: { id: string }) {
+  const { t } = useTranslation();
   if (!isBadgeId(id)) return null;
-  const definition = BADGES[id];
   const Icon = ICONS[id];
 
   return (
     <span className="inline-flex h-6 items-center gap-1 rounded-md border border-[#584211] bg-[#2b1f06] px-2 font-mono text-[0.625rem] tracking-[0.06em] text-[#ffc53d] uppercase">
       <Icon className="size-3" aria-hidden="true" />
-      {definition.name}
+      {t(BADGE_KEYS[id].name)}
     </span>
   );
 }

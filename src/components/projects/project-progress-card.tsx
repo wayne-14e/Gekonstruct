@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { ArrowRight, Bug, FolderGit2, GraduationCap, Map } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -13,6 +15,8 @@ import {
   isRemixedProject,
 } from "@/lib/domain/project";
 import type { ProjectRecord } from "@/lib/projects";
+import { useTranslation } from "@/lib/i18n/client";
+import { intlLocale } from "@/lib/i18n/types";
 import { stackChips } from "@/lib/pipeline/stack";
 
 export type ProjectProgressSummary = {
@@ -32,6 +36,7 @@ export function ProjectProgressCard({
   completedDebug,
   debugSessionCount,
 }: ProjectProgressSummary) {
+  const { lang, t } = useTranslation();
   const chips = project.stack ? stackChips(project.stack) : [];
   const failed = project.stage.startsWith("failed:");
   const isRemixed = isRemixedProject(project);
@@ -82,34 +87,38 @@ export function ProjectProgressCard({
         </ul>
       ) : (
         <p className="mt-3 text-sm text-muted-foreground">
-          Waiting to be read. Open it to run ingestion.
+          {t("project.awaitingRead")}
         </p>
       )}
 
       <div className={isRemixed ? "mt-5 grid gap-3 sm:grid-cols-2" : "mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"}>
         <PathwayProgress
           icon={Map}
-          label="Architecture map"
+          label={t("project.mapTitle")}
           value={overviewSections}
           max={OVERVIEW_SECTIONS.length}
-          suffix="sections read"
+          suffix={t("project.sectionsRead")}
         />
         <PathwayProgress
           icon={GraduationCap}
-          label="Foundations"
+          label={t("landing.pathway.foundations.name")}
           value={passedLessons}
           max={lessonCount}
-          suffix="lessons passed"
-          emptyLabel={project.stage === "ready" ? "No lessons available" : "Lessons not ready"}
+          suffix={t("project.lessonsPassed")}
+          emptyLabel={
+            project.stage === "ready"
+              ? t("project.noLessonsAvailable")
+              : t("project.lessonsNotReady")
+          }
         />
         {!isRemixed ? (
           <PathwayProgress
             icon={Bug}
-            label="Debug & Learn"
+            label={t("debug.title")}
             value={completedDebug}
             max={debugTotal}
-            suffix="sessions completed"
-            emptyLabel="No sessions yet"
+            suffix={t("project.sessionsCompleted")}
+            emptyLabel={t("project.noSessions")}
           />
         ) : null}
       </div>
@@ -125,7 +134,7 @@ export function ProjectProgressCard({
               />
             ) : null}
             <span className="truncate font-mono text-[0.6875rem] text-muted-foreground">
-              Updated {formatDate(project.updatedAt)}
+              {t("project.updated", { date: formatDate(project.updatedAt, lang) })}
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -138,7 +147,7 @@ export function ProjectProgressCard({
             ) : null}
             <Button asChild size="sm" variant="outline">
               <Link href={`/projects/${project.id}`}>
-                Open
+                {t("common.open")}
                 <ArrowRight aria-hidden="true" />
               </Link>
             </Button>
@@ -164,6 +173,7 @@ function PathwayProgress({
   suffix: string;
   emptyLabel?: string;
 }) {
+  const { t } = useTranslation();
   const percent = max > 0 ? Math.round((value / max) * 100) : 0;
 
   return (
@@ -173,7 +183,9 @@ function PathwayProgress({
         {label}
       </div>
       {max === 0 ? (
-        <p className="mt-3 text-xs text-muted-foreground">{emptyLabel ?? "Nothing to track yet"}</p>
+        <p className="mt-3 text-xs text-muted-foreground">
+          {emptyLabel ?? t("project.nothingToTrack")}
+        </p>
       ) : (
         <>
           <div className="mt-3 flex items-baseline justify-between gap-2">
@@ -185,7 +197,7 @@ function PathwayProgress({
           <div
             className="mt-2 h-1.5 overflow-hidden rounded-full bg-secondary"
             role="progressbar"
-            aria-label={`${label}: ${value} of ${max} ${suffix}`}
+            aria-label={t("project.progressAria", { label, value, max, suffix })}
             aria-valuemin={0}
             aria-valuemax={max}
             aria-valuenow={Math.min(value, max)}
@@ -198,6 +210,9 @@ function PathwayProgress({
   );
 }
 
-function formatDate(ms: number): string {
-  return new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(new Date(ms));
+function formatDate(ms: number, lang: "en" | "ru"): string {
+  return new Intl.DateTimeFormat(intlLocale(lang), {
+    month: "short",
+    day: "numeric",
+  }).format(new Date(ms));
 }

@@ -25,6 +25,9 @@ import { getUserProfile } from "@/lib/auth/users";
 import { emptyProgressDoc } from "@/lib/domain/progress";
 import { isRemixedProject } from "@/lib/domain/project";
 import { canExportPdf, effectivePlan } from "@/lib/domain/user";
+import { getDictionary } from "@/lib/i18n";
+import { getLocaleForUser } from "@/lib/i18n/server";
+import { intlLocale, type Locale } from "@/lib/i18n/types";
 import { getProgress } from "@/lib/lessons";
 import { getGuidebook, getProject, type ProjectRecord } from "@/lib/projects";
 
@@ -42,11 +45,14 @@ export default async function OverviewPage({ params }: { params: Promise<{ id: s
 
   if (!project) notFound();
 
+  const lang = await getLocaleForUser(profile?.preferredLanguage);
+  const { t, tCount } = getDictionary(lang);
+
   const [guidebook, progress] = await Promise.all([
     getGuidebook(project.id),
     getProgress(project.id, user.uid),
   ]);
-  if (!guidebook) return <MapMissing project={project} />;
+  if (!guidebook) return <MapMissing project={project} lang={lang} />;
 
   const safeProgress = progress ?? emptyProgressDoc();
   const badgeEarned = safeProgress.badges.includes("map-reader");
@@ -66,8 +72,10 @@ export default async function OverviewPage({ params }: { params: Promise<{ id: s
 
       <div className="mt-5 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="label-mono">Pathway 3 · Architecture</p>
-          <h1 className="mt-2 text-3xl sm:text-4xl">The map of {project.title}</h1>
+          <p className="label-mono">{t("overview.eyebrow")}</p>
+          <h1 className="mt-2 text-3xl sm:text-4xl">
+            {t("overview.title", { name: project.title })}
+          </h1>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <StageBadge stage={project.stage} />
             {project.remixedFrom ? (
@@ -77,7 +85,7 @@ export default async function OverviewPage({ params }: { params: Promise<{ id: s
               {project.owner}/{project.repo}
             </span>
             <span className="font-mono text-[0.6875rem] text-muted-foreground">
-              mapped {formatDate(guidebook.analyzedAt)}
+              {t("overview.mappedAt", { date: formatDate(guidebook.analyzedAt, lang) })}
             </span>
           </div>
         </div>
@@ -102,7 +110,12 @@ export default async function OverviewPage({ params }: { params: Promise<{ id: s
       </SpeechBubble>
 
       <OverviewPager
-        labels={["What", "Skill map", "Request", "Concepts"]}
+        labels={[
+          t("overview.tabWhat"),
+          t("overview.tabSkillMap"),
+          t("overview.tabRequest"),
+          t("overview.tabConcepts"),
+        ]}
       >
       <section
         aria-labelledby="summary-heading"
@@ -112,14 +125,14 @@ export default async function OverviewPage({ params }: { params: Promise<{ id: s
         <div className="flex items-center gap-2">
           <Sparkles className="size-4 text-primary" aria-hidden="true" />
           <h2 id="summary-heading" className="text-xl">
-            What this project is
+            {t("overview.whatTitle")}
           </h2>
         </div>
         <p className="mt-3 text-lg leading-relaxed text-foreground">
           <InlineText text={summary.whatItDoes} />
         </p>
         <div className="mt-4 rounded-2xl border border-border bg-card p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
-          <p className="label-mono">In plain words</p>
+          <p className="label-mono">{t("overview.inPlainWords")}</p>
           <p className="mt-2 text-[0.9375rem] leading-relaxed text-muted-foreground">
             <InlineText text={summary.plainSummary} />
           </p>
@@ -143,16 +156,15 @@ export default async function OverviewPage({ params }: { params: Promise<{ id: s
           <div className="flex items-center gap-2">
             <Lightbulb className="size-4 text-primary" aria-hidden="true" />
             <h2 id="concepts-heading" className="text-xl">
-              Concepts this codebase uses
+              {t("overview.conceptsTitle")}
             </h2>
           </div>
           <p className="font-mono text-[0.6875rem] tracking-[0.1em] text-muted-foreground uppercase">
-            {concepts.length} terms
+            {tCount("common.termsCount", concepts.length)}
           </p>
         </div>
         <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          These are the words the code assumes you already know. Each one is explained
-          using your own files, not a textbook.
+          {t("overview.conceptsBody")}
         </p>
 
         <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -161,20 +173,25 @@ export default async function OverviewPage({ params }: { params: Promise<{ id: s
               key={concept.id}
               className="flex flex-col rounded-2xl border border-border bg-card p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
             >
-              <p className="label-mono">Concept</p>
+              <p className="label-mono">{t("overview.concept")}</p>
               <h3 className="mt-1.5 text-lg tracking-[-0.02em]">{concept.term}</h3>
               <p className="mt-2 text-sm leading-relaxed text-card-foreground">
                 <InlineText text={concept.plainDefinition} />
               </p>
               <div className="mt-3 rounded-xl border-l-2 border-primary/70 bg-[#0e141b] px-3 py-2.5">
                 <p className="font-mono text-[0.625rem] tracking-[0.12em] text-muted-foreground uppercase">
-                  Why it matters here
+                  {t("overview.whyHere")}
                 </p>
                 <p className="mt-1 text-sm leading-relaxed text-[#a9bccb]">
                   <InlineText text={concept.whyItMatters} />
                 </p>
               </div>
-              <FileChipList files={concept.files} repoUrl={project.repoUrl} className="mt-3" />
+              <FileChipList
+                files={concept.files}
+                repoUrl={project.repoUrl}
+                lang={lang}
+                className="mt-3"
+              />
             </li>
           ))}
         </ul>
@@ -186,12 +203,12 @@ export default async function OverviewPage({ params }: { params: Promise<{ id: s
           <GekoAvatar mood="proud" size="sm" />
           <div>
             <p className="text-sm font-semibold text-foreground">
-              You can now name the big pieces of your own project.
+              {t("overview.readyTitle")}
             </p>
             <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
               {lessonsReady
-                ? "The Foundations lessons walk these same files one at a time, with quizzes."
-                : "The Foundations lessons will walk these same files one at a time."}
+                ? t("overview.readyBodyLessons")
+                : t("overview.readyBodyNoLessons")}
             </p>
           </div>
         </div>
@@ -199,14 +216,14 @@ export default async function OverviewPage({ params }: { params: Promise<{ id: s
           {lessonsReady ? (
             <Button asChild size="sm">
               <Link href={`/projects/${project.id}/learn`}>
-                Start the lessons
+                {t("overview.startLessons")}
                 <ArrowRight aria-hidden="true" />
               </Link>
             </Button>
           ) : null}
           <Button asChild variant="outline" size="sm">
             <Link href={`/projects/${project.id}`}>
-              Back to project
+              {t("overview.backToProject")}
               <ArrowRight aria-hidden="true" />
             </Link>
           </Button>
@@ -216,11 +233,12 @@ export default async function OverviewPage({ params }: { params: Promise<{ id: s
   );
 }
 
-function MapMissing({ project }: { project: ProjectRecord }) {
+function MapMissing({ project, lang }: { project: ProjectRecord; lang: Locale }) {
+  const { t } = getDictionary(lang);
   const failed = project.stage === "failed:architecture";
   const reason = failed
-    ? project.stageError ?? "The architecture map failed to build."
-    : "This project doesn't have an architecture map yet.";
+    ? project.stageError ?? t("overview.missingFailedBody")
+    : t("overview.missingBody");
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6">
@@ -229,7 +247,7 @@ function MapMissing({ project }: { project: ProjectRecord }) {
           <GekoAvatar mood="calm" size="lg" />
         </div>
         <h1 className="mt-4 text-2xl">
-          {failed ? "The map didn't make it" : "No map yet"}
+          {failed ? t("overview.missingFailedTitle") : t("overview.missingTitle")}
         </h1>
         <p
           className={
@@ -244,11 +262,11 @@ function MapMissing({ project }: { project: ProjectRecord }) {
           <Button asChild>
             <Link href={`/projects/${project.id}`}>
               <ArrowLeft aria-hidden="true" />
-              {failed ? "Retry the map" : "Back to project"}
+              {failed ? t("overview.retryMap") : t("overview.backToProject")}
             </Link>
           </Button>
           <Button asChild variant="outline">
-            <Link href="/projects">All projects</Link>
+            <Link href="/projects">{t("common.allProjects")}</Link>
           </Button>
         </div>
       </div>
@@ -256,8 +274,8 @@ function MapMissing({ project }: { project: ProjectRecord }) {
   );
 }
 
-function formatDate(ms: number): string {
-  return new Intl.DateTimeFormat("en", {
+function formatDate(ms: number, lang: Locale): string {
+  return new Intl.DateTimeFormat(intlLocale(lang), {
     month: "short",
     day: "numeric",
     hour: "numeric",

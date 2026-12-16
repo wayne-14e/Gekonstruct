@@ -1,7 +1,9 @@
 /**
- * PDF standard fonts only cover WinAnsi, so model prose (smart quotes, arrows,
- * em dashes) must be reduced to safe ASCII before drawing. These helpers are pure
- * and unit-tested; `pdf-generator.ts` owns the actual PDF document.
+ * PDF text preparation. The generator embeds JetBrains Mono (Latin + Cyrillic), so
+ * accents and Russian must survive instead of being stripped to ASCII. Only characters
+ * the bundled font cannot draw are replaced with a space.
+ *
+ * These helpers are pure and unit-tested; `pdf-generator.ts` owns the actual document.
  */
 
 const REPLACEMENTS: Record<string, string> = {
@@ -29,16 +31,36 @@ const REPLACEMENTS: Record<string, string> = {
   "\u00ae": "(R)",
   "\u00a9": "(C)",
   "\u2122": "(TM)",
+  "\u2713": "v",
+  "\u2714": "v",
+  "\u2705": "v",
 };
 
-/** Convert arbitrary model text to characters the standard PDF fonts can encode. */
+/**
+ * Characters covered by the bundled JetBrains Mono subset: printable ASCII plus
+ * Latin-1 / Latin Extended and Cyrillic. Emoji and exotic symbols become spaces.
+ */
+function isSupported(code: number): boolean {
+  if (code === 32) return true;
+  if (code >= 33 && code <= 126) return true;
+  if (code >= 0x00a1 && code <= 0x024f) return true;
+  if (code >= 0x0400 && code <= 0x04ff) return true;
+  if (code === 0x2116) return true; // №
+  return false;
+}
+
+/** Convert arbitrary model text to characters the embedded PDF font can draw. */
 export function sanitizePdfText(input: string): string {
-  const normalized = input.normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+  const normalized = input.normalize("NFC");
   let output = "";
 
   for (const char of normalized) {
-    if (char === "\n" || char === "\t") {
-      output += char === "\t" ? " " : "\n";
+    if (char === "\n") {
+      output += "\n";
+      continue;
+    }
+    if (char === "\t") {
+      output += " ";
       continue;
     }
     const replacement = REPLACEMENTS[char];
@@ -47,7 +69,7 @@ export function sanitizePdfText(input: string): string {
       continue;
     }
     const code = char.codePointAt(0) ?? 0;
-    output += code >= 32 && code <= 126 ? char : " ";
+    output += isSupported(code) ? char : " ";
   }
 
   return output;

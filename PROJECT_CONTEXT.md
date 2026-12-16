@@ -139,8 +139,8 @@ debug quiz uses the same dot markers as Foundations. Firestore rules were deploy
 page-level traffic/Core Web Vitals telemetry; product analytics remain the Firestore event
 documents described below.
 
-Design system live (redesigned 2026-11-13): dark IDE surface (`#0b0f14`), Space Grotesk
-for all UI + display with JetBrains Mono for labels, file paths and code (no serif/italic
+Design system live (redesigned 2026-11-13, font updated 2026-12-16): dark IDE surface (`#0b0f14`), Onest (Latin + Cyrillic)
+for all UI + display with JetBrains Mono (Latin + Cyrillic) for labels, file paths and code (no serif/italic
 anywhere), lime `#5be000` primary with chunky 3px-edge buttons, chameleon-skin gradient
 reserved for the brand mark and XP moments,
 `GekoMark`/`GekoBadge`/`GekoAvatar`/`SpeechBubble`.
@@ -1019,10 +1019,35 @@ Append-only. Newest last.
   stays in the language reviewers expect; the shared header, footer, skip link, "back"
   links and support line still localize. Rejected: translating legal text now (requires a
   second legal review and creates ambiguity about which version governs).
+- **2026-12-16 — Main UI/display font switched from Space Grotesk to Onest (Latin + Cyrillic).**
+  Space Grotesk lacks Cyrillic glyphs, causing Russian UI copy to fall back to the browser's
+  default serif font. Replaced `Space_Grotesk` with `Onest` (`subsets: ["latin", "cyrillic"]`,
+  weights `400/500/600/700`, `--font-onest`) in `src/app/layout.tsx`, added `"cyrillic"` to
+  `JetBrains_Mono` subsets, updated `--font-sans` and `--font-heading` in `src/app/globals.css`
+  (with explicit sans-serif fallbacks), and updated `design-system.md` and `docs/smm/design-system.md`.
+  Rejected: keeping Space Grotesk for Latin and mixing a separate Cyrillic fallback font
+  (inconsistent letterforms/metrics across languages).
 
 ## Change Log
 
 Newest first.
+
+- **2026-12-16 — Replace Space Grotesk with Onest for consistent EN/RU typography.**
+  Files: `src/app/layout.tsx`, `src/app/globals.css`, `design-system.md`,
+  `docs/smm/design-system.md`.
+  Why: Space Grotesk has no Cyrillic support, so switching to Russian caused headings and UI
+  text to fall back to a serif font.
+  What:
+  - Swapped `Space_Grotesk` (`--font-space-grotesk`) for `Onest` (`--font-onest`, subsets
+    `["latin", "cyrillic"]`, weights `400/500/600/700`) in `src/app/layout.tsx`, and added
+    `"cyrillic"` to `JetBrains_Mono` subsets.
+  - Updated `--font-sans` and `--font-heading` in `src/app/globals.css` to use
+    `var(--font-onest), ui-sans-serif, system-ui, sans-serif` (and `var(--font-jetbrains), ui-monospace, monospace` for `--font-mono`).
+  - Replaced Space Grotesk references with Onest in `design-system.md` and
+    `docs/smm/design-system.md`.
+  How to verify: switch language to Russian (`RU`) on `/projects` or `/dashboard` and confirm
+  headings, navigation, and body text render in Onest (geometric sans-serif) rather than a
+  serif fallback.
 
 - **2026-12-16 — Full English/Russian localization (UI, prompts, PDF) without URL changes.**
   Files: `src/lib/i18n/{types,en,ru,index,client,server,cookie,plans}.ts` (new),

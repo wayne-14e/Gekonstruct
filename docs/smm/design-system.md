@@ -119,7 +119,7 @@ For a typical post:
 
 | Role | Family | Notes |
 |---|---|---|
-| Display + UI | **Space Grotesk** | 700 for headlines, 500/600 for UI, 400 for body |
+| Display + UI | **Onest** | 700 for headlines, 500/600 for UI, 400 for body |
 | Code + labels | **JetBrains Mono** | 400/500/700; paths, metrics, labels, code, hashtags |
 
 Both are open-source and already used in the app. Do not substitute Inter, Roboto, Arial or a
@@ -135,7 +135,7 @@ serif. Do not use italics anywhere.
 
 ### 3.3 Body rules
 
-- Space Grotesk 400/500, 15–17px in app; 28–36px on a 1080×1350 post.
+- Onest 400/500, 15–17px in app; 28–36px on a 1080×1350 post.
 - Line-height 1.55–1.65.
 - Keep paragraphs under 3 lines on image.
 - Use `text-wrap: pretty` in the app; on social, break lines manually for rhythm.
@@ -152,12 +152,12 @@ serif. Do not use italics anywhere.
 | Element | Size |
 |---|---|
 | Eyebrow / category | 24–28px mono uppercase |
-| Headline | 76–112px Space Grotesk 700 |
-| Subhead | 36–44px Space Grotesk 500 |
-| Body | 30–34px Space Grotesk 400 |
+| Headline | 76–112px Onest 700 |
+| Subhead | 36–44px Onest 500 |
+| Body | 30–34px Onest 400 |
 | Code / path chip | 22–26px JetBrains Mono |
 | Hashtag pill | 22–26px JetBrains Mono uppercase |
-| Wordmark | 28–34px Space Grotesk 700 |
+| Wordmark | 28–34px Onest 700 |
 
 Never let text touch the outer 64px (portrait) or 80px (story).
 
@@ -169,7 +169,7 @@ Never let text touch the outer 64px (portrait) or 80px (story).
 
 - **Badge:** a lime rounded square (`#5BE000`, radius 8–10px) with Geko drawn in dark ink
   (`#08140A`), plus a 2–3px darker lime bottom edge (`#3C9C00`).
-- **Wordmark:** “Gekonstruct” in Space Grotesk 700, tight tracking, foreground `#E8F0F6`.
+- **Wordmark:** “Gekonstruct” in Onest 700, tight tracking, foreground `#E8F0F6`.
 - **Clear space:** at least the height of the badge on all sides.
 - **Minimum size:** 24px badge / 120px full lockup for legibility.
 
@@ -231,7 +231,7 @@ Mirror the app component:
 
 - Dark card `#121821`, 1px `#253041` border, radius 12–16px, top-left corner tighter (4px).
 - Mono label **GEKO** in the top-left, 10–12px, uppercase, 0.14em tracking, muted.
-- Body 24–30px Space Grotesk, 1–2 short sentences, max ~12 words on image.
+- Body 24–30px Onest, 1–2 short sentences, max ~12 words on image.
 - A small tail or overlap pointing to Geko.
 - One 🦎 maximum per post, optionally at the end of the bubble line.
 
@@ -613,7 +613,7 @@ Geko explains why it matters.
 **Design**
 
 - [ ] Dark IDE aesthetic, `#0B0F14` family — not pure black, not light mode.
-- [ ] Space Grotesk headline, JetBrains Mono labels/paths, no serif/italic.
+- [ ] Onest headline, JetBrains Mono labels/paths, no serif/italic.
 - [ ] Lime accent used sparingly; one glow, not five.
 - [ ] Geko present, in character, actively explaining.
 - [ ] App window / path chip / progress / code artifact included.
@@ -730,8 +730,8 @@ LIME         #5BE000     LIME EDGE #3C9C00     ON LIME   #08140A
 TEAL         #2DD4BF     AMBER     #FFC53D     VIOLET    #A78BFA
 DANGER       #FF7A70
 
-DISPLAY      Space Grotesk 700, -0.03em
-BODY         Space Grotesk 400/500
+DISPLAY      Onest 700, -0.03em
+BODY         Onest 400/500
 MONO         JetBrains Mono 400/500/700
 
 RADIUS       14px base · 6px chips · 8px buttons · 16–24px windows

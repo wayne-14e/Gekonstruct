@@ -137,6 +137,7 @@ export const en = {
   "landing.terminal.stack": "next · react · firestore · tailwind",
   "landing.terminal.architecture": "6 layers · 9 concepts",
   "landing.terminal.lessons": "8 lessons · quizzes ready",
+  "landing.badge.producthunt": "Featured on Product Hunt",
   "landing.badge.indie": "Listed on IndieTools",
   "landing.badge.fazier": "Featured on Fazier",
 

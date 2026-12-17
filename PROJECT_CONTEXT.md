@@ -147,7 +147,7 @@ reserved for the brand mark and XP moments,
 
 Landing page is a signed-out-only surface: a centred hero (badge, display headline,
 short subtitle, two CTAs, limits line) above a full-width sample-pipeline window with
-mac-style red/yellow/green dots, followed by the pathways, how-it-works and closing CTA (with the IndieTools and Fazier listing badges centred below it on elevated plates).
+mac-style red/yellow/green dots, followed by the pathways, how-it-works and closing CTA (with the Product Hunt listing badge rendered directly, then the IndieTools and Fazier listing badges on elevated plates, centred below it).
 Signed-in visitors are redirected to `/dashboard`; signing out returns them to `/`.
 
 **Bilingual EN/RU — done (2026-12-16).** The product can now be used in English or
@@ -1031,6 +1031,26 @@ Append-only. Newest last.
 ## Change Log
 
 Newest first.
+
+- **2026-12-17 — Add the Product Hunt listing badge to the landing page.**
+  Files: `src/app/page.tsx`, `src/lib/i18n/en.ts`, `src/lib/i18n/ru.ts`, `PROJECT_CONTEXT.md`.
+  Why: the product is now listed on Product Hunt, and the landing page closing CTA already
+  carries directory social proof (IndieTools, Fazier).
+  What:
+  - Added the official Product Hunt `featured.svg` badge (`post_id=1340034`, `theme=light`)
+    as the first badge in the row, before IndieTools and Fazier. It links to
+    `https://www.producthunt.com/products/gekonstruct` in a new tab with
+    `rel="noopener noreferrer"` and is lazy-loaded/async-decoded like the other badges.
+  - Because the badge is light-themed with its own white card and coral border, it renders
+    directly on the page background via a new `LIGHT_BADGE_LINK_CLASS` (rounded 10px,
+    hover lift, focus ring) instead of the dark elevated plate used by the other two badges.
+  - Added the localized `landing.badge.producthunt` alt text to both dictionaries
+    ("Featured on Product Hunt" / "На Product Hunt").
+  How to verify: open `/` signed out, scroll past the **Ready when your repo is.** card and
+  confirm the Product Hunt badge is first, followed by IndieTools and Fazier, all centred and
+  vertically aligned; click the Product Hunt badge to confirm it opens the product page in a
+  new tab. Switch to Russian and confirm the alt text resolves from `ru.ts`.
+  `npx tsc --noEmit`, `npm run lint` and `npx vitest run` (231/231 across 30 files) pass.
 
 - **2026-12-16 — Replace Space Grotesk with Onest for consistent EN/RU typography.**
   Files: `src/app/layout.tsx`, `src/app/globals.css`, `design-system.md`,

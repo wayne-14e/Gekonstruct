@@ -136,6 +136,7 @@ export const ru: Dictionary = {
   "landing.terminal.stack": "next · react · firestore · tailwind",
   "landing.terminal.architecture": "6 слоёв · 9 концепций",
   "landing.terminal.lessons": "8 уроков · квизы готовы",
+  "landing.badge.producthunt": "На Product Hunt",
   "landing.badge.indie": "На IndieTools",
   "landing.badge.fazier": "На Fazier",
 

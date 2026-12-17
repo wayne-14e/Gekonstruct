@@ -43,10 +43,14 @@ const PATHWAYS = [
 
 const STEP_KEYS = ["step1", "step2", "step3", "step4"] as const;
 
-// The directory badges are dark/white artwork shipped without frames, so both sit on the
-// same elevated plate to stay legible against the page background.
+// The IndieTools and Fazier badges ship without frames, so both sit on the same elevated
+// plate to stay legible against the page background. The Product Hunt badge is light-themed
+// with its own white card and coral border, so it renders directly instead of on a plate.
 const BADGE_LINK_CLASS =
   "inline-flex rounded-xl border border-[#2e3d52] bg-[#1a2230] p-1.5 shadow-[0_14px_28px_-22px_rgba(0,0,0,0.95)] transition-transform hover:-translate-y-0.5 hover:border-[#3f5570] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
+
+const LIGHT_BADGE_LINK_CLASS =
+  "inline-flex overflow-hidden rounded-[10px] shadow-[0_14px_28px_-22px_rgba(0,0,0,0.95)] transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
 
 export default async function LandingPage() {
   const user = await getCurrentUser();
@@ -283,10 +287,27 @@ export default async function LandingPage() {
                 </div>
               </div>
 
-              {/* The IndieTools PNG is borderless black and would vanish into the page, so both
-                  badges share one elevated plate to keep the row visually consistent. */}
+              {/* The IndieTools PNG is borderless black and would vanish into the page, so the
+                  two dark badges share one elevated plate. Product Hunt is light-themed and
+                  carries its own white card, so it sits directly on the background. */}
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3 sm:mt-8">
                 {/* eslint-disable @next/next/no-img-element -- third-party static badge images; not worth remote-pattern config or image optimisation */}
+                <a
+                  href="https://www.producthunt.com/products/gekonstruct?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-gekonstruct"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={LIGHT_BADGE_LINK_CLASS}
+                >
+                  <img
+                    src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1340034&theme=light&t=1797480132579"
+                    alt={t("landing.badge.producthunt")}
+                    width={250}
+                    height={54}
+                    loading="lazy"
+                    decoding="async"
+                    className="block h-auto w-[250px]"
+                  />
+                </a>
                 <a
                   href="https://www.indietools.app/products/gekonstruct"
                   target="_blank"

@@ -9,17 +9,25 @@ export function Logo({
   className,
   href = "/",
   showWordmark = true,
+  size = "default",
 }: {
   className?: string;
   href?: string | null;
   showWordmark?: boolean;
+  size?: "default" | "lg";
 }) {
   const { t } = useTranslation();
+  const isLg = size === "lg";
   const content = (
-    <span className={cn("inline-flex items-center gap-2.5", className)}>
-      <GekoBadge />
+    <span className={cn("inline-flex items-center", isLg ? "gap-3" : "gap-2.5", className)}>
+      <GekoBadge className={isLg ? "size-13 rounded-xl" : undefined} />
       {showWordmark ? (
-        <span className="font-display text-[1.0625rem] tracking-[-0.03em] text-foreground">
+        <span
+          className={cn(
+            "font-display tracking-[-0.03em] text-foreground",
+            isLg ? "text-[2rem]" : "text-[1.0625rem]",
+          )}
+        >
           Gekonstruct
         </span>
       ) : null}

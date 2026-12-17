@@ -1,0 +1,239 @@
+# Building blocks
+
+`runtime/trailerkit.js` and `runtime/trailerkit.css` give a video page its camera, cursor, text motion, UI motion, transitions and soundtrack. A page then only has to describe its product UI (as HTML and CSS) and its timeline. [examples/starter/index.html](example.html) uses every block.
+
+## Page skeleton
+
+```html
+<link rel="stylesheet" href="runtime/trailerkit.css">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="runtime/trailerkit.js"></script>
+
+<div class="tk-stage">
+  <div class="tk-world"> <!-- product UI; the camera moves this layer --> </div>
+  <div class="tk-hud">   <!-- captions and end card; fixed to the screen --> </div>
+</div>
+
+<script>
+const reel = Trailerkit.create({ duration: 24 });
+reel.backdrop();
+reel.start(() => {
+  // schedule everything here, in seconds
+  reel.caption('#c1', 0.4, 2.5);
+});
+</script>
+```
+
+Both files are classic scripts, not modules, so the page also works when opened straight from disk. All timings are absolute seconds on one GSAP timeline (`reel.tl`); anything GSAP can do, you can add to it.
+
+**Rules that keep renders identical:** schedule everything on `reel.tl` (no `setTimeout`, CSS animations or `Math.random`; use `reel.rng(seed)`), and measure layout with `reel.rect()` inside the `start()` callback, where the camera is at rest.
+
+## `Trailerkit.create(options)`
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `duration` | required | Length in seconds. |
+| `style` | `classic` | The directing preset: `classic`, `keynote`, `pitch` or `hype`. See [Styles](#styles). |
+| `width`, `height` | `1920`, `1080` | Frame size. Use `1080`×`1920` for vertical video. |
+| `breathe` | the style's (`0.006` for classic) | Slow camera "breathing" (scale wobble); `0` turns it off. |
+| `score` | the style's tempo and mood, then resolve for the last 5.5 s | Generated music, or `false` for none. See [Score](#score). |
+| `music` | `{ mode: 'generate' }` | Default music choice; see [page-contract.md](page-contract.md#music-and-effects). |
+
+## Layout and camera
+
+| Call | What it does |
+| --- | --- |
+| `rect(target)` | World-space `{x, y, w, h, cx, cy}` of an element or selector. |
+| `pt(target, {dx, dy})` | A point: an element's centre, or `{x, y}`, offset by `dx`/`dy`. |
+| `camera.set(target, {zoom, dx, dy})` | Frame `target` from the first frame. |
+| `camera.move(at, dur, target, {zoom, dx, dy, ease})` | Move/zoom the camera to `target`. |
+| `camera.reset(at, dur)` | Back to the whole stage. |
+| `camera.punch(at, target, {zoom, dur, sound})` | A fast punch-in that lands hard (zoom 1.3, 0.35 s, `expo.out`); for `hype`. |
+
+## Cursor
+
+| Call | What it does |
+| --- | --- |
+| `cursor.place(at, target)` | Jump there (use `at = 0` for the starting spot). |
+| `cursor.show(at)` / `cursor.hide(at)` | Fade in/out. |
+| `cursor.move(at, dur, target, {dx, dy, ease})` | Glide there; the arrow's tip lands on the point. |
+| `cursor.click(at, target, {dx, dy})` | Press, ripple and click sound. |
+
+## Styles
+
+`create({ style })` sets the defaults of the blocks below and adds the class `tk-style-<name>` to the stage, which sets the caption type. Options you pass explicitly win. How to direct each style (story, pacing, caption length) is in the skill's `styles.md`.
+
+| | `classic` | `keynote` | `pitch` | `hype` |
+| --- | --- | --- | --- | --- |
+| Caption enter / exit | `up` / `up`, pocket | `rise` / `fade` | `cut` / `cut` | `slam` / `cut` |
+| Caption type | 500 | 600, tight, larger `lg`/`xl` | 700, left-aligned | 800, very tight, `.caps` |
+| Camera ease | `power2.inOut` | `expo.inOut` | `power3.inOut` | `expo.inOut`, plus `camera.punch` |
+| `appear` | y 40, 0.6 s | y 70, scale 0.96, 1.2 s | 0.2 s, no movement | scale 0.86, 0.35 s |
+| `wipe` | `sweep` | `fade` | `cut` | `slam` |
+| Grain / breathe | 0.07 / 0.006 | 0.04 / 0.003 | 0.05 / 0 | 0.09 / 0.01 |
+| Score | 96 bpm, `lift`, `pop` | 72 bpm, `air`, `cinematic` | 100 bpm, `lift`, `lofi` | 124 bpm, `drive`, `trap` |
+| Effects level | 100% | 55% | 90% | 100% |
+
+`studio` uses captions `rise` / `cut` (800, `plate` over UI), `expo.inOut`, `appear` scale 0.92 in 0.5 s, `wipe` `slam`, grain 0.05, breathe 0.008, 120 bpm `drive` in the `garage` genre, effects 100%; its transitions and 3D blocks come from `fx.js` (below).
+
+`Trailerkit.STYLES` lists the names; `reel.style` is the page's style.
+
+## Text
+
+| Call | What it does |
+| --- | --- |
+| `caption(el, at, out, {enter, exit, pocket})` | A line on the hud. `enter`: `up` `left` `right` `words` `fade` `rise` `slam` `cut`. `exit`: `up` `down` `left` `fade` `cut`. Both default to the style's. `out = null` keeps it. Text in `.txt` spans animates; icons and other children just appear. A soft paper "pocket" keeps it readable over busy UI (`pocket: false` to drop it). |
+| `title(el, at, {enter})` | Same motion for any element, without a pocket, and it stays. |
+| `kinetic(el, at, out, {every, enter, sound})` | Kinetic type: the element's words land one at a time in the same spot, each replacing the last, `every` seconds apart (default one beat of the score). The last stays until `out` (`null` keeps it). Returns when the last word lands. |
+| `type(el, text, at, {dur, cps, hide})` | Types text with key sounds; `hide` hides a placeholder. Returns the end time. |
+| `text(el, at, value)` | Changes an element's text at `at` (a status, a count, a label); scrubbing back restores it. GSAP's `tl.set` can't do this. |
+| `blink(el, at, until)` | Blinks a caret. |
+| `stream(el, at, dur)` | Reveals the element's words one by one, like a streamed AI answer. |
+| `count(el, at, dur, from, to, {format})` | Counts a number up. |
+| `marker(el, at, {dur})` | Highlighter sweep over an element with class `tk-marker`. |
+
+Caption sizes: add `sm`, `lg` or `xl`; `center` centres it horizontally. `caps` sets it in capitals, and `plate` puts it on a solid accent block (for captions over busy or light UI without a pocket). `<span class="tk-eyebrow">Problem</span>` before the `.txt` span adds a small uppercase label above the line. Use it rarely: a label, a caption and a body line in one frame read as a slide (see the review checklist).
+
+## UI motion
+
+| Call | What it does |
+| --- | --- |
+| `appear(el, at, {y, scale, dur, sound})` | Rises into place; hidden until `at`, then shown even if CSS sets `visibility: hidden`. `sound: 'whoosh'` adds a whoosh. |
+| `pop(el, at, {x, y, soft})` | Pops in (menus, toasts, popovers) with a pop sound; hidden until `at`, then shown like `appear`. |
+| `vanish(el, at, {y, dur})` | Fades out. |
+| `press(el, at)` | Button press with a click sound. |
+| `draw(path, at, dur)` | Draws an SVG path or line (charts). |
+| `flash(at, target)` | White camera flash over an element (a screenshot or snip). |
+
+## Frames
+
+Write the markup, and `create()` adds the window chrome:
+
+```html
+<div class="tk-browser" data-url="acme.example/dashboard"> …page… </div>
+<div class="tk-window" data-title="Settings"> …app… </div>
+<div class="tk-terminal" data-title="~/acme"><div class="tk-term-body"></div></div>
+```
+
+`terminal(el)` returns `{ cmd(at, text, {prompt, dur}), out(at, lines, {stagger, sound}), clear(at) }`. `cmd` types a command and returns when it finishes; `out` prints lines, which may contain `<span class="tk-ok|tk-dim|tk-warn|tk-err">`; `clear` empties the screen.
+
+A full-screen terminal UI (a TUI, an interactive prompt) goes in its own `position:absolute` layer inside the terminal, over `.tk-term-body`, with one hidden child per screen state that you switch with `tl.set(el, {display: …}, at)`. See how `examples/fzf` shows fzf narrowing as each key is typed.
+
+## Key caps
+
+```html
+<div class="tk-keys" id="keys" style="left:50%;top:470px;transform:translateX(-50%)"><span>Ctrl</span><span>R</span></div>
+```
+
+Show them with `pop('#keys', at)` just before the shortcut's effect, and `vanish('#keys', at)` before the result appears, so they never cover it.
+
+## Video clips
+
+```html
+<video id="rec" src="assets/recording.webm"></video>
+```
+
+`clip(el, at, {from, dur, rate})` plays a `<video>` in sync with the timeline: from `at` for `dur` seconds, starting `from` seconds into the file. Renders seek it to the exact time of every frame, so it never drifts; previews just play it. Use it for real screen recordings or a finished video inside a frame. WebM (VP9) is the safest format in headless browsers; the clip's own audio is ignored.
+
+## Transitions and backdrop
+
+| Call | What it does |
+| --- | --- |
+| `wipe(at, {kind, color, dur})` | Covers the screen to cut to the end card. `kind`: `sweep` (the accent sweeps across), `fade` (through the paper colour), `cut` (paper, instantly), `slam` (the accent closes in from the middle); defaults to the style's. |
+| `backdrop({grain})` | Two slow light pools and moving film grain behind everything. |
+
+## Studio effects
+
+`runtime/fx.js` and `fx.css` add the motion-design blocks the `studio` style uses. They work in any style. Load them after the core and install them on the reel:
+
+```html
+<link rel="stylesheet" href="trailerkit/runtime/fx.css">
+<script src="trailerkit/runtime/fx.js"></script>
+<script> const reel = Trailerkit.create({ style: 'studio', duration: 34 }); const fx = TrailerkitFX.install(reel); </script>
+```
+
+| Call | What it does |
+| --- | --- |
+| `fx.typeline(target, text, at, out, {cps, lead})` | Types a headline into the target's `.txt` with a thick bar cursor that blinks before and after; hides it at `out`. Returns when typing ends. |
+| `fx.stairs(at, {dur, steps, dir, colors})` | Staircase wipe: bands with stepped edges cross the screen in the accent, white and `--tk-second`. `dir: -1` runs left to right. Returns `{ mid, end }`: swap scenes at `mid`. |
+| `fx.dots(at, {x, y, size, color, dur})` | Halftone transition: dots grow from (x, y) until they cover the screen, then shrink away to reveal. Returns `{ mid, end }`. |
+| `fx.burst(at, {x, y, rays, color, bg, dur})` | Speedlines fly out from a point over an optional flash of `bg`. |
+| `fx.tilt(target, at, dur, from, to, {ease, persp})` | Turns an element in 3D between poses `{ rx, ry, rz, z, x, y, scale }` (degrees, px). |
+| `fx.orbit(target, at, dur, {color, turns, tilt, pad, behind})` | Two glowing streaks orbit the element on a tilted ellipse, passing behind it so they frame it without crossing its text. `behind: false` draws a flatter ring in front, for windows with nothing to read. The camera carries it. |
+| `fx.extrude(target, {depth, side, glow})` | Makes text a solid 3D block with stacked offset layers in `side` (default `--tk-second`). |
+| `fx.swing(target, at, {dur, ry, rx, z})` | The element swings in from a 3D angle and settles (use on extruded titles). |
+| `fx.cubes(container, {n, seed, colors, size})` | Floating, turning 3D cubes in the brand colours near the container's edges. |
+| `fx.tiles(target, at, {stagger})` | Each character snaps in inside its own accent box, like a decoded string. |
+| `fx.pill(target, at)` | A rounded chip opens from its centre: a tagline, a URL, an install command. |
+| `fx.halftone({fade})` | A dotted gradient field in `--tk-second` behind the stage. `fade: 'dark'` for product scenes. Or add `<div class="tkfx-halftone">` (or `tkfx-halftone dark`) inside a scene. |
+
+Theme: `--tk-second` (the second brand colour) and `--tk-glow` (the light ring). Under `tk-style-studio`, `.tk-marker` is a solid accent bar with dark text. When scenes are full-frame layers, switch them with `opacity`, not `visibility`: `fx.tiles` and `fx.swing` make their own element visible, which shows through a hidden parent.
+
+## Theme
+
+For a dark product add `class="tk-stage dark"`: dark paper, light ink, a dark caption pocket and grain that shows on black. Then override CSS variables on `.tk-stage`: `--tk-ink`, `--tk-paper`, `--tk-accent`, `--tk-mark` (highlighter), `--tk-pocket`, `--tk-glow-1`, `--tk-glow-2`, `--tk-sans`, `--tk-display` (captions), `--tk-mono`.
+
+## Sound
+
+Most blocks add their own effects. Add more with `sfx(type, at, opts)`:
+
+`click` · `key` · `pop` (`soft`) · `marker` (`dur`, `big`) · `whoosh` (`dur`) · `swell` (`dur`) · `fly` · `fold` · `shutter` · `fall` · `rise` (`up`) · `chime`
+
+## Score
+
+The generated score is a sequence of sections:
+
+```js
+Trailerkit.create({
+  duration: 24,
+  score: { bpm: 96, key: 'F', sections: [
+    { at: 0,   mood: 'tense' },   // the problem: two dark chords
+    { at: 5.2, mood: 'lift' },    // the product: I–iii–vi–IV, plucks, kick after ~3 s, hats after ~5 s
+    { at: 19,  mood: 'resolve' }, // the end card: bright tonic, with a riser into it
+  ] },
+});
+```
+
+Moods:
+
+| Mood | Sound | Use it for |
+| --- | --- | --- |
+| `tense` | two dark, slow chords | the problem |
+| `lift` | I–iii–vi–IV, plucks; kick after ~3 s, hats after ~5 s | a calm product story |
+| `build` | filtered arpeggio opening up, snare roll speeding up, riser | the seconds before a drop (a cold open) |
+| `drive` | four-on-the-floor kick, claps, bassline, arpeggio, pumping pad; a crash when it follows `build` | an energetic product story, 110–124 bpm |
+| `air` | soft pads and sparse bells, no drums | a calm product film (`keynote`), 66–80 bpm |
+| `resolve` | bright tonic (softer after `drive`, a bell after `air`) | the end card |
+| `none` | silence | — |
+
+`bpm` is 60–180 (one decimal is kept). `key` is a note name: `C`, `C#`, `Db` … `B`, with `♯` and `♭` accepted too. `scale` is `'major'` (default) or `'minor'`; in minor the chords move to the same key's minor (I→i, IV→iv, V→VII, vi→VI and so on). A key like `'F# minor'` or `'am'` sets the scale as well. An unknown key or scale throws. Line sections up with your story beats, and let the end card start on a `resolve`.
+
+**Drop.** `drop` is the time in seconds where the score hits. Half a beat before it the music cuts out (the effects keep playing); on it comes an impact in the genre's own sound, and the full arrangement plays from there. If no section starts at the drop, a `drive` section is added there. Use it on a `build` → `drive` change, and put your biggest cut on the same frame.
+
+**Snap.** `snap` is `'bar'`, `'beat'` or `false`: mood changes move to the nearest bar (or beat) of a grid counted from the drop, so sections land on the music's downbeats even if your times are a little off. It defaults to `'bar'` when there's a drop or more than 3 sections, and to off otherwise.
+
+```js
+score: { bpm: 128, key: 'A', scale: 'minor', drop: 9.4, sections: [
+  { at: 0, mood: 'build' }, { at: 9.4, mood: 'drive' }, { at: 24.5, mood: 'resolve' },
+] }
+```
+
+**From a reference track.** `trailerkit music song.mp3 --duration 30 --style hype` (the genre is matched to the song's tempo, key and tone; add `--genre` to choose it, `--bpm` to set the tempo yourself, `--start` to pick the part of the song, `--json` for machine output) analyses a song locally and prints a `score` object in this shape (`bpm`, `key`, `scale`, `genre`, `sections`, `drop`) following the song's tempo, key, sections and drop, plus the strong-beat times to cut on. Without `--start` it picks the part of the song that puts its biggest moment about a third of the way into the video: a drop into the loudest section, else any drop, else the first rise to the loudest section. The printed `ref.start` says where. Loud commercial masters, which barely change level, are measured against their own loudest part. The analysis also reports how sure it is: when `confidence.bpm` is below 0.15 (no drums, or loose timing), the score keeps the style's own tempo and genre and takes only the key, scale, energy and drop. `confidence.pulse`, the share of beats that carry an attack, is for information only.
+
+How close it gets, measured on trailerkit's own generated scores in all five genres (`tests/fixtures-gen/roundtrip.mjs`): the drop within 0.5 s in 20 of 20; the tempo within 1.5 bpm in 16 of 20 (the misses are three 140 bpm half-time scores read as 70, and a drumless cinematic one; pass `--bpm` for those); the key exactly right in 13 of 20, with the rest on a closely related key (the relative minor or major, a neighbouring chord, or the fifth). Only the structure is used: no audio or melody from the song. `trailerkit render page.html --music-ref song.mp3` applies the same analysis at render time, overriding the page's score through `window.__trailerkitScore`; the page's own `score` is the fallback when you open it in a browser.
+
+**Genres.** `genre` picks the band that plays the moods. Each style sets its own, and `score: { genre: 'lofi', … }` overrides it. Every genre plays every mood, so the sections stay the same; the table of moods above describes `pop`. An unknown genre is an error, and `Trailerkit.GENRES` lists them.
+
+| Genre | Default for | Sound |
+| --- | --- | --- |
+| `pop` | `classic` | warm pad, plucked arpeggio, four-on-the-floor kick and hats (the original sound) |
+| `cinematic` | `keynote` | felt-piano broken chords over slow string swells and a sub drone; low cinematic hits instead of drums |
+| `lofi` | `pitch` | swung boom-bap beat (from the second bar), Rhodes ninth chords with a tape wobble, vinyl crackle |
+| `trap` | `hype` | half-time snare on 3, saturated 808s that glide up an octave every 4th bar, hi-hat triplet and 32nd rolls, a dark bell lead in `drive`; `build` ends on a half-beat of silence before the drop |
+| `garage` | `studio` | UK garage 2-step: shuffled kick and clap, rim ghosts, organ-stab chords, hopping sub bass, chopped "oh/ah" vocals in `drive`; filter-swept organ in `build` |
+
+**Cut on the beat.** `beat(n, from)` and `bar(n, from)` return the time of the n-th beat or bar after `from`, on the score's tempo: `wipe(bar(10))` lands the wipe on the downbeat of bar 10. At 118 bpm a bar is 2.03 s.
+
+## Credits
+
+The text-motion helpers are adapted from the [Bang Motion](https://github.com/bangtutorial/bang-motion) skill starter (MIT). See [NOTICE](https://github.com/bangtutorial/bang-motion).

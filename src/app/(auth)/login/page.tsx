@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { safeNextPath } from "@/lib/nav";
-import { GekoMark } from "@/components/brand/geko-mark";
 import { Logo } from "@/components/brand/logo";
 import { SpeechBubble } from "@/components/brand/speech-bubble";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -37,18 +36,18 @@ export default async function LoginPage({
       <div className="relative flex min-h-dvh flex-col">
         <div className="field-grid absolute inset-0 -z-10 opacity-50 [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]" />
 
-        <header className="mx-auto flex h-14 w-full max-w-6xl items-center px-4 sm:px-6">
-          <Logo />
-        </header>
+        <main
+          id="main"
+          className="flex flex-1 flex-col items-center justify-center gap-8 px-4 py-10 sm:gap-10"
+        >
+          <div className="animate-rise flex justify-center">
+            <Logo size="lg" className="scale-125" />
+          </div>
 
-        <main id="main" className="flex flex-1 items-center justify-center px-4 py-10">
           <div className="grid w-full max-w-4xl grid-cols-1 gap-10 lg:grid-cols-[1fr_0.85fr] lg:items-center">
             <section className="animate-rise rounded-2xl border border-border bg-card p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_28px_60px_-45px_rgba(0,0,0,1)] sm:p-8">
               <p className="label-mono">{t("login.eyebrow")}</p>
               <h1 className="mt-2 text-3xl sm:text-4xl">{t("login.title")}</h1>
-              <p className="mt-3 text-[0.9375rem] leading-relaxed text-muted-foreground">
-                {t("login.body")}
-              </p>
 
               <div className="mt-6">
                 <GoogleSignInButton next={next} />
@@ -71,7 +70,7 @@ export default async function LoginPage({
 
             <aside className="animate-rise space-y-4 [animation-delay:120ms]">
               <div className="flex items-center gap-3">
-                <GekoMark className="size-10 text-primary" />
+                {/* <GekoMark className="size-10 text-primary" /> */}
                 <p className="font-mono text-[0.6875rem] tracking-[0.14em] text-muted-foreground uppercase">
                   {t("login.gekoLabel")}
                 </p>

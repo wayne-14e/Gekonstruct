@@ -1,0 +1,85 @@
+---
+name: trailerkit
+description: Make a launch video, demo video, product promo, trailer or explainer for this project with trailerkit. Use when the user asks for a video about their product, app, CLI, library, extension or site (for a launch, Product Hunt, a README, social posts or a landing page), or asks to change, re-time, re-score or re-render one in trailerkit/.
+---
+
+# trailerkit: launch videos from this codebase
+
+You make a short launch video for the project you are in. The video is one HTML page, `trailerkit/video.html`, built from the trailerkit runtime and rendered to MP4 by the trailerkit CLI. You do the thinking (what the product is, what story sells it, what the UI looks like); the runtime does the motion and sound.
+
+CLI: `npx @txyyxb/trailerkit`
+
+Files you work with (all relative to the project root):
+
+| Path | What it is |
+| --- | --- |
+| `trailerkit/storyboard.json` | The plan you write and the user approves. Format: [storyboard.md](storyboard.md). |
+| `trailerkit/video.html` | The video. Start from [template.html](template.html). |
+| `trailerkit/runtime/` | The runtime (`trailerkit.js`, `trailerkit.css`). Don't edit it. |
+| `trailerkit/out/` | Stills, contact sheets and MP4s (git-ignored). |
+
+References, read when you reach that step: [style.md](style.md) (what makes it good, read before storyboarding), [styles.md](styles.md) (the style presets: classic, keynote, pitch, hype, studio), [components.md](components.md) (the API), [review.md](review.md) (the checklist), [example.html](example.html) (a complete 24-second video), [page-contract.md](page-contract.md) (music modes and the render contract).
+
+## Workflow
+
+### 1. Understand the product (read, don't guess)
+
+Read, in this order, until you can answer the questions below: README and docs, `package.json`/`pyproject.toml`/`Cargo.toml` (name, description, bin), the landing page or marketing copy if the repo has one, the main UI entry points and components, the styles (CSS variables, Tailwind config, theme files) and any logo or icon files.
+
+Answer for yourself, with evidence from the repo:
+
+- **Name** and the **one-line promise** (what changes for the user), in the project's own words where possible.
+- **Audience**: who uses it, and the pain they have before it.
+- **Surface**: how people use it: `cli`, `web` app, browser `extension`, `desktop` app, `api`/library, `mobile`. This decides the frames you use.
+- **Three moments** that can be *shown*, not described: a command and its output, a click and its result, a before and after. Prefer the moments the README leads with.
+- **Brand**: ink, paper and accent colours, fonts, logo, taken from the code. If there is no brand, pick a restrained palette and say so.
+
+Do not invent features, numbers, testimonials, customer logos or press quotes. Every claim in the video must be true of this repo. Example data in the UI (file names, users, commits) should be plausible and clearly sample data, never real people or real companies.
+
+### 2. Storyboard, then stop for approval
+
+First pick the **style** from [styles.md](styles.md): `classic`, `keynote` (calm, Apple-like), `pitch` (demo-day, YC-like), `hype` (fast, on the beat) or `studio` (a motion designer's promo: 3D type, tilted UI, graphic wipes). Use the one the user asked for; otherwise choose the one that fits the product and say why. The style sets the length, beat lengths, caption length, camera, transitions and music, so read its section before writing beats.
+
+Write `trailerkit/storyboard.json` following [storyboard.md](storyboard.md), the rules in [style.md](style.md) and the style's section. Default to 1920×1080 and generated music, at the style's length (20–35 seconds for `classic`).
+
+**A reference track.** If the user names a song or a track whose feel they want, shape the score on it before you write beats. With the file:
+
+```sh
+npx @txyyxb/trailerkit music path/to/song.mp3 --duration <video length> --style <style>
+```
+
+(Without `--start`, it picks the part of the song that puts its biggest moment, a drop into the loudest section, about a third of the way in, and skips a quiet intro; pass `--start 30` to choose another part. `--genre` picks the band yourself; otherwise it's matched to the song.) If the printed tempo looks wrong, such as half speed for a fast trap or garage song, or the user says the song is faster, run it again with `--bpm <tempo>`. If `confidence.bpm` is below 0.15 (no drums, or loose timing), the score keeps the style's tempo and genre and takes only the key, scale, energy and drop. It analyses the song locally and prints its tempo, key, major or minor, sections and drop; a `score` object for the page; a `music` block for the storyboard; and the strong-beat times. Put the `music` block in the storyboard as printed, and line the beats up with it: big cuts, scene changes and the hero moment on the listed strong beats, the biggest one on the drop. The score keeps the song's structure only. The video contains none of its audio and none of its melody; it is trailerkit's score in the genre closest to the song, so it will feel related, not identical. Tell the user that in one sentence.
+
+If they name a song but have no file, ask for one. If they'd rather not, choose the tempo, key, major or minor, and genre by ear from what they describe ("dark, around 140, builds into a drop at 10 s"), say what you chose, and carry on.
+
+Then show the user the style (and the others in one line each, so they can switch), a short table (time, beat, what's on screen, caption) and the music plan, and ask for changes. **Wait for their answer before building**, unless they already told you to go ahead without checking. Ask them here, once, whether they want generated music, their own track (`--music song.mp3`, they need the rights) or none.
+
+### 3. Build the page
+
+Copy [template.html](template.html) to `trailerkit/video.html` and fill it in:
+
+1. **Style and theme**: pass the storyboard's style to `Trailerkit.create({ style, … })`. For `studio`, also load `runtime/fx.css` and `runtime/fx.js` and call `const fx = TrailerkitFX.install(reel)` for its blocks (see the "Studio effects" section of [components.md](components.md)). Theme the `.tk-stage` variables with the brand colours and fonts. For a dark product (most CLIs and developer tools) add the `dark` class to `.tk-stage` first.
+2. **Rebuild the product UI** in the world layer as static HTML and CSS: the screens your beats need, nothing more. Copy the real markup structure, class names' visual result, copy text, spacing and colours from the components you read, scaled for 1080p (UI text 18–28 px, so it reads on a phone). Simplify: drop navigation and chrome that no beat touches. Never screenshot or iframe the live app; it must be rebuilt so it stays sharp under camera zoom.
+3. **Put it in a frame**: `tk-terminal` for CLIs, `tk-browser` for web apps and extensions (the extension's own UI goes on top of a page), `tk-window` for desktop apps, an editor-like `tk-window` plus `tk-terminal` for libraries and APIs.
+4. **Schedule the beats** inside `reel.start(() => { … })`, one commented block per beat, times from the storyboard. Use the blocks in [components.md](components.md); reach for raw GSAP on `reel.tl` only for product-specific motion.
+5. **Score**: map beat moods to `score.sections` at the style's tempo (`tense` for the problem, `lift` for the product, `resolve` under the end card; `keynote` uses `air`, `hype` uses `build` then `drive`). With a reference track, paste the `score` object `npx @txyyxb/trailerkit music` printed instead (it carries `bpm`, `key`, `scale`, `genre`, `sections` and `drop`), and schedule the big moments on the strong-beat times it listed.
+
+### 4. Review loop (at least once, at most three rounds)
+
+```sh
+npx @txyyxb/trailerkit snap trailerkit/video.html --storyboard trailerkit/storyboard.json --out-dir trailerkit/out
+```
+
+This saves a still at the start, middle and end of every beat and a labelled contact sheet at `trailerkit/out/sheet.png`. **Open the sheet image and look at it.** Go through [review.md](review.md), fix what fails, and snap again. For a doubtful moment, snap the exact seconds: `npx @txyyxb/trailerkit snap trailerkit/video.html 7.4 7.6 --out-dir trailerkit/out`. Page errors are printed by the CLI; fix every one.
+
+### 5. Render and hand over
+
+```sh
+npx @txyyxb/trailerkit render trailerkit/video.html --out trailerkit/out/video.mp4
+```
+
+Add `--music path/to/song.mp3 --music-start 12` for the user's own track (it plays the song itself, so they need the rights), or `--music none`. To re-shape an existing page's score to a reference track without editing it, add `--music-ref path/to/song.mp3` (and `--music-start`): the generated score follows the song's structure and none of its audio is used. Rendering takes about 5 seconds per second of video. Then tell the user where the MP4 is, how long it is, the music used, and how to preview the page in a browser (open `trailerkit/video.html`; `?debug=1` adds a scrub bar). Mention anything you could not verify, such as how the audio sounds.
+
+## Changing an existing video
+
+Read `storyboard.json` and `video.html` first. Keep the storyboard and the page in sync: if you move a beat, move its block, its captions and its score section. Snap the beats you touched before rendering again.

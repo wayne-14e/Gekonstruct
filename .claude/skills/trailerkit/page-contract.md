@@ -1,0 +1,43 @@
+# Page contract
+
+A trailerkit video is a single HTML page. The renderer opens it with `?render=1`, waits for it to be ready, then seeks it frame by frame and screenshots each frame. Anything the page draws at time `t` ends up in the video, so the page must be fully deterministic in `t`.
+
+The page sets `window.trailerkit`:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `W`, `H` | number | Frame size in px, e.g. `1920×1080` or `1080×1920`. |
+| `DURATION` | number | Length in seconds. |
+| `seek(t)` | function | Puts every element in its state at time `t` (seconds). Must not depend on wall-clock time or earlier seeks. May return a promise (e.g. while a `<video>` seeks); the renderer waits for it. |
+| `ready` | boolean | Set to `true` once fonts are loaded and `seek` works. |
+| `music` | object (optional) | The page's music choice, see below. Defaults to `{ mode: 'generate' }` if the page has a music stem, else `none`. |
+| `stems.music()` | async function (optional) | The generated score as a base64 WAV, or `null`. |
+| `stems.sfx()` | async function (optional) | The sound effects (clicks, whooshes, typing) as a base64 WAV, or `null`. |
+
+With `?render=1` the page must not autoplay or show controls, and it should not build audio until a stem is asked for. Without it, the page can play itself in a browser for previews.
+
+## Music and effects
+
+The soundtrack comes in two stems so that music can be swapped without losing the effects, which are timed to the animation.
+
+`music` is `{ mode, src, start, gain }`:
+
+| `mode` | Music | Notes |
+| --- | --- | --- |
+| `generate` | the page's `stems.music()` | Composed to the timeline; nothing to license. |
+| `track` | the audio file at `src` (relative to the page) | Starts `start` seconds into the file. You need the rights to use it. |
+| `none` | no music | Effects only. |
+
+`gain` scales the music (default `1`). The renderer's `--music`, `--music-start` and `--music-gain` flags override the page's choice, and `--no-sfx` drops the effects.
+
+With `--music-ref song.mp3` the renderer analyses the song and sets `window.__trailerkitScore` (a `score` object: `bpm`, `key`, `scale`, `genre`, `sections`, `drop`) before the page loads; the runtime uses it in place of the page's own `score`, so the generated stem follows the song's structure. Opened in a browser, the page plays its own `score`.
+
+How the renderer mixes:
+
+- **Your track** is level-matched to -17 LUFS (where the generated score sits) so a loud master doesn't bury the effects, trimmed to the video, faded in (0.4 s) and out (up to 1.5 s), and ducked under the effects.
+- **A mix with music** is brought to -14 LUFS, the level YouTube, X and LinkedIn play at, with one gain measured over the whole mix, so builds and drops keep their contrast.
+- **Effects only** keep their authored level behind a limiter; normalizing sparse effects would make them blast.
+
+Previews in the browser play the same choice (`?music=none`, `?src=song.mp3&start=12&gain=.8`), but the track's level there is only approximate.
+
+See [examples/margin-notes/index.html](example.html) for a full page (GSAP timeline, Web Audio score and effects).

@@ -177,9 +177,6 @@ export function ProjectDemo({
             <span className="size-3 rounded-full border border-black/20 bg-[#febc2e]" />
             <span className="size-3 rounded-full border border-black/20 bg-[#28c840]" />
           </span>
-          <span className="ml-2 font-mono text-xs text-muted-foreground">
-            {t("demo.windowTitle")}
-          </span>
           <a
             href={project.repoUrl}
             target="_blank"
@@ -225,9 +222,6 @@ export function ProjectDemo({
               </button>
             );
           })}
-          <span className="ml-auto hidden font-mono text-[0.6875rem] text-muted-foreground lg:inline">
-            {t("demo.noSaveNote")}
-          </span>
         </div>
 
         {/* Scrollable / paged content */}

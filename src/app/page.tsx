@@ -26,6 +26,8 @@ const PATHWAYS = [
     tone: {
       tile: "border-[#1e5033] bg-[#0e2a1c] text-[#5be000]",
       chip: "border-[#1e5033] bg-[#0e2a1c] text-[#8ce85f]",
+      shadow: "shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]",
+      hoverShadow: "hover:shadow-[0_24px_44px_-32px_rgba(91,224,0,0.45)]",
     },
   },
   {
@@ -35,6 +37,8 @@ const PATHWAYS = [
     tone: {
       tile: "border-[#584211] bg-[#2b1f06] text-[#ffc53d]",
       chip: "border-[#584211] bg-[#2b1f06] text-[#ffd57a]",
+      shadow: "shadow-[0_18px_36px_-28px_rgba(255,197,61,0.38)]",
+      hoverShadow: "hover:shadow-[0_24px_44px_-32px_rgba(255,197,61,0.52)]",
     },
   },
   {
@@ -44,6 +48,8 @@ const PATHWAYS = [
     tone: {
       tile: "border-[#155149] bg-[#0b2b2b] text-[#2dd4bf]",
       chip: "border-[#155149] bg-[#0b2b2b] text-[#7ce7d8]",
+      shadow: "shadow-[0_18px_36px_-28px_rgba(91,224,0,0.38)]",
+      hoverShadow: "hover:shadow-[0_24px_44px_-32px_rgba(91,224,0,0.52)]",
     },
   },
 ] as const;
@@ -136,10 +142,6 @@ export default async function LandingPage() {
                     <Link href="#pathways">{t("landing.hero.secondary")}</Link>
                   </Button>
                 </div>
-
-                <p className="animate-rise mt-6 font-mono text-[0.6875rem] leading-relaxed text-[#7a8a99] tracking-[0.04em] sm:text-xs [animation-delay:240ms]">
-                  {t("landing.hero.footnote")}
-                </p>
               </div>
 
               <div className="mt-12 sm:mt-14">
@@ -180,7 +182,7 @@ export default async function LandingPage() {
                   return (
                     <article
                       key={p.key}
-                      className="group relative flex flex-col rounded-2xl border border-border bg-card p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#3a4b61] hover:shadow-[0_24px_44px_-32px_rgba(91,224,0,0.45)]"
+                      className={`group relative flex flex-col cursor-pointer rounded-2xl border border-border bg-card p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] ${p.tone.shadow} transition-all duration-200 hover:-translate-y-0.5 hover:border-[#3a4b61] ${p.tone.hoverShadow}`}
                     >
                       <div className="flex items-center gap-3">
                         <span
@@ -217,7 +219,7 @@ export default async function LandingPage() {
           </section>
 
           {/* How it works */}
-          <section id="how" className="scroll-mt-20 py-16 sm:py-20">
+          <section id="how" className="scroll-mt-20 border-b border-border/70 py-16 sm:py-20">
             <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-10 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr]">
               <div>
                 <p className="label-mono">{t("landing.how.eyebrow")}</p>
@@ -251,7 +253,7 @@ export default async function LandingPage() {
                 {STEP_KEYS.map((step, index) => (
                   <li
                     key={step}
-                    className="rounded-xl border border-border bg-card p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-colors hover:border-[#3a4b61]"
+                    className="cursor-pointer rounded-xl border border-border bg-card p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-colors hover:border-[#3a4b61]"
                   >
                     <span className="font-mono text-xs font-semibold text-primary">
                       {String(index + 1).padStart(2, "0")}

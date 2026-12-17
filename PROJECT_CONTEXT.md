@@ -1035,6 +1035,38 @@ Append-only. Newest last.
 
 Newest first.
 
+- **2026-12-17 — Clear the reported ESLint warnings.**
+  Files: `src/app/(auth)/login/page.tsx`, `trailerkit/runtime/trailerkit.js`,
+  `PROJECT_CONTEXT.md`.
+  Why: ESLint reported one unused import and two unused catch bindings.
+  What: removed the unused `GekoMark` import and used optional catch bindings where the
+  exception is intentionally ignored.
+  How to verify: run `npm run lint`; it completes with no warnings.
+
+- **2026-12-17 — Give each landing pathway card its own shadow color.**
+  Files: `src/app/page.tsx`, `PROJECT_CONTEXT.md`.
+  Why: Debug & Learn and Architecture Map cards need their own shadow colors without changing
+  the existing Foundations card.
+  What: kept the Foundations shadow unchanged, and added skin-3 yellow resting/hover shadows
+  to Debug & Learn plus skin-2 lime resting/hover shadows to Architecture Map. Added
+  `cursor-pointer` to all three pathway cards and the four How it works cards, and added a
+  matching section divider between How it works and Pricing.
+  How to verify: open `/` signed out and hover the three pathway cards; Foundations should
+  retain its existing shadow, Debug & Learn should use yellow, and Architecture Map should use
+  lime. Confirm the pointer cursor appears over all seven cards.
+
+- **2026-12-17 — Reduce the large logo icon's corner radius.**
+  Files: `src/components/brand/logo.tsx`, `PROJECT_CONTEXT.md`.
+  Why: the enlarged login logo icon looked too rounded.
+  What: changed the large badge from `rounded-xl` to `rounded-lg`.
+  How to verify: open `/login` and confirm the icon remains enlarged with less-rounded corners.
+
+- **2026-12-17 — Enlarge the login-page logo.**
+  Files: `src/app/(auth)/login/page.tsx`, `PROJECT_CONTEXT.md`.
+  Why: the large logo variant needed more visual prominence on the login page.
+  What: applied Tailwind's `scale-125` to the login-page logo.
+  How to verify: open `/login` and confirm the logo is visibly larger and centered above the form.
+
 - **2026-12-17 — Remove the `/demo` page and “Open full demo” buttons.**
   Files: `src/app/demo/page.tsx` (deleted), `src/components/demo/project-demo.tsx`,
   `src/lib/i18n/{en,ru}.ts`, `PROJECT_CONTEXT.md`.

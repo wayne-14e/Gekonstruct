@@ -5,8 +5,15 @@ import { AppHeader, HeaderLink } from "@/components/app/app-header";
 import { SiteFooter } from "@/components/app/site-footer";
 import { PricingSection } from "@/components/billing/pricing-section";
 import { GekoAvatar } from "@/components/brand/geko-avatar";
+import { ProjectDemo } from "@/components/demo/project-demo";
 import { Button } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth/session";
+import {
+  collectDemoHighlightedPaths,
+  getDemoLocaleBundle,
+  getDemoProjectMeta,
+  highlightDemoFiles,
+} from "@/lib/demo/gekonstruct-demo";
 import { getDictionary } from "@/lib/i18n";
 import { LocaleProvider } from "@/lib/i18n/client";
 import { getRequestLocale } from "@/lib/i18n/server";
@@ -57,6 +64,11 @@ export default async function LandingPage() {
 
   const lang = await getRequestLocale();
   const { t } = getDictionary(lang);
+  const demoProject = getDemoProjectMeta();
+  const demoBundle = getDemoLocaleBundle(lang);
+  const demoHighlightedFiles = await highlightDemoFiles(
+    collectDemoHighlightedPaths(demoBundle),
+  );
 
   return (
     <LocaleProvider lang={lang}>
@@ -131,7 +143,12 @@ export default async function LandingPage() {
               </div>
 
               <div className="mt-12 sm:mt-14">
-                <HeroTerminal lang={lang} />
+                <ProjectDemo
+                  project={demoProject}
+                  bundle={demoBundle}
+                  highlightedFiles={demoHighlightedFiles}
+                  compact
+                />
               </div>
             </div>
           </section>
@@ -344,74 +361,5 @@ export default async function LandingPage() {
         <SiteFooter />
       </div>
     </LocaleProvider>
-  );
-}
-
-const PIPELINE_ROWS = [
-  { label: "ingest", value: "landing.terminal.ingest" },
-  { label: "stack", value: "landing.terminal.stack" },
-  { label: "architecture", value: "landing.terminal.architecture" },
-  { label: "lessons", value: "landing.terminal.lessons" },
-] as const;
-
-function HeroTerminal({ lang }: { lang: "en" | "ru" }) {
-  const { t } = getDictionary(lang);
-
-  return (
-    <div className="animate-rise relative [animation-delay:150ms]">
-      <div className="overflow-hidden rounded-2xl border border-border bg-[#0c1219] shadow-[0_40px_90px_-50px_rgba(0,0,0,1)]">
-        <div className="flex items-center gap-2 border-b border-border bg-[#101821] px-4 py-3">
-          <span className="flex gap-1.5" aria-hidden="true">
-            <span className="size-3 rounded-full border border-black/20 bg-[#ff5f57]" />
-            <span className="size-3 rounded-full border border-black/20 bg-[#febc2e]" />
-            <span className="size-3 rounded-full border border-black/20 bg-[#28c840]" />
-          </span>
-          <span className="ml-2 font-mono text-xs text-muted-foreground">
-            geko — pipeline
-          </span>
-          <span className="path-chip ml-auto">you/your-app</span>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr]">
-          <div className="px-4 py-5 font-mono text-[0.8125rem] leading-7 sm:px-6 sm:py-6 sm:text-sm">
-            <p className="text-[#7a8a99]">
-              <span className="text-primary">$</span> {t("landing.terminal.command")}
-            </p>
-            <ul className="mt-2 space-y-1">
-              {PIPELINE_ROWS.map((row) => (
-                <li key={row.label} className="flex items-start gap-2">
-                  <Check
-                    className="mt-1.5 size-3.5 shrink-0 text-primary"
-                    aria-hidden="true"
-                  />
-                  <span className="text-[#a9bccb]">
-                    <span className="text-foreground">{row.label}</span>
-                    <span className="text-[#4d5b6b]"> · </span>
-                    {t(row.value)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-3 text-[#7a8a99]">
-              <span className="text-primary">→</span> {t("landing.terminal.ready")}
-            </p>
-          </div>
-
-          <div className="flex items-start gap-3 border-t border-border bg-card px-4 py-5 sm:px-6 lg:items-center lg:border-t-0 lg:border-l">
-            <GekoAvatar mood="encouraging" size="sm" />
-            <p className="text-sm leading-relaxed">
-              <span className="font-mono text-[0.625rem] tracking-[0.14em] text-muted-foreground uppercase">
-                geko
-              </span>
-              <span className="mt-1 block">{t("landing.terminal.geko")}</span>
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <p className="mt-3 text-center font-mono text-[0.6875rem] tracking-[0.1em] text-[#5c6b7a] uppercase">
-        {t("landing.terminal.sample")}
-      </p>
-    </div>
   );
 }

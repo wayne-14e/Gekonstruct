@@ -960,4 +960,19 @@ export const ru: Dictionary = {
   "login.networkError": "Сбой сети. Проверьте соединение и попробуйте снова.",
   "login.notEnabled": "Вход через Google пока не включён для этого проекта.",
   "login.failed": "Вход не прошёл. Попробуйте ещё раз.",
+
+  "demo.windowTitle": "geko — живой пример",
+  "demo.badge": "Живой пример · реальный вывод пайплайна",
+  "demo.tab.map": "Карта архитектуры",
+  "demo.tab.learn": "Основы",
+  "demo.tab.debug": "Отладка",
+  "demo.caption":
+    "Реальный разбор собственного репозитория Gekonstruct (wayne-14e/Gekonstruct) — без входа",
+  "demo.eyebrow": "Интерактивное демо",
+  "demo.connectOwn": "Подключить свой репозиторий",
+  "demo.lessonLabel": "Урок",
+  "demo.noSaveNote": "Демо-режим — ответы проверяются локально и не сохраняются.",
+  "demo.symptomLabel": "Пример симптома бага",
+  "demo.evidenceLabel": "Проверенные файлы-улики",
+  "demo.openCode": "Посмотреть код из снимка",
 };

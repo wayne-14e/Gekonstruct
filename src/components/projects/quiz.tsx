@@ -24,6 +24,8 @@ export function Quiz({
   xp,
   alreadyPassed,
   nextLesson,
+  onSubmit,
+  skipRefresh = false,
 }: {
   projectId: string;
   lessonId: string;
@@ -31,6 +33,8 @@ export function Quiz({
   xp: number;
   alreadyPassed: boolean;
   nextLesson: { id: string; title: string } | null;
+  onSubmit?: (answers: number[]) => Promise<CompleteLessonResult>;
+  skipRefresh?: boolean;
 }) {
   const router = useRouter();
   const { lang, t, tCount } = useTranslation();
@@ -59,11 +63,13 @@ export function Quiz({
     setSubmitting(true);
     setError(null);
     try {
-      const payload = await completeLesson({
-        projectId,
-        lessonId,
-        answers: answers as number[],
-      });
+      const payload = onSubmit
+        ? await onSubmit(answers as number[])
+        : await completeLesson({
+            projectId,
+            lessonId,
+            answers: answers as number[],
+          });
       setResult(payload);
 
       if (!payload.ok) {
@@ -90,7 +96,9 @@ export function Quiz({
       } else {
         toast.error(t("quiz.toastFail"));
       }
-      router.refresh();
+      if (!skipRefresh) {
+        router.refresh();
+      }
     } catch {
       setError(t("quiz.submitError"));
     } finally {

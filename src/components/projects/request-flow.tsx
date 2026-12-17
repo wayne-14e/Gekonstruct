@@ -13,10 +13,12 @@ export function RequestFlow({
   projectId,
   steps,
   initialUnderstoodSteps,
+  onMarkUnderstood,
 }: {
   projectId: string;
   steps: RequestStep[];
   initialUnderstoodSteps: number[];
+  onMarkUnderstood?: (stepIndex: number) => Promise<number[]>;
 }) {
   const { t } = useTranslation();
   const [understoodSteps, setUnderstoodSteps] = useState(() =>
@@ -32,6 +34,11 @@ export function RequestFlow({
     setSaving(true);
     setError(null);
     try {
+      if (onMarkUnderstood) {
+        const nextSteps = await onMarkUnderstood(stepIndex);
+        setUnderstoodSteps(nextSteps);
+        return;
+      }
       const result = await markRequestStepUnderstood({ projectId, stepIndex });
       if (!result.ok) {
         setError(result.error);

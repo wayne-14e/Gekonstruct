@@ -22,12 +22,16 @@ export function DebugQuiz({
   quiz,
   xp,
   alreadyCompleted,
+  onSubmit,
+  skipRefresh = false,
 }: {
   projectId: string;
   sessionId: string;
   quiz: PublicQuizQuestion[];
   xp: number;
   alreadyCompleted: boolean;
+  onSubmit?: (answers: number[]) => Promise<CompleteDebugSessionResult>;
+  skipRefresh?: boolean;
 }) {
   const router = useRouter();
   const { t, tCount } = useTranslation();
@@ -58,11 +62,13 @@ export function DebugQuiz({
     setSubmitting(true);
     setError(null);
     try {
-      const payload = await completeDebugSession({
-        projectId,
-        sessionId,
-        answers: answers as number[],
-      });
+      const payload = onSubmit
+        ? await onSubmit(answers as number[])
+        : await completeDebugSession({
+            projectId,
+            sessionId,
+            answers: answers as number[],
+          });
       setResult(payload);
 
       if (!payload.ok) {
@@ -87,7 +93,9 @@ export function DebugQuiz({
       } else {
         toast.error(t("debugQuiz.toastFail"));
       }
-      router.refresh();
+      if (!skipRefresh) {
+        router.refresh();
+      }
     } catch {
       setError(t("debugQuiz.submitError"));
     } finally {

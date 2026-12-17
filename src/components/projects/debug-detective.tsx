@@ -35,55 +35,64 @@ export function DebugDetective({
 
       <div className="mt-5 grid gap-3">
         {causes.map((cause, index) => (
-          <button
+          <div
             key={`${cause.cause}-${index}`}
-            type="button"
-            onClick={() => setSelected(index)}
             className={cn(
-              "rounded-xl border p-4 text-left transition-colors",
+              "rounded-xl border p-4 transition-colors",
               selected === index ? "border-primary/60 bg-[#102116]" : "border-border bg-[#0e141b] hover:border-input",
             )}
-            aria-pressed={selected === index}
           >
-            <div className="flex items-start justify-between gap-3">
-              <span className="text-sm font-semibold">
-                {t("debug.detective.suspect", { number: index + 1 })}
-              </span>
-              <span className={cn(
-                "rounded-md border px-2 py-0.5 font-mono text-[0.625rem] uppercase",
-                cause.confidence === "high"
-                  ? "border-[#1e5033] text-primary"
-                  : cause.confidence === "medium"
-                    ? "border-[#584211] text-[#ffc53d]"
-                    : "border-border text-muted-foreground",
-              )}>
-                {cause.confidence === "high"
-                  ? t("debug.confidence.high")
-                  : cause.confidence === "medium"
-                    ? t("debug.confidence.medium")
-                    : t("debug.confidence.low")}
-              </span>
-            </div>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{cause.cause}</p>
+            <button
+              type="button"
+              onClick={() => setSelected(index)}
+              className="w-full text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              aria-pressed={selected === index}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <span className="text-sm font-semibold">
+                  {t("debug.detective.suspect", { number: index + 1 })}
+                </span>
+                <span className={cn(
+                  "rounded-md border px-2 py-0.5 font-mono text-[0.625rem] uppercase",
+                  cause.confidence === "high"
+                    ? "border-[#1e5033] text-primary"
+                    : cause.confidence === "medium"
+                      ? "border-[#584211] text-[#ffc53d]"
+                      : "border-border text-muted-foreground",
+                )}>
+                  {cause.confidence === "high"
+                    ? t("debug.confidence.high")
+                    : cause.confidence === "medium"
+                      ? t("debug.confidence.medium")
+                      : t("debug.confidence.low")}
+                </span>
+              </div>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{cause.cause}</p>
+            </button>
             <div className="mt-3 flex flex-wrap gap-2">
               {cause.evidenceFiles.map((file, fileIndex) => (
                 <button
                   key={file}
                   type="button"
-                  onClick={(event) => {
-                    event.stopPropagation();
+                  onClick={() => {
+                    setSelected(index);
                     setEvidenceOpen((items) =>
                       items.includes(fileIndex) ? items : [...items, fileIndex],
                     );
                   }}
-                  className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 font-mono text-[0.625rem] text-[#a9bccb]"
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-md border px-2 py-1 font-mono text-[0.625rem] transition-colors",
+                    selected === index && evidenceOpen.includes(fileIndex)
+                      ? "border-primary/50 bg-[#0e2a1c] text-primary"
+                      : "border-border text-[#a9bccb] hover:border-input",
+                  )}
                 >
                   <FileCode2 className="size-3" aria-hidden="true" />
                   {file}
                 </button>
               ))}
             </div>
-          </button>
+          </div>
         ))}
       </div>
 

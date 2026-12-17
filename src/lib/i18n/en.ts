@@ -962,6 +962,21 @@ export const en = {
   "login.networkError": "Network hiccup. Check your connection and try again.",
   "login.notEnabled": "Google sign-in is not enabled for this project yet.",
   "login.failed": "Sign-in did not go through. Please try again.",
+
+  "demo.windowTitle": "geko — live sample",
+  "demo.badge": "Live sample · real pipeline output",
+  "demo.tab.map": "Architecture Map",
+  "demo.tab.learn": "Foundations",
+  "demo.tab.debug": "Debug & Learn",
+  "demo.caption":
+    "Real Gekonstruct output on its own repo (wayne-14e/Gekonstruct) — no sign-in required",
+  "demo.eyebrow": "Interactive demo",
+  "demo.connectOwn": "Connect your own repo",
+  "demo.lessonLabel": "Lesson",
+  "demo.noSaveNote": "Demo mode — quiz results are graded locally and aren't saved.",
+  "demo.symptomLabel": "Sample bug symptom",
+  "demo.evidenceLabel": "Audited evidence files",
+  "demo.openCode": "View snapshot code",
 } as const;
 
 export type MessageKey = keyof typeof en;

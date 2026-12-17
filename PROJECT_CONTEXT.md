@@ -146,9 +146,12 @@ reserved for the brand mark and XP moments,
 `GekoMark`/`GekoBadge`/`GekoAvatar`/`SpeechBubble`.
 
 Landing page is a signed-out-only surface: a centred hero (badge, display headline,
-short subtitle, two CTAs, limits line) above a full-width sample-pipeline window with
-mac-style red/yellow/green dots, followed by the pathways, how-it-works and closing CTA (with the Product Hunt, IndieTools and Fazier listing badges on elevated plates, centred below it).
-Signed-in visitors are redirected to `/dashboard`; signing out returns them to `/`.
+short subtitle, two CTAs, limits line) above an interactive `ProjectDemo` window
+(`Architecture Map` / `Foundations` / `Debug & Learn` tabs powered by pre-baked
+`wayne-14e/Gekonstruct` pipeline output in EN & RU), followed by the pathways,
+how-it-works and closing CTA (with the Product Hunt, IndieTools and Fazier listing badges
+on elevated plates, centred below it). Signed-in visitors are redirected to `/dashboard`;
+signing out returns them to `/`.
 
 **Bilingual EN/RU — done (2026-12-16).** The product can now be used in English or
 Russian without changing the URL structure (no `/[locale]` segments, so auth redirects,
@@ -169,7 +172,7 @@ Cyrillic PDF export works through bundled JetBrains Mono (OFL) + `@pdf-lib/fontk
 font cannot draw. Legal prose (`/terms`, `/privacy`, `/refund`) stays English for Paddle
 compliance while its header/footer chrome follows the locale.
 
-Last verified: 2026-12-16 — `npx tsc --noEmit`, `npm run lint`, `npx vitest run` (231/231 across 30 files), and `npm run build` green. Google Apps Script repos (`.gs`, `appsscript.json`, `.clasp.json`) now ingest, detect as `google-apps-script`/JavaScript, and highlight as JavaScript in Shiki and Monaco; new unit tests cover manifest-free selection and stack detection. Checkout is consolidated on Paddle (`/pricing`, `/api/billing/checkout`, `/api/webhooks/paddle`), plan-aware project/debug limits, CONTEXT.md generation and PDF export are live. Paddle environment consistency is enforced server-side: `isPaddleConfigured()` disables checkout when the `pdl_sdbx_`/`pdl_live_` API key and the `test_`/`live_` client token (or the optional `NEXT_PUBLIC_PADDLE_ENVIRONMENT` override) point at different environments. Live Paddle catalog (2 products, 5 USD prices), live client-side token, and live notification destination (`https://gekonstruct.dev/api/webhooks/paddle`) are created; webhooks verify Paddle's live `/ips` CIDR allowlist alongside `Paddle-Signature` HMAC-SHA256, store `paddleCustomerId` (`ctm_…`) for Paddle Retain (`pwCustomer`), and public legal/contact pages (`/terms`, `/privacy`, `/refund`, plus `support@gekonstruct.dev` in `SiteFooter`) are live. While `PADDLE_API_KEY` is unconfigured for live (founder under 18 / verification pending), `/pricing` keeps **Buy Flex pack** and **Start Builder** clickable and opens a minimal early-access pricing survey saved to `pricingFeedback` via `submitPricingSurveyAction`. Firestore rules for `purchases` and `webhookEvents` are deployed to `gekonstruct-14174`. `PipelineRunner` renders a connected signal-trace rail with circular dot nodes, immediate green state on finished stages, and live pulse/sweep animations. Underlying concept panel removed end-to-end from Debug & Learn pathway. Signal trace in Debug & Learn pathway renders hop text stably without scaling/bouncing animations. Architecture uses a four-section pager, React Flow skill map,
+Last verified: 2026-12-17 — `npx tsc --noEmit`, `npm run lint` and `npx vitest run` (235/235 across 31 files) green. `npm run build` was last verified green on 2026-12-16. Google Apps Script repos (`.gs`, `appsscript.json`, `.clasp.json`) now ingest, detect as `google-apps-script`/JavaScript, and highlight as JavaScript in Shiki and Monaco; new unit tests cover manifest-free selection and stack detection. Checkout is consolidated on Paddle (`/pricing`, `/api/billing/checkout`, `/api/webhooks/paddle`), plan-aware project/debug limits, CONTEXT.md generation and PDF export are live. Paddle environment consistency is enforced server-side: `isPaddleConfigured()` disables checkout when the `pdl_sdbx_`/`pdl_live_` API key and the `test_`/`live_` client token (or the optional `NEXT_PUBLIC_PADDLE_ENVIRONMENT` override) point at different environments. Live Paddle catalog (2 products, 5 USD prices), live client-side token, and live notification destination (`https://gekonstruct.dev/api/webhooks/paddle`) are created; webhooks verify Paddle's live `/ips` CIDR allowlist alongside `Paddle-Signature` HMAC-SHA256, store `paddleCustomerId` (`ctm_…`) for Paddle Retain (`pwCustomer`), and public legal/contact pages (`/terms`, `/privacy`, `/refund`, plus `support@gekonstruct.dev` in `SiteFooter`) are live. While `PADDLE_API_KEY` is unconfigured for live (founder under 18 / verification pending), `/pricing` keeps **Buy Flex pack** and **Start Builder** clickable and opens a minimal early-access pricing survey saved to `pricingFeedback` via `submitPricingSurveyAction`. Firestore rules for `purchases` and `webhookEvents` are deployed to `gekonstruct-14174`. `PipelineRunner` renders a connected signal-trace rail with circular dot nodes, immediate green state on finished stages, and live pulse/sweep animations. Underlying concept panel removed end-to-end from Debug & Learn pathway. Signal trace in Debug & Learn pathway renders hop text stably without scaling/bouncing animations. Architecture uses a four-section pager, React Flow skill map,
 and a saved, step-by-step request walkthrough;
 Foundations include a progressive Monaco split workspace; Debug includes
 the detective board and the audited signal trace of how data moves between components. Ready projects can be shared via `/remix/[shareId]` so others can remix Architecture Map + Foundations at 0 progress without counting toward the 3-project cap (Debug & Learn and Repo Roast disabled on remixes). Projects include icon-only deletion with confirmation on Queued and remixed projects. Profile sharing renders a branded PNG and uses native file sharing
@@ -1031,6 +1034,56 @@ Append-only. Newest last.
 ## Change Log
 
 Newest first.
+
+- **2026-12-17 — Remove the `/demo` page and “Open full demo” buttons.**
+  Files: `src/app/demo/page.tsx` (deleted), `src/components/demo/project-demo.tsx`,
+  `src/lib/i18n/{en,ru}.ts`, `PROJECT_CONTEXT.md`.
+  Why: the interactive demo is only needed on the landing page; a separate full-demo route
+  and links to it added a second demo surface to maintain.
+  What: deleted the `/demo` route, removed both “Open full demo” links from `ProjectDemo`
+  (window chrome and landing caption) plus the unused `Maximize2` icon, and removed the
+  now-unused `demo.fullDemo`, `demo.title`, `demo.subtitle`, and `demo.backHome` dictionary
+  keys. The landing page keeps the full interactive `ProjectDemo` in EN & RU.
+  How to verify: open `/` signed out and interact with the Architecture Map, Foundations and
+  Debug & Learn tabs; confirm there is no “Open full demo” button or link anywhere and that
+  `/demo` returns 404. `npx tsc --noEmit`, `npm run lint`, and `npx vitest run` pass.
+
+- **2026-12-17 — Put What first in the demo Architecture Map navigation.**
+  Files: `src/components/demo/project-demo.tsx`, `PROJECT_CONTEXT.md`.
+  Why: the landing and `/demo` Architecture Map tabs listed Skill map, Request, What, Concepts,
+  unlike the real overview page where What is first.
+  What: reordered the demo sub-tabs to What → Skill map → Request → Concepts (preserving the
+  order of the other three) and made What the default selected section.
+  How to verify: open `/` signed out or `/demo`, select Architecture Map, and confirm the top
+  tabs read `01 What`, `02 Skill map`, `03 Request`, `04 Concepts`, with What active by default
+  and Previous/Next traversing in that order. `npx tsc --noEmit`, `npm run lint` and
+  `npx vitest run` (235/235 across 31 files) pass.
+
+- **2026-12-17 — Replace HeroTerminal with interactive Gekonstruct demo on `/` and `/demo`.**
+  Files: `scripts/generate-demo-data.mjs`, `src/lib/demo/gekonstruct-demo.json`,
+  `src/lib/demo/gekonstruct-demo.ts`, `src/lib/demo/gekonstruct-demo.test.ts`,
+  `src/components/demo/project-demo.tsx`, `src/components/projects/{request-flow,quiz,debug-quiz,debug-detective}.tsx`,
+  `src/app/page.tsx`, `src/app/demo/page.tsx`, `src/lib/i18n/{en,ru}.ts`, `PROJECT_CONTEXT.md`.
+  Why: let visitors experience the real Architecture Map, Foundations lessons + quiz, and
+  Debug & Learn walkthrough on `wayne-14e/Gekonstruct` before signing in, without spending
+  DeepSeek API credits on anonymous traffic.
+  What:
+  - Generated a pre-baked EN & RU pipeline dataset (`src/lib/demo/gekonstruct-demo.json`)
+    via `scripts/generate-demo-data.mjs` using the production ingest, stack, architecture,
+    lessons1, and debug runners.
+  - Added optional client-side callback props (`onMarkUnderstood`, `onSubmit`, `skipRefresh`)
+    to `RequestFlow`, `Quiz`, and `DebugQuiz` so demo quizzes grade locally via `gradeQuiz`.
+  - Built `ProjectDemo` with `Architecture Map` (paged sub-tabs: Skill map, Request, What,
+    Concepts), `Foundations`, and `Debug & Learn` tabs, a persistent bottom navigation bar
+    (Previous / numbered pills / Next + 1-click pathway transitions with auto scroll-to-top),
+    server-rendered Shiki code blocks (`highlightDemoFiles`), and an `Open full demo` link
+    to the new public `/demo` page.
+  - Fixed a nested `<button>` hydration error in `DebugDetective` by separating the suspect
+    selection `<button>` from its sibling evidence file `<button>` chips.
+  How to verify: open `/` signed out and switch between `Architecture Map`, `Foundations`,
+  and `Debug & Learn` tabs (try clicking nodes, marking request steps understood, taking a
+  lesson quiz, and inspecting the debug signal trace/quiz); click `Open full demo` to open
+  `/demo` and toggle `EN | RU`.
 
 - **2026-12-17 — Add the Product Hunt listing badge to the landing page.**
   Files: `src/app/page.tsx`, `src/lib/i18n/en.ts`, `src/lib/i18n/ru.ts`, `PROJECT_CONTEXT.md`.

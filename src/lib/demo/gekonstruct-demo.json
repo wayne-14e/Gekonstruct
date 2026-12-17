@@ -1,0 +1,1195 @@
+{
+  "project": {
+    "id": "demo-gekonstruct",
+    "owner": "wayne-14e",
+    "repo": "Gekonstruct",
+    "title": "wayne-14e/Gekonstruct",
+    "repoUrl": "https://github.com/wayne-14e/Gekonstruct",
+    "stack": {
+      "framework": "next",
+      "language": "typescript",
+      "uiLib": "tailwind",
+      "backend": "next-api",
+      "db": "firestore",
+      "auth": "firebase-auth",
+      "hosting": "firebase"
+    },
+    "snapshotFileCount": 29,
+    "snapshotTotalChars": 147146
+  },
+  "files": {
+    "next.config.ts": "import type { NextConfig } from \"next\";\n\nconst nextConfig: NextConfig = {\n  // Every page is personalized (session cookie) and the pipeline is realtime, so PPR /\n  // cache components buy nothing here and would only add Suspense plumbing.\n  // Revisit if the marketing pages ever need static generation at scale.\n  cacheComponents: false,\n  partialPrefetching: false,\n  // Bundled PDF fonts are read from disk at runtime by `pdf-generator.ts`.\n  outputFileTracingIncludes: {\n    \"/**\": [\"./src/assets/fonts/**\"],\n  },\n  turbopack: {\n    rules: {\n      \"*.css\": {\n        loaders: [\"@tailwindcss/turbopack\"],\n        as: \"*.css\",\n      },\n    },\n  },\n};\n\nexport default nextConfig;\n",
+    "firebase.json": "{\n  \"firestore\": {\n    \"rules\": \"firestore.rules\",\n    \"indexes\": \"firestore.indexes.json\"\n  }\n}\n",
+    "src/app/page.tsx": "import Link from \"next/link\";\nimport { redirect } from \"next/navigation\";\nimport { ArrowRight, BookOpenCheck, Bug, Check, Network } from \"lucide-react\";\nimport { AppHeader, HeaderLink } from \"@/components/app/app-header\";\nimport { SiteFooter } from \"@/components/app/site-footer\";\nimport { PricingSection } from \"@/components/billing/pricing-section\";\nimport { GekoAvatar } from \"@/components/brand/geko-avatar\";\nimport { Button } from \"@/components/ui/button\";\nimport { getCurrentUser } from \"@/lib/auth/session\";\nimport { getDictionary } from \"@/lib/i18n\";\nimport { LocaleProvider } from \"@/lib/i18n/client\";\nimport { getRequestLocale } from \"@/lib/i18n/server\";\n\nconst PATHWAYS = [\n  {\n    icon: BookOpenCheck,\n    key: \"foundations\",\n    meta: [\"meta1\", \"meta2\", \"meta3\"],\n    tone: {\n      tile: \"border-[#1e5033] bg-[#0e2a1c] text-[#5be000]\",\n      chip: \"border-[#1e5033] bg-[#0e2a1c] text-[#8ce85f]\",\n    },\n  },\n  {\n    icon: Bug,\n    key: \"debug\",\n    meta: [\"meta1\", \"meta2\", \"meta3\"],\n    tone: {\n      tile: \"border-[#584211] bg-[#2b1f06] text-[#ffc53d]\",\n      chip: \"border-[#584211] bg-[#2b1f06] text-[#ffd57a]\",\n    },\n  },\n  {\n    icon: Network,\n    key: \"map\",\n    meta: [\"meta1\", \"meta2\", \"meta3\"],\n    tone: {\n      tile: \"border-[#155149] bg-[#0b2b2b] text-[#2dd4bf]\",\n      chip: \"border-[#155149] bg-[#0b2b2b] text-[#7ce7d8]\",\n    },\n  },\n] as const;\n\nconst STEP_KEYS = [\"step1\", \"step2\", \"step3\", \"step4\"] as const;\n\n// The directory badges ship without frames, so all three sit on the same elevated plate to\n// stay legible against the page background.\nconst BADGE_LINK_CLASS =\n  \"inline-flex rounded-xl border border-[#2e3d52] bg-[#1a2230] p-1.5 shadow-[0_14px_28px_-22px_rgba(0,0,0,0.95)] transition-transform hover:-translate-y-0.5 hover:border-[#3f5570] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring\";\n\nexport default async function LandingPage() {\n  const user = await getCurrentUser();\n\n  // Signed-in visitors only ever see their dashboard; the landing page is a signed-out\n  // surface, and \"Back to the landing page\" from /login only works after signing out.\n  if (user) redirect(\"/dashboard\");\n\n  const lang = await getRequestLocale();\n  const { t } = getDictionary(lang);\n\n  return (\n    <LocaleProvider lang={lang}>\n      <div className=\"flex min-h-dvh flex-col\">\n        <a\n          href=\"#main\"\n          className=\"sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:shadow\"\n        >\n          {t(\"common.skipToContent\")}\n        </a>\n\n        <AppHeader\n          user={user}\n          nav={\n            <>\n              <HeaderLink href=\"#pathways\">{t(\"nav.pathways\")}</HeaderLink>\n              <HeaderLink href=\"#how\">{t(\"nav.howItWorks\")}</HeaderLink>\n              <HeaderLink href=\"#pricing\">{t(\"nav.pricing\")}</HeaderLink>\n            </>\n          }\n        />\n\n        <main id=\"main\" className=\"flex-1\">\n          {/* Hero */}\n          <section className=\"relative overflow-hidden border-b border-border/70\">\n            <div className=\"field-grid absolute inset-0 -z-20 opacity-70 [mask-image:radial-gradient(ellipse_at_top,black,transparent_78%)]\" />\n            <div\n              className=\"absolute inset-0 -z-10 bg-[radial-gradient(720px_420px_at_12%_-15%,rgba(91,224,0,0.16),transparent_70%),radial-gradient(600px_380px_at_92%_110%,rgba(45,212,191,0.10),transparent_70%)]\"\n              aria-hidden=\"true\"\n            />\n\n            <div className=\"mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 sm:py-20\">\n              <div className=\"mx-auto flex max-w-3xl flex-col items-center text-center\">\n                <p className=\"animate-rise inline-flex items-center gap-2 rounded-full border border-border bg-secondary/80 px-3 py-1\">\n                  <span className=\"relative flex size-1.5\">\n                    <span className=\"absolute inline-flex size-full rounded-full bg-primary opacity-60\" />\n                    <span className=\"relative inline-flex size-1.5 rounded-full bg-primary\" />\n                  </span>\n                  <span className=\"label-mono !text-[#a9bccb]\">{t(\"landing.hero.badge\")}</span>\n                </p>\n\n                <h1 className=\"animate-rise mt-5 text-[clamp(2.35rem,8.2vw,5.4rem)] leading-[0.94] tracking-[-0.045em] [animation-delay:60ms]\">\n                  <span className=\"block\">{t(\"landing.hero.title1\")}</span>\n                  <span className=\"relative mx-auto mt-1 block w-fit\">\n                    {t(\"landing.hero.title2\")}\n                    <span\n                      className=\"skin-gradient absolute inset-x-0 -bottom-1.5 h-2 rounded-full opacity-90\"\n                      aria-hidden=\"true\"\n                    />\n                  </span>\n                </h1>\n\n                <p className=\"animate-rise mt-6 max-w-xl text-[1.0625rem] leading-relaxed text-muted-foreground [animation-delay:120ms]\">\n                  {t(\"landing.hero.body\")}\n                </p>\n\n                <div className=\"animate-rise mt-8 flex flex-col gap-3 sm:flex-row [animation-delay:180ms]\">\n                  <Button asChild size=\"lg\">\n                    <Link href=\"/login\">\n                      {t(\"landing.hero.cta\")}\n                      <ArrowRight aria-hidden=\"true\" />\n                    </Link>\n                  </Button>\n                  <Button asChild size=\"lg\" variant=\"outline\">\n                    <Link href=\"#pathways\">{t(\"landing.hero.secondary\")}</Link>\n                  </Button>\n                </div>\n\n                <p className=\"animate-rise mt-6 font-mono text-[0.6875rem] leading-relaxed text-[#7a8a99] tracking-[0.04em] sm:text-xs [animation-delay:240ms]\">\n                  {t(\"landing.hero.footnote\")}\n                </p>\n              </div>\n\n              <div className=\"mt-12 sm:mt-14\">\n                <HeroTerminal lang={lang} />\n              </div>\n            </div>\n          </section>\n\n          {/* Pathways */}\n          <section\n            id=\"pathways\"\n            className=\"scroll-mt-20 border-b border-border/70 py-16 sm:py-20\"\n          >\n            <div className=\"mx-auto w-full max-w-6xl px-4 sm:px-6\">\n              <div className=\"flex flex-wrap items-end justify-between gap-4\">\n                <div>\n                  <p className=\"label-mono\">{t(\"landing.pathways.eyebrow\")}</p>\n                  <h2 className=\"mt-2 text-3xl tracking-[-0.035em] sm:text-4xl\">\n                    {t(\"landing.pathways.title\")}\n                  </h2>\n                  <p className=\"mt-2 max-w-lg text-muted-foreground\">\n                    {t(\"landing.pathways.body\")}\n                  </p>\n                </div>\n                <p className=\"font-mono text-[0.6875rem] tracking-[0.12em] text-muted-foreground uppercase\">\n                  {t(\"landing.pathways.note\")}\n                </p>\n              </div>\n\n              <div className=\"mt-8 grid grid-cols-1 gap-4 md:grid-cols-3\">\n                {PATHWAYS.map((p) => {\n                  const name = t(`landing.pathway.${p.key}.name`);\n                  return (\n                    <article\n                      key={p.key}\n     \n// ... [truncated by Gekonstruct] ...\n                  width={250}\n                    height={54}\n                    loading=\"lazy\"\n                    decoding=\"async\"\n                    className=\"block h-auto w-[250px]\"\n                  />\n                </a>\n                <a\n                  href=\"https://www.indietools.app/products/gekonstruct\"\n                  target=\"_blank\"\n                  rel=\"noopener noreferrer\"\n                  className={BADGE_LINK_CLASS}\n                >\n                  <img\n                    src=\"https://www.indietools.app/badges/listed-on-indietools-dark.png\"\n                    alt={t(\"landing.badge.indie\")}\n                    width={176}\n                    height={56}\n                    loading=\"lazy\"\n                    decoding=\"async\"\n                    className=\"block h-14 w-auto rounded-lg\"\n                  />\n                </a>\n                <a\n                  href=\"https://fazier.com/launches/gekonstruct.dev\"\n                  target=\"_blank\"\n                  rel=\"noopener noreferrer\"\n                  className={BADGE_LINK_CLASS}\n                >\n                  <img\n                    src=\"https://fazier.com/api/v1//public/badges/launch_badges.svg?badge_type=featured&theme=dark\"\n                    alt={t(\"landing.badge.fazier\")}\n                    width={250}\n                    height={59}\n                    loading=\"lazy\"\n                    decoding=\"async\"\n                    className=\"block h-auto w-[250px]\"\n                  />\n                </a>\n                {/* eslint-enable @next/next/no-img-element */}\n              </div>\n            </div>\n          </section>\n        </main>\n\n        <SiteFooter />\n      </div>\n    </LocaleProvider>\n  );\n}\n\nconst PIPELINE_ROWS = [\n  { label: \"ingest\", value: \"landing.terminal.ingest\" },\n  { label: \"stack\", value: \"landing.terminal.stack\" },\n  { label: \"architecture\", value: \"landing.terminal.architecture\" },\n  { label: \"lessons\", value: \"landing.terminal.lessons\" },\n] as const;\n\nfunction HeroTerminal({ lang }: { lang: \"en\" | \"ru\" }) {\n  const { t } = getDictionary(lang);\n\n  return (\n    <div className=\"animate-rise relative [animation-delay:150ms]\">\n      <div className=\"overflow-hidden rounded-2xl border border-border bg-[#0c1219] shadow-[0_40px_90px_-50px_rgba(0,0,0,1)]\">\n        <div className=\"flex items-center gap-2 border-b border-border bg-[#101821] px-4 py-3\">\n          <span className=\"flex gap-1.5\" aria-hidden=\"true\">\n            <span className=\"size-3 rounded-full border border-black/20 bg-[#ff5f57]\" />\n            <span className=\"size-3 rounded-full border border-black/20 bg-[#febc2e]\" />\n            <span className=\"size-3 rounded-full border border-black/20 bg-[#28c840]\" />\n          </span>\n          <span className=\"ml-2 font-mono text-xs text-muted-foreground\">\n            geko — pipeline\n          </span>\n          <span className=\"path-chip ml-auto\">you/your-app</span>\n        </div>\n\n        <div className=\"grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr]\">\n          <div className=\"px-4 py-5 font-mono text-[0.8125rem] leading-7 sm:px-6 sm:py-6 sm:text-sm\">\n            <p className=\"text-[#7a8a99]\">\n              <span className=\"text-primary\">$</span> {t(\"landing.terminal.command\")}\n            </p>\n            <ul className=\"mt-2 space-y-1\">\n              {PIPELINE_ROWS.map((row) => (\n                <li key={row.label} className=\"flex items-start gap-2\">\n                  <Check\n                    className=\"mt-1.5 size-3.5 shrink-0 text-primary\"\n                    aria-hidden=\"true\"\n                  />\n                  <span className=\"text-[#a9bccb]\">\n                    <span className=\"text-foreground\">{row.label}</span>\n                    <span className=\"text-[#4d5b6b]\"> · </span>\n                    {t(row.value)}\n                  </span>\n                </li>\n              ))}\n            </ul>\n            <p className=\"mt-3 text-[#7a8a99]\">\n              <span className=\"text-primary\">→</span> {t(\"landing.terminal.ready\")}\n            </p>\n          </div>\n\n          <div className=\"flex items-start gap-3 border-t border-border bg-card px-4 py-5 sm:px-6 lg:items-center lg:border-t-0 lg:border-l\">\n            <GekoAvatar mood=\"encouraging\" size=\"sm\" />\n            <p className=\"text-sm leading-relaxed\">\n              <span className=\"font-mono text-[0.625rem] tracking-[0.14em] text-muted-foreground uppercase\">\n                geko\n              </span>\n              <span className=\"mt-1 block\">{t(\"landing.terminal.geko\")}</span>\n            </p>\n          </div>\n        </div>\n      </div>\n\n      <p className=\"mt-3 text-center font-mono text-[0.6875rem] tracking-[0.1em] text-[#5c6b7a] uppercase\">\n        {t(\"landing.terminal.sample\")}\n      </p>\n    </div>\n  );\n}\n",
+    "src/app/pricing/page.tsx": "import type { Metadata } from \"next\";\nimport Link from \"next/link\";\nimport { ArrowLeft, ShieldCheck } from \"lucide-react\";\nimport { AppHeader, HeaderLink } from \"@/components/app/app-header\";\nimport { AppNav } from \"@/components/app/app-nav\";\nimport { SiteFooter } from \"@/components/app/site-footer\";\nimport { PricingCheckout } from \"@/components/billing/pricing-checkout\";\nimport { Button } from \"@/components/ui/button\";\nimport { getCurrentUser } from \"@/lib/auth/session\";\nimport { getUserProfile } from \"@/lib/auth/users\";\nimport { isPaddleConfigured } from \"@/lib/billing/providers\";\nimport { effectivePlan, planUntil } from \"@/lib/domain/user\";\nimport { getDictionary, type Translate } from \"@/lib/i18n\";\nimport { LocaleProvider } from \"@/lib/i18n/client\";\nimport { getRequestLocale } from \"@/lib/i18n/server\";\n\nexport const metadata: Metadata = {\n  title: \"Plans and pricing\",\n  description:\n    \"Gekonstruct plans: Free, Flex one-time project packs and Builder for AI agents. Secure checkout by Paddle.\",\n};\n\ntype Notice = { tone: \"success\" | \"warning\" | \"error\"; text: string } | null;\n\nfunction noticeFor(checkout: string | undefined, t: Translate): Notice {\n  if (!checkout) return null;\n\n  switch (checkout) {\n    case \"success\":\n      return { tone: \"success\", text: t(\"pricing.noticeSuccess\") };\n    case \"cancelled\":\n      return { tone: \"warning\", text: t(\"pricing.noticeCancelled\") };\n    case \"error\":\n      return { tone: \"error\", text: t(\"pricing.noticeError\") };\n    default:\n      return null;\n  }\n}\n\nexport default async function PricingPage({\n  searchParams,\n}: {\n  searchParams: Promise<{ checkout?: string }>;\n}) {\n  const [user, params] = await Promise.all([getCurrentUser(), searchParams]);\n  const profile = user ? await getUserProfile(user.uid) : null;\n  const plan = effectivePlan(profile);\n  const until = planUntil(profile);\n  const lang = await getRequestLocale();\n  const { t } = getDictionary(lang);\n\n  return (\n    <LocaleProvider lang={lang}>\n      <div className=\"flex min-h-dvh flex-col\">\n        <a\n          href=\"#main\"\n          className=\"sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:shadow\"\n        >\n          {t(\"common.skipToContent\")}\n        </a>\n\n        <AppHeader\n          user={user}\n          nav={\n            user ? (\n              <AppNav />\n            ) : (\n              <>\n                <HeaderLink href=\"/#pathways\">{t(\"nav.pathways\")}</HeaderLink>\n                <HeaderLink href=\"/#how\">{t(\"nav.howItWorks\")}</HeaderLink>\n                <HeaderLink href=\"/pricing\" active>\n                  {t(\"nav.pricing\")}\n                </HeaderLink>\n              </>\n            )\n          }\n          plan={plan}\n        />\n\n        <main id=\"main\" className=\"flex-1\">\n          <div className=\"mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-12\">\n            <div className=\"flex flex-wrap items-end justify-between gap-4\">\n              <div>\n                <p className=\"label-mono\">{t(\"pricing.eyebrow\")}</p>\n                <h1 className=\"mt-2 text-3xl sm:text-4xl\">{t(\"pricing.title\")}</h1>\n                <p className=\"mt-2 max-w-2xl text-muted-foreground\">{t(\"pricing.body\")}</p>\n              </div>\n              <span className=\"inline-flex items-center gap-2 rounded-md border border-border bg-secondary px-2.5 py-1.5 font-mono text-[0.6875rem] tracking-[0.08em] text-muted-foreground uppercase\">\n                <ShieldCheck className=\"size-3.5 text-primary\" aria-hidden=\"true\" />\n                {t(\"pricing.secure\")}\n              </span>\n            </div>\n\n            <div className=\"mt-8\">\n              <PricingCheckout\n                signedIn={Boolean(user)}\n                currentPlan={plan}\n                currentPlanUntil={until}\n                extraProjectSlots={profile?.extraProjectSlots ?? 0}\n                paddleCustomerId={profile?.paddleCustomerId ?? null}\n                available={isPaddleConfigured()}\n                notice={noticeFor(params.checkout, t)}\n              />\n            </div>\n\n            {!user ? (\n              <div className=\"mt-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5\">\n                <p className=\"text-sm text-muted-foreground\">{t(\"pricing.signInPrompt\")}</p>\n                <Button asChild>\n                  <Link href={`/login?next=${encodeURIComponent(\"/pricing\")}`}>\n                    {t(\"pricing.signInCta\")}\n                  </Link>\n                </Button>\n              </div>\n            ) : null}\n\n            <div className=\"mt-6 flex flex-wrap gap-4 text-xs text-muted-foreground\">\n              <Link\n                href={user ? \"/dashboard\" : \"/\"}\n                className=\"inline-flex items-center gap-1.5 transition-colors hover:text-foreground\"\n              >\n                <ArrowLeft className=\"size-3.5\" aria-hidden=\"true\" />\n                {user ? t(\"pricing.backDashboard\") : t(\"pricing.backHome\")}\n              </Link>\n              <span>{t(\"pricing.supportNotice\", { email: \"support@gekonstruct.dev\" })}</span>\n            </div>\n          </div>\n        </main>\n\n        <SiteFooter />\n      </div>\n    </LocaleProvider>\n  );\n}\n",
+    "src/app/privacy/page.tsx": "import type { Metadata } from \"next\";\nimport { LegalPage, type LegalSection } from \"@/components/app/legal-page\";\n\nexport const metadata: Metadata = {\n  title: \"Privacy Policy\",\n  description:\n    \"How Gekonstruct collects, uses, and protects your account information, repository snapshots, and billing records.\",\n};\n\nconst SECTIONS: LegalSection[] = [\n  {\n    heading: \"1. Information we collect\",\n    paragraphs: [\n      \"Account details: When you sign in with Google, we receive your email address, display name, and profile photo URL from Firebase Authentication and store your profile, XP, badges, and plan entitlements in Cloud Firestore.\",\n      \"Repository data: When you connect a public GitHub repository, we fetch its file tree and selected source files (excluding lockfiles, build outputs, binaries, and .env files) to generate your Architecture Map, Foundations lessons, Debug & Learn sessions, and CONTEXT.md.\",\n      \"Telemetry: We use Vercel Analytics and Speed Insights for aggregate page traffic and Core Web Vitals performance metrics.\",\n    ],\n  },\n  {\n    heading: \"2. How we use third-party processors\",\n    paragraphs: [\n      \"Authentication and storage: Google Firebase (Authentication and Cloud Firestore) stores your account session, projects, snapshots, lessons, and purchase entitlement records.\",\n      \"AI generation: Selected snippets from your connected public repositories and debug prompts are sent to DeepSeek's API strictly to generate your learning materials and debug explanations.\",\n      \"Payments: Paddle acts as our Merchant of Record for all paid purchases. Payment card details and billing addresses are collected directly by Paddle; Gekonstruct receives only transaction/subscription status, product ID, and your Paddle customer ID.\",\n    ],\n  },\n  {\n    heading: \"3. Cookies and sessions\",\n    paragraphs: [\n      \"Gekonstruct uses an httpOnly session cookie (geko_session) to keep you signed in securely across server-rendered routes.\",\n    ],\n  },\n  {\n    heading: \"4. Data retention and deletion\",\n    paragraphs: [\n      \"You can reset your learning progress (XP, badges, and lesson progress) or delete eligible projects from within the app.\",\n      \"To request full deletion of your account and stored data, email support@gekonstruct.dev from the email address associated with your account.\",\n    ],\n  },\n  {\n    heading: \"5. Contact\",\n    paragraphs: [\n      \"For privacy questions or data requests, contact support@gekonstruct.dev.\",\n    ],\n  },\n];\n\nexport default async function PrivacyPage() {\n  return (\n    <LegalPage\n      eyebrow=\"Legal\"\n      title=\"Privacy Policy\"\n      updatedAt=\"2026-12-13\"\n      summary=\"Gekonstruct collects only the account and public-repository information needed to build your codebase guidebook and manage your plan.\"\n      sections={SECTIONS}\n    />\n  );\n}\n",
+    "src/lib/i18n/index.ts": "import { en, type Dictionary, type MessageKey } from \"@/lib/i18n/en\";\nimport { ru } from \"@/lib/i18n/ru\";\nimport { intlLocale, type Locale } from \"@/lib/i18n/types\";\n\nexport type { MessageKey } from \"@/lib/i18n/en\";\nexport type { Locale } from \"@/lib/i18n/types\";\n\nconst DICTIONARIES: Record<Locale, Dictionary> = { en, ru };\n\nexport type TranslateVars = Record<string, string | number>;\nexport type Translate = (key: MessageKey, vars?: TranslateVars) => string;\n\n/** Keys that have `.one` / `.few` / `.many` variants. */\nexport type CountKey = MessageKey extends infer K\n  ? K extends string\n    ? K extends `${infer Base}.one`\n      ? Base\n      : never\n    : never\n  : never;\n\nexport type TranslateCount = (base: CountKey, count: number, vars?: TranslateVars) => string;\n\nexport type Translator = {\n  lang: Locale;\n  t: Translate;\n  tCount: TranslateCount;\n};\n\nexport function interpolate(template: string, vars?: TranslateVars): string {\n  if (!vars) return template;\n\n  return template.replace(/\\{(\\w+)\\}/g, (match, name: string) => {\n    const value = vars[name];\n    return value === undefined ? match : String(value);\n  });\n}\n\n/** Pick the correct plural form for `count` in this locale. */\nexport function pluralKey(\n  locale: Locale,\n  base: string,\n  count: number,\n): `${string}.one` | `${string}.few` | `${string}.many` {\n  const rule = new Intl.PluralRules(intlLocale(locale)).select(count);\n  const suffix = rule === \"one\" ? \"one\" : rule === \"few\" ? \"few\" : \"many\";\n  return `${base}.${suffix}` as `${string}.${typeof suffix}`;\n}\n\nexport function getDictionary(locale: Locale): Translator {\n  const dictionary = DICTIONARIES[locale] ?? en;\n\n  const t: Translate = (key, vars) =>\n    interpolate(dictionary[key] ?? en[key] ?? String(key), vars);\n\n  const tCount: TranslateCount = (base, count, vars) => {\n    const key = pluralKey(locale, base, count) as MessageKey;\n    return t(key, { count, ...vars });\n  };\n\n  return { lang: locale, t, tCount };\n}\n",
+    "src/lib/i18n/server.ts": "import \"server-only\";\n\nimport { cookies } from \"next/headers\";\nimport { cache } from \"react\";\nimport { getDictionary, type Translator } from \"@/lib/i18n\";\nimport { LOCALE_COOKIE, resolveLocale, type Locale } from \"@/lib/i18n/types\";\n\n/** Cookie-only locale for signed-out surfaces and as the signed-in fallback. */\nexport const getRequestLocale = cache(async (): Promise<Locale> => {\n  const store = await cookies();\n  return resolveLocale(store.get(LOCALE_COOKIE)?.value);\n});\n\n/** User preference wins over the cookie; both fall back to English. */\nexport async function getLocaleForUser(\n  preferredLanguage: Locale | null | undefined,\n): Promise<Locale> {\n  if (preferredLanguage) return preferredLanguage;\n  return getRequestLocale();\n}\n\nexport async function getServerTranslator(): Promise<Translator> {\n  return getDictionary(await getRequestLocale());\n}\n",
+    "src/app/remix/[shareId]/page.tsx": "import type { Metadata } from \"next\";\nimport Link from \"next/link\";\nimport {\n  ArrowRight,\n  BookOpen,\n  ExternalLink,\n  FolderGit2,\n  GitFork,\n  Layers,\n  Map,\n  Sparkles,\n} from \"lucide-react\";\nimport { AppHeader } from \"@/components/app/app-header\";\nimport { AppNav } from \"@/components/app/app-nav\";\nimport { SiteFooter } from \"@/components/app/site-footer\";\nimport { GekoAvatar } from \"@/components/brand/geko-avatar\";\nimport { SpeechBubble } from \"@/components/brand/speech-bubble\";\nimport { RemixProjectButton } from \"@/components/projects/remix-project-button\";\nimport { Button } from \"@/components/ui/button\";\nimport { getCurrentUser } from \"@/lib/auth/session\";\nimport { getUserProfile } from \"@/lib/auth/users\";\nimport { canShareProject } from \"@/lib/domain/project\";\nimport { effectivePlan } from \"@/lib/domain/user\";\nimport { getDictionary, type Translate } from \"@/lib/i18n\";\nimport { LocaleProvider } from \"@/lib/i18n/client\";\nimport { getLocaleForUser } from \"@/lib/i18n/server\";\nimport { getLessons } from \"@/lib/lessons\";\nimport { stackChips } from \"@/lib/pipeline/stack\";\nimport {\n  findRemixedProjectForUser,\n  getGuidebook,\n  getProjectByShareId,\n} from \"@/lib/projects\";\n\nexport const metadata: Metadata = {\n  title: \"Remix project\",\n  description: \"Remix a ready Gekonstruct guidebook into your own projects and start learning from scratch.\",\n};\n\nexport default async function RemixSharePage({\n  params,\n}: {\n  params: Promise<{ shareId: string }>;\n}) {\n  const { shareId } = await params;\n  const [sessionUser, sharedProject] = await Promise.all([\n    getCurrentUser(),\n    getProjectByShareId(shareId),\n  ]);\n\n  const profile = sessionUser ? await getUserProfile(sessionUser.uid) : null;\n  const headerUser = sessionUser\n    ? { ...sessionUser, displayName: profile?.displayName ?? sessionUser.displayName }\n    : null;\n\n  const validShared = sharedProject && canShareProject(sharedProject.stage) ? sharedProject : null;\n\n  const [guidebook, lessons, ownerProfile, existingRemix] = validShared\n    ? await Promise.all([\n        getGuidebook(validShared.id),\n        getLessons(validShared.id),\n        getUserProfile(validShared.ownerUid),\n        sessionUser\n          ? findRemixedProjectForUser(sessionUser.uid, validShared.id, shareId)\n          : Promise.resolve(null),\n      ])\n    : [null, [], null, null];\n\n  const isAvailable = validShared !== null && guidebook !== null && lessons.length > 0;\n  const lang = await getLocaleForUser(profile?.preferredLanguage);\n  const { t } = getDictionary(lang);\n\n  return (\n    <LocaleProvider lang={lang}>\n    <div className=\"flex min-h-dvh flex-col\">\n      <a\n        href=\"#main\"\n        className=\"sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:shadow\"\n      >\n        {t(\"common.skipToContent\")}\n      </a>\n      <AppHeader\n        user={headerUser}\n        nav={headerUser ? <AppNav /> : undefined}\n        plan={effectivePlan(profile)}\n      />\n\n      <main id=\"main\" className=\"mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6 sm:py-14\">\n        {!isAvailable || !validShared || !guidebook ? (\n          <div className=\"rounded-2xl border border-border bg-card p-6 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] sm:p-10\">\n            <div className=\"mx-auto w-fit\">\n              <GekoAvatar mood=\"calm\" size=\"lg\" />\n            </div>\n            <h1 className=\"mt-4 text-2xl sm:text-3xl\">{t(\"remix.unavailableTitle\")}</h1>\n            <p className=\"mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted-foreground\">\n              {t(\"remix.unavailableBody\")}\n            </p>\n            <div className=\"mt-6 flex flex-wrap justify-center gap-3\">\n              <Button asChild>\n                <Link href={headerUser ? \"/projects\" : \"/\"}>\n                  {headerUser ? t(\"remix.goProjects\") : t(\"remix.goHome\")}\n                  <ArrowRight aria-hidden=\"true\" />\n                </Link>\n              </Button>\n            </div>\n          </div>\n        ) : (\n          <RemixPreview\n            shareId={shareId}\n            projectTitle={validShared.title}\n            projectId={validShared.id}\n            ownerUid={validShared.ownerUid}\n            ownerName={ownerProfile?.displayName.trim() || t(\"remix.anonymousOwner\")}\n            repoOwner={validShared.owner}\n            repoName={validShared.repo}\n            repoUrl={validShared.repoUrl}\n            chips={validShared.stack ? stackChips(validShared.stack) : []}\n            whatItDoes={guidebook.summary.whatItDoes}\n            layerCount={guidebook.architecture.layers.length}\n            conceptCount={guidebook.concepts.length}\n            lessonCount={lessons.length}\n            signedInUserId={sessionUser?.uid ?? null}\n            existingRemixId={existingRemix?.id ?? null}\n            t={t}\n          />\n        )}\n      </main>\n\n      <SiteFooter />\n    </div>\n    </LocaleProvider>\n  );\n}\n\nfunction RemixPreview({\n  shareId,\n  projectTitle,\n  projectId,\n  ownerUid,\n  ownerName,\n  repoOwner,\n  repoName,\n  repoUrl,\n  chips,\n  whatItDoes,\n  layerCount,\n  conceptCount,\n  lessonCount,\n  signedInUserId,\n  existingRemixId,\n  t,\n}: {\n  shareId: string;\n  projectTitle: string;\n  projectId: string;\n  ownerUid: string;\n  ownerName: string;\n  repoOwner: string;\n  repoName: string;\n  repoUrl: string;\n  chips: string[];\n  whatItDoes: string;\n  layerCount: number;\n  conceptCount: number;\n  lessonCount: number;\n  signedInUserId: string | null;\n  existingRemixId: string | null;\n  t: Translate;\n}) {\n  const isOwner = signedInUserId !== null && signedInUserId === ownerUid;\n  const loginHref = `/login?next=${encodeURIComponent(`/remix/${shareId}`)}`;\n\n  return (\n    <div className=\"space-y-6\">\n      <section className=\"rounded-3xl border border-border bg-card p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] sm:p-8\">\n        <div className=\"flex flex-wrap items-center justify-between gap-3\">\n          <span className=\"inline-flex items-center gap-1.5 rounded-full border border-[#155149] bg-[#0b2b2b] px-3 py-1 font-mono text-[0.6875rem] font-medium text-[#7ce7d8]\">\n            <GitFork className=\"size-3.5\" aria-hidden=\"true\" />\n            {t(\"remix.sharedBy\", { name: ownerName })}\n          </span>\n          <span className=\"inline-flex items-center gap-1.5 rounded-full border border-[#1e5033] bg-[#0e2a1c] px-2.5 py-1 font-mono text-[0.6875rem] font-medium text-[#8ce85f]\">\n            <Sparkles className=\"size-3\" aria-hidden=\"true\" />\n            {t(\"remix.ready\")}\n          </span>\n        </div>\n\n        <h1 className=\"mt-4 text-3xl font-semibold tracking-[-0.02em] sm:text-4xl\">\n          {projectTitle}\n        </h1>\n\n        <div className=\"mt-3 flex flex-wrap items-center gap-2\">\n          <a\n            href={repoUrl}\n            target=\"_blank\"\n            rel=\"noreferrer\"\n            className=\"path-chip hover:border-input\"\n          >\n            {repoOwner}/{repoName}\n            <ExternalLink className=\"ml-1.5 inline size-3\" aria-hidden=\"true\" />\n          </a>\n        </div>\n\n        {chips.length > 0 ? (\n          <ul className=\"mt-4 flex flex-wrap gap-1.5\">\n            {chips.slice(0, 6).map((chip) => (\n              <li\n                key={chip}\n                className=\"rounded-md border border-border bg-[#0e141b] px-2 py-0.5 font-mono text-[0.6875rem] text-[#a9bccb]\"\n              >\n                {chip}\n              </li>\n            ))}\n          </ul>\n        ) : null}\n\n        <p className=\"mt-5 text-[0.9375rem] leading-relaxed text-muted-foreground\">\n          {whatItDoes}\n        </p>\n\n        <div className=\"mt-6 grid gap-3 sm:grid-cols-3\">\n          <div className=\"rounded-xl border border-border bg-[#0e141b] p-4\">\n            <div className=\"flex items-center gap-2 text-xs font-medium text-foreground\">\n              <Map className=\"size-4 text-primary\" aria-hidden=\"true\" />\n              {t(\"remix.mapCard\")}\n            </div>\n            <p className=\"mt-2 text-xs text-muted-foreground\">\n              {t(\"remix.mapBody\", { layers: layerCount, concepts: conceptCount })}\n            </p>\n          </div>\n          <div className=\"rounded-xl border border-border bg-[#0e141b] p-4\">\n            <div className=\"flex items-center gap-2 text-xs font-medium text-foreground\">\n              <BookOpen className=\"size-4 text-primary\" aria-hidden=\"true\" />\n              {t(\"remix.foundationsCard\")}\n            </div>\n            <p className=\"mt-2 text-xs text-muted-foreground\">\n              {t(\"remix.foundationsBody\", { count: lessonCount })}\n            </p>\n          </div>\n          <div className=\"rounded-xl border border-border bg-[#0e141b] p-4\">\n            <div className=\"flex items-center gap-2 text-xs font-medium text-foreground\">\n              <Layers className=\"size-4 text-primary\" aria-hidden=\"true\" />\n              {t(\"remix.freshCard\")}\n            </div>\n            <p className=\"mt-2 text-xs text-muted-foreground\">\n              {t(\"remix.freshBody\")}\n            </p>\n          </div>\n        </div>\n\n        <div className=\"mt-7 border-t border-border/70 pt-6\">\n          {!signedInUserId ? (\n            <div className=\"flex flex-wrap items-center justify-between gap-4\">\n              <p className=\"text-sm text-muted-foreground\">\n                {t(\"remix.signInPrompt\")}\n              </p>\n              <Button asChild size=\"lg\">\n                <Link href={loginHref}>\n                  {t(\"remix.signInCta\")}\n                  <ArrowRight aria-hidden=\"true\" />\n                </Link>\n              </Button>\n            </div>\n          ) : isOwner ? (\n            <div className=\"flex flex-wrap items-center justify-between gap-4\">\n              <p className=\"text-sm text-muted-foreground\">\n                {t(\"remix.ownerPrompt\")}\n              </p>\n              <Button asChild variant=\"outline\">\n                <Link href={`/projects/${projectId}`}>\n                  <FolderGit2 aria-hidden=\"true\" />\n                  {t(\"remix.openProject\")}\n                  <ArrowRight aria-hidden=\"true\" />\n                </Link>\n              </Button>\n            </div>\n          ) : existingRemixId ? (\n            <div className=\"flex flex-wrap items-center justify-between gap-4\">\n              <p className=\"text-sm text-muted-foreground\">\n                {t(\"remix.existingPrompt\")}\n              </p>\n              <Button asChild size=\"lg\">\n                <Link href={`/projects/${existingRemixId}`}>\n                  {t(\"remix.openRemix\")}\n                  <ArrowRight aria-hidden=\"true\" />\n                </Link>\n              </Button>\n            </div>\n          ) : (\n            <div className=\"flex flex-wrap items-center justify-between gap-4\">\n              <p className=\"text-sm text-muted-foreground\">\n                {t(\"remix.addPrompt\", { name: ownerName })}\n              </p>\n              <RemixProjectButton shareId={shareId} />\n            </div>\n          )}\n        </div>\n      </section>\n\n      <SpeechBubble mood=\"encouraging\" label=\"Geko\">\n        {t(\"remix.bubble\")}\n      </SpeechBubble>\n    </div>\n  );\n}\n",
+    "src/app/(app)/dashboard/page.tsx": "import type { Metadata } from \"next\";\nimport { ExternalLink, MessageSquare } from \"lucide-react\";\nimport { RecentActivityFeed } from \"@/components/app/recent-activity-feed\";\nimport { SupportLink } from \"@/components/app/support-link\";\nimport { XpBadge } from \"@/components/app/xp-badge\";\nimport { ConnectRepoForm } from \"@/components/projects/connect-repo-form\";\nimport { Button } from \"@/components/ui/button\";\nimport { getUserProfile } from \"@/lib/auth/users\";\nimport { requireUser } from \"@/lib/auth/session\";\nimport { listRecentActivity } from \"@/lib/activity\";\nimport { isRemixedProject } from \"@/lib/domain/project\";\nimport {\n  effectivePlan,\n  hasSupport,\n  PLAN_LABELS,\n  projectLimitForPlan,\n} from \"@/lib/domain/user\";\nimport { getDictionary } from \"@/lib/i18n\";\nimport { getLocaleForUser } from \"@/lib/i18n/server\";\nimport { listProjects } from \"@/lib/projects\";\n\nexport const metadata: Metadata = {\n  title: \"Dashboard\",\n};\n\nexport default async function DashboardPage() {\n  const user = await requireUser(\"/dashboard\");\n  const [profile, projects] = await Promise.all([\n    getUserProfile(user.uid),\n    listProjects(user.uid),\n  ]);\n  const lang = await getLocaleForUser(profile?.preferredLanguage);\n  const { t, tCount } = getDictionary(lang);\n  const activities = await listRecentActivity(projects, lang);\n\n  const totalXp = profile?.totalXp ?? 0;\n  const ownProjectsCount = projects.filter((project) => !isRemixedProject(project)).length;\n  const connectedCount = profile?.projectsCreatedCount ?? ownProjectsCount;\n  const plan = effectivePlan(profile);\n  const projectLimit = projectLimitForPlan(plan, profile?.extraProjectSlots ?? 0);\n  const atLimit = connectedCount >= projectLimit;\n  const displayName = profile?.displayName ?? user.displayName;\n  const remixedCount = projects.length - ownProjectsCount;\n  const latestProjectTitle = projects[0]?.title;\n\n  const summary =\n    connectedCount === 0\n      ? remixedCount > 0\n        ? tCount(\"dashboard.summary.noneWithRemixes\", remixedCount, {\n            limit: projectLimit,\n            plan: PLAN_LABELS[plan],\n          })\n        : t(\"dashboard.summary.none\", { limit: projectLimit, plan: PLAN_LABELS[plan] })\n      : t(\"dashboard.summary.some\", {\n          count: connectedCount,\n          limit: projectLimit,\n          plan: PLAN_LABELS[plan],\n        });\n\n  return (\n    <div className=\"mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-12\">\n      <div className=\"flex flex-wrap items-start justify-between gap-4\">\n        <div>\n          <p className=\"label-mono\">{t(\"dashboard.eyebrow\")}</p>\n          <h1 className=\"mt-2 text-3xl sm:text-4xl\">\n            {t(\"dashboard.greeting\", { name: displayName })}\n          </h1>\n          <p className=\"mt-2 max-w-xl text-muted-foreground\">{summary}</p>\n        </div>\n        <XpBadge totalXp={totalXp} />\n      </div>\n\n      <section\n        aria-labelledby=\"connect-heading\"\n        className=\"mt-8 rounded-2xl border border-border bg-card p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] sm:p-6\"\n      >\n        <div className=\"flex flex-wrap items-start justify-between gap-3\">\n          <div>\n            <p className=\"label-mono\">{t(\"dashboard.connect.eyebrow\")}</p>\n            <h2 id=\"connect-heading\" className=\"mt-2 text-xl\">\n              {t(\"dashboard.connect.title\")}\n            </h2>\n            <p className=\"mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground\">\n              {t(\"dashboard.connect.body\")}\n            </p>\n          </div>\n          <span className=\"rounded-md border border-border bg-secondary px-2 py-1 font-mono text-[0.6875rem] tracking-[0.08em] text-muted-foreground tabular-nums uppercase\">\n            {t(\"dashboard.connect.counter\", { count: connectedCount, limit: projectLimit })}\n          </span>\n        </div>\n\n        <div className=\"mt-4\">\n          <ConnectRepoForm\n            atLimit={atLimit}\n            remaining={Math.max(0, projectLimit - connectedCount)}\n            limit={projectLimit}\n          />\n        </div>\n      </section>\n\n      <section\n        aria-labelledby=\"feedback-heading\"\n        className=\"mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] sm:p-6\"\n      >\n        <div>\n          <p className=\"label-mono\">{t(\"dashboard.feedback.eyebrow\")}</p>\n          <h2 id=\"feedback-heading\" className=\"mt-2 text-lg font-semibold\">\n            {t(\"dashboard.feedback.title\")}\n          </h2>\n          <p className=\"mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground\">\n            {t(\"dashboard.feedback.body\")}\n          </p>\n        </div>\n        <Button asChild variant=\"outline\">\n          <a\n            href=\"https://forms.gle/qkNyf2nFmjmijkD87\"\n            target=\"_blank\"\n            rel=\"noopener noreferrer\"\n          >\n            <MessageSquare aria-hidden=\"true\" />\n            {t(\"dashboard.feedback.cta\")}\n            <ExternalLink className=\"size-3.5\" aria-hidden=\"true\" />\n          </a>\n        </Button>\n      </section>\n\n      {hasSupport(plan) ? (\n        <SupportLink projectTitle={latestProjectTitle} plan={plan === \"builder\" ? \"builder\" : \"flex\"} />\n      ) : null}\n\n      <section aria-labelledby=\"activity-heading\" className=\"mt-10\">\n        <div>\n          <p className=\"label-mono\">{t(\"dashboard.activity.eyebrow\")}</p>\n          <h2 id=\"activity-heading\" className=\"mt-2 text-2xl\">\n            {t(\"dashboard.activity.title\")}\n          </h2>\n        </div>\n        <RecentActivityFeed activities={activities} />\n      </section>\n    </div>\n  );\n}\n",
+    "src/app/(auth)/login/page.tsx": "import type { Metadata } from \"next\";\nimport Link from \"next/link\";\nimport { redirect } from \"next/navigation\";\nimport { ArrowLeft } from \"lucide-react\";\nimport { GoogleSignInButton } from \"@/components/auth/google-sign-in-button\";\nimport { safeNextPath } from \"@/lib/nav\";\nimport { GekoMark } from \"@/components/brand/geko-mark\";\nimport { Logo } from \"@/components/brand/logo\";\nimport { SpeechBubble } from \"@/components/brand/speech-bubble\";\nimport { getCurrentUser } from \"@/lib/auth/session\";\nimport { getDictionary } from \"@/lib/i18n\";\nimport { LocaleProvider } from \"@/lib/i18n/client\";\nimport { getRequestLocale } from \"@/lib/i18n/server\";\n\nexport const metadata: Metadata = {\n  title: \"Sign in\",\n  description: \"Sign in with Google to connect a repository and start learning your codebase.\",\n};\n\nexport default async function LoginPage({\n  searchParams,\n}: {\n  searchParams: Promise<{ next?: string | string[] }>;\n}) {\n  const user = await getCurrentUser();\n  const params = await searchParams;\n  const nextParam = Array.isArray(params.next) ? params.next[0] : params.next;\n  const next = safeNextPath(nextParam);\n\n  if (user) redirect(next);\n\n  const lang = await getRequestLocale();\n  const { t } = getDictionary(lang);\n\n  return (\n    <LocaleProvider lang={lang}>\n      <div className=\"relative flex min-h-dvh flex-col\">\n        <div className=\"field-grid absolute inset-0 -z-10 opacity-50 [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]\" />\n\n        <header className=\"mx-auto flex h-14 w-full max-w-6xl items-center px-4 sm:px-6\">\n          <Logo />\n        </header>\n\n        <main id=\"main\" className=\"flex flex-1 items-center justify-center px-4 py-10\">\n          <div className=\"grid w-full max-w-4xl grid-cols-1 gap-10 lg:grid-cols-[1fr_0.85fr] lg:items-center\">\n            <section className=\"animate-rise rounded-2xl border border-border bg-card p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_28px_60px_-45px_rgba(0,0,0,1)] sm:p-8\">\n              <p className=\"label-mono\">{t(\"login.eyebrow\")}</p>\n              <h1 className=\"mt-2 text-3xl sm:text-4xl\">{t(\"login.title\")}</h1>\n              <p className=\"mt-3 text-[0.9375rem] leading-relaxed text-muted-foreground\">\n                {t(\"login.body\")}\n              </p>\n\n              <div className=\"mt-6\">\n                <GoogleSignInButton next={next} />\n              </div>\n\n              <p className=\"mt-4 text-xs leading-relaxed text-muted-foreground\">\n                {t(\"login.consent\")}\n              </p>\n\n              <div className=\"mt-6 border-t border-border/70 pt-4\">\n                <Link\n                  href=\"/\"\n                  className=\"inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-muted-foreground transition-colors hover:text-foreground\"\n                >\n                  <ArrowLeft className=\"size-4\" aria-hidden=\"true\" />\n                  {t(\"login.back\")}\n                </Link>\n              </div>\n            </section>\n\n            <aside className=\"animate-rise space-y-4 [animation-delay:120ms]\">\n              <div className=\"flex items-center gap-3\">\n                <GekoMark className=\"size-10 text-primary\" />\n                <p className=\"font-mono text-[0.6875rem] tracking-[0.14em] text-muted-foreground uppercase\">\n                  {t(\"login.gekoLabel\")}\n                </p>\n              </div>\n              <SpeechBubble mood=\"encouraging\" label={null}>\n                {t(\"login.geko\")}\n              </SpeechBubble>\n            </aside>\n          </div>\n        </main>\n      </div>\n    </LocaleProvider>\n  );\n}\n",
+    "src/app/(app)/profile/page.tsx": "import type { Metadata } from \"next\";\nimport { BadgeShelf } from \"@/components/app/badge-shelf\";\nimport { LanguageToggle } from \"@/components/app/language-toggle\";\nimport { AccountActions, ProfileActions } from \"@/components/app/profile-actions\";\nimport { ShareProgressButton } from \"@/components/app/share-progress-button\";\nimport { XpBadge } from \"@/components/app/xp-badge\";\nimport { PlanSummary } from \"@/components/billing/plan-summary\";\nimport { getUserProfile } from \"@/lib/auth/users\";\nimport { requireUser } from \"@/lib/auth/session\";\nimport { effectivePlan, planUntil } from \"@/lib/domain/user\";\nimport { getDictionary } from \"@/lib/i18n\";\nimport { getLocaleForUser } from \"@/lib/i18n/server\";\n\nexport const metadata: Metadata = {\n  title: \"My profile\",\n};\n\nexport default async function ProfilePage() {\n  const user = await requireUser(\"/profile\");\n  const profile = await getUserProfile(user.uid);\n  const lang = await getLocaleForUser(profile?.preferredLanguage);\n  const { t } = getDictionary(lang);\n\n  const displayName = profile?.displayName ?? user.displayName;\n  const badges = profile?.badges ?? [];\n  const plan = effectivePlan(profile);\n\n  return (\n    <div className=\"mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-12\">\n      <header className=\"flex flex-wrap items-start justify-between gap-4\">\n        <div>\n          <p className=\"label-mono\">{t(\"profile.eyebrow\")}</p>\n          <h1 className=\"mt-2 text-3xl sm:text-4xl\">{t(\"profile.title\")}</h1>\n          <p className=\"mt-2 max-w-xl text-muted-foreground\">{t(\"profile.body\")}</p>\n        </div>\n        <XpBadge totalXp={profile?.totalXp ?? 0} />\n      </header>\n\n      <div className=\"mt-8 grid gap-8\">\n        <PlanSummary\n          plan={plan}\n          planUntil={planUntil(profile)}\n          extraProjectSlots={profile?.extraProjectSlots ?? 0}\n          builderStatus={profile?.builderStatus ?? null}\n        />\n\n        <section\n          aria-labelledby=\"language-heading\"\n          className=\"flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6\"\n        >\n          <div className=\"max-w-2xl\">\n            <p className=\"label-mono\">{t(\"profile.language.eyebrow\")}</p>\n            <h2 id=\"language-heading\" className=\"mt-2 text-xl\">\n              {t(\"profile.language.title\")}\n            </h2>\n            <p className=\"mt-1 text-sm leading-relaxed text-muted-foreground\">\n              {t(\"profile.language.body\")}\n            </p>\n          </div>\n          <LanguageToggle signedIn />\n        </section>\n\n        <ProfileActions initialDisplayName={displayName} />\n\n        <section\n          aria-labelledby=\"profile-badges-heading\"\n          className=\"rounded-2xl border border-border bg-card p-5 sm:p-6\"\n        >\n          <h2 id=\"profile-badges-heading\" className=\"sr-only\">\n            {t(\"profile.badgesAria\")}\n          </h2>\n          <BadgeShelf badges={badges} />\n        </section>\n\n        <ShareProgressButton\n          displayName={displayName}\n          totalXp={profile?.totalXp ?? 0}\n          badges={badges}\n        />\n\n        <AccountActions />\n      </div>\n    </div>\n  );\n}\n",
+    "src/app/(app)/projects/[id]/page.tsx": "import type { Metadata } from \"next\";\nimport Link from \"next/link\";\nimport { notFound } from \"next/navigation\";\nimport { after } from \"next/server\";\nimport {\n  ArrowLeft,\n  ArrowRight,\n  BookOpen,\n  Bug,\n  Check,\n  ExternalLink,\n  Layers,\n  Map,\n  ShieldCheck,\n} from \"lucide-react\";\nimport { GekoAvatar } from \"@/components/brand/geko-avatar\";\nimport { XpBadge } from \"@/components/app/xp-badge\";\nimport { ContextMdPanel } from \"@/components/projects/context-md-panel\";\nimport { PathwayNav } from \"@/components/projects/pathway-nav\";\nimport { PipelineRunner } from \"@/components/projects/pipeline-runner\";\nimport { RemixedBadge } from \"@/components/projects/remixed-badge\";\nimport { RepoRoast } from \"@/components/projects/repo-roast\";\nimport { StageBadge } from \"@/components/projects/stage-badge\";\nimport { Button } from \"@/components/ui/button\";\nimport { recordReturnVisit } from \"@/lib/analytics\";\nimport { getUserProfile } from \"@/lib/auth/users\";\nimport { requireUser } from \"@/lib/auth/session\";\nimport { getStoredContextMd } from \"@/lib/context-generator\";\nimport { getRepoRoast } from \"@/lib/projects\";\nimport { listDebugSessions } from \"@/lib/debug\";\nimport { canGenerateContextMd, effectivePlan } from \"@/lib/domain/user\";\nimport type { GuidebookDoc } from \"@/lib/domain/architecture\";\nimport type { DebugSessionDoc } from \"@/lib/domain/debug\";\nimport type { LessonDoc } from \"@/lib/domain/lesson\";\nimport {\n  isRemixedProject,\n  type ProjectStage,\n  type SnapshotDoc,\n  type Stack,\n} from \"@/lib/domain/project\";\nimport { countPassedLessons, emptyProgressDoc, type ProgressDoc } from \"@/lib/domain/progress\";\nimport { getDictionary, type MessageKey } from \"@/lib/i18n\";\nimport { getLocaleForUser } from \"@/lib/i18n/server\";\nimport type { Locale } from \"@/lib/i18n/types\";\nimport { getLessons, getProgress } from \"@/lib/lessons\";\nimport { stackChips } from \"@/lib/pipeline/stack\";\nimport { getGuidebook, getProject, getSnapshot } from \"@/lib/projects\";\n\nexport const metadata: Metadata = {\n  title: \"Project\",\n};\n\nconst STACK_KEYS: Array<keyof Stack> = [\n  \"framework\",\n  \"language\",\n  \"uiLib\",\n  \"backend\",\n  \"db\",\n  \"auth\",\n  \"hosting\",\n];\n\nconst STACK_LABEL_KEYS: Record<keyof Stack, MessageKey> = {\n  framework: \"project.stack.framework\",\n  language: \"project.stack.language\",\n  uiLib: \"project.stack.ui\",\n  backend: \"project.stack.backend\",\n  db: \"project.stack.data\",\n  auth: \"project.stack.auth\",\n  hosting: \"project.stack.hosting\",\n};\n\nexport default async function ProjectPage({ params }: { params: Promise<{ id: string }> }) {\n  const { id } = await params;\n  const user = await requireUser(`/projects/${id}`);\n  const [project, profile] = await Promise.all([\n    getProject(id, user.uid),\n    getUserProfile(user.uid),\n  ]);\n\n  if (!project) notFound();\n\n  const lang = await getLocaleForUser(profile?.preferredLanguage);\n  const { t } = getDictionary(lang);\n\n  after(() => recordReturnVisit(project.id).catch(() => undefined));\n\n  const isBuilder = canGenerateContextMd(effectivePlan(profile));\n  const [snapshot, guidebook, lessons, progress, debugSessions, repoRoast, contextMd] =\n    await Promise.all([\n      getSnapshot(project.id),\n      getGuidebook(project.id),\n      getLessons(project.id),\n      getProgress(project.id, user.uid),\n      listDebugSessions(project.id),\n      getRepoRoast(project.id),\n      isBuilder ? getStoredContextMd(project.id) : Promise.resolve(null),\n    ]);\n\n  const safeProgress: ProgressDoc = progress ?? emptyProgressDoc();\n  const passedCount = countPassedLessons(safeProgress, lessons);\n  // A project that has moved past a stage but is missing that stage's output is broken\n  // state, so send the runner back to the earliest missing step instead of showing an\n  // empty chapter.\n  const runnerNeeded = project.stage !== \"ready\" || guidebook === null || lessons.length === 0;\n  const runnerStage: ProjectStage =\n    runnerNeeded && project.stage === \"ready\"\n      ? guidebook === null\n        ? \"ingested\"\n        : \"architecture\"\n      : project.stage;\n\n  const chips = project.stack ? stackChips(project.stack) : [];\n  const isRemixed = isRemixedProject(project);\n\n  return (\n    <div className=\"mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-12\">\n      <Link\n        href=\"/projects\"\n        className=\"inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-muted-foreground transition-colors hover:text-foreground\"\n      >\n        <ArrowLeft className=\"size-4\" aria-hidden=\"true\" />\n        {t(\"common.allProjects\")}\n      </Link>\n\n      <div className=\"mt-5 flex flex-wrap items-start justify-between gap-4\">\n        <div className=\"min-w-0\">\n          <p className=\"label-mono\">{t(\"project.eyebrow\")}</p>\n          <h1 className=\"mt-2 truncate text-3xl sm:text-4xl\">{project.title}</h1>\n          <div className=\"mt-3 flex flex-wrap items-center gap-2\">\n            <StageBadge stage={project.stage} />\n            {project.remixedFrom ? (\n              <RemixedBadge ownerName={project.remixedFrom.ownerName} />\n            ) : null}\n            <a\n              href={project.repoUrl}\n              target=\"_blank\"\n              rel=\"noreferrer\"\n              className=\"path-chip hover:border-input\"\n            >\n              {project.owner}/{project.repo}\n              <ExternalLink className=\"ml-1.5 inline size-3\" aria-hidden=\"true\" />\n            </a>\n          </div>\n        </div>\n        <XpBadge totalXp={profile?.totalXp ?? 0} />\n      </div>\n\n      {chips.length > 0 ? (\n        <ul className=\"mt-4 flex flex-wrap gap-1.5\">\n          {chips.map((chip) => (\n            <li\n              key={chip}\n              className=\"rounded-md border border-border bg-[#0e141b] px-2 py-0.5 font-mono text-[0.6875rem] text-[#a9bccb]\"\n            >\n              {chip}\n            </li>\n          ))}\n        </ul>\n      ) : null}\n\n      <PathwayNav projectId={project.id} active={null} isRemixed={isRemixed} className=\"mt-6\" />\n\n      <div className=\"mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1.35fr_0.65fr] lg:items-start\">\n        <div>\n          {runnerNeeded ? (\n            <PipelineRunner\n              projectId={project.id}\n              stage={runnerStage}\n              stageError={project.stageError}\n              hasSnapshot={snapshot !== null}\n              hasGuidebook={guidebook !== null}\n              lessonCount={lessons.length}\n            />\n          ) : guidebook ? (\n            <ReadyPanel\n              lang={lang}\n              projectId={project.id}\n              guidebook={guidebook}\n              snapshot={snapshot}\n              lessons={lessons}\n              passedCount={passedCount}\n              debugSessions={debugSessions}\n              progress={safeProgress}\n              isRemixed={isRemixed}\n            />\n          ) : (\n            <div className=\"rounded-2xl border border-[#584211] bg-[#2b1f06] p-5 text-sm leading-relaxed text-[#ffd57a]\">\n              {t(\"project.guidebookMissing\")}\n            </div>\n          )}\n\n          {isBuilder && !runnerNeeded && guidebook ? (\n            <ContextMdPanel\n              projectId={project.id}\n              projectTitle={project.title}\n              initialContent={contextMd?.content\n// ... [truncated by Gekonstruct] ...\ne={conceptCount.toLocaleString()} />\n        ) : (\n          <Stat label={t(\"project.statDebug\")} value={completedDebugCount.toLocaleString()} />\n        )}\n      </dl>\n\n      <div className={isRemixed ? \"mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2\" : \"mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3\"}>\n        <div className=\"flex flex-col rounded-xl border border-border bg-[#0e141b] p-4\">\n          <div className=\"flex items-center gap-2\">\n            <Map className=\"size-4 text-primary\" aria-hidden=\"true\" />\n            <p className=\"text-sm font-semibold text-foreground\">{t(\"project.mapTitle\")}</p>\n          </div>\n          <p className=\"mt-1.5 flex-1 text-sm leading-relaxed text-muted-foreground\">\n            {t(\"project.mapBody\", { layers: layerCount, steps: stepCount, concepts: conceptCount })}\n          </p>\n          <Button asChild variant=\"outline\" size=\"sm\" className=\"mt-3 w-fit\">\n            <Link href={`/projects/${projectId}/overview`}>\n              {t(\"project.openMap\")}\n              <ArrowRight aria-hidden=\"true\" />\n            </Link>\n          </Button>\n        </div>\n\n        <div className=\"flex flex-col rounded-xl border border-[#1e5033] bg-[#0e2a1c] p-4\">\n          <div className=\"flex items-center gap-2\">\n            <BookOpen className=\"size-4 text-primary\" aria-hidden=\"true\" />\n            <p className=\"text-sm font-semibold text-foreground\">\n              {t(\"landing.pathway.foundations.name\")}\n            </p>\n          </div>\n          <p className=\"mt-1.5 flex-1 text-sm leading-relaxed text-[#a9cbb8]\">\n            {t(\"project.foundationsBody\", { count: lessons.length })}{\" \"}\n            {allPassed\n              ? t(\"project.allPassed\")\n              : t(\"project.passedOf\", { passed: passedCount, total: lessons.length })}\n          </p>\n          <Button asChild size=\"sm\" className=\"mt-3 w-fit\">\n            <Link href={`/projects/${projectId}/learn`}>\n              {learnLabel}\n              <ArrowRight aria-hidden=\"true\" />\n            </Link>\n          </Button>\n        </div>\n\n        {!isRemixed ? (\n          <div className=\"flex flex-col rounded-xl border border-border bg-[#0e141b] p-4\">\n            <div className=\"flex items-center gap-2\">\n              <Bug className=\"size-4 text-primary\" aria-hidden=\"true\" />\n              <p className=\"text-sm font-semibold text-foreground\">{t(\"debug.title\")}</p>\n            </div>\n            <p className=\"mt-1.5 flex-1 text-sm leading-relaxed text-muted-foreground\">\n              {debugSessions.length > 0\n                ? t(\"project.debugBodySessions\", { count: debugSessions.length })\n                : t(\"project.debugBody\")}\n            </p>\n            <Button asChild variant=\"outline\" size=\"sm\" className=\"mt-3 w-fit\">\n              <Link href={`/projects/${projectId}/debug`}>\n                {t(\"project.openDebug\")}\n                <ArrowRight aria-hidden=\"true\" />\n              </Link>\n            </Button>\n          </div>\n        ) : null}\n      </div>\n\n      {allPassed ? (\n        <div className=\"mt-4 flex items-start gap-3 rounded-xl border border-[#584211] bg-[#2b1f06] p-4\">\n          <Check className=\"mt-0.5 size-4 shrink-0 text-[#ffc53d]\" aria-hidden=\"true\" />\n          <p className=\"text-sm leading-relaxed text-[#ffd57a]\">\n            {isRemixed ? t(\"project.completeRemixed\") : t(\"project.completeFull\")}\n          </p>\n        </div>\n      ) : null}\n\n      {snapshot ? (\n        <details className=\"mt-5 rounded-xl border border-border bg-[#0e141b]\">\n          <summary className=\"cursor-pointer rounded-xl px-4 py-3 text-sm font-medium text-foreground outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring\">\n            {t(\"project.snapshotFiles\")}\n          </summary>\n          <ul className=\"max-h-72 space-y-1 overflow-y-auto border-t border-border/70 px-4 py-3 font-mono text-xs\">\n            {snapshot.files.map((file) => (\n              <li key={file.path} className=\"flex items-center justify-between gap-3\">\n                <span className=\"min-w-0 truncate text-[#a9bccb]\">{file.path}</span>\n                <span className=\"shrink-0 text-muted-foreground tabular-nums\">\n                  {formatBytes(file.size)}\n                </span>\n              </li>\n            ))}\n          </ul>\n        </details>\n      ) : null}\n    </section>\n  );\n}\n\nfunction Stat({ label, value }: { label: string; value: string }) {\n  return (\n    <div className=\"rounded-xl border border-border bg-[#0e141b] p-3\">\n      <dt className=\"label-mono\">{label}</dt>\n      <dd className=\"mt-1 font-mono text-lg font-semibold text-foreground tabular-nums\">\n        {value}\n      </dd>\n    </div>\n  );\n}\n\nfunction formatBytes(value: number): string {\n  if (value < 1_024) return `${value} B`;\n  return `${(value / 1_024).toFixed(1)} KB`;\n}\n",
+    "src/app/api/debug/run/route.ts": "import { NextResponse } from \"next/server\";\nimport { z } from \"zod\";\nimport { getCurrentUser } from \"@/lib/auth/session\";\nimport { userDocRef } from \"@/lib/auth/users\";\nimport {\n  debugSessionsCollectionRef,\n  debugUsageDocRef,\n} from \"@/lib/debug\";\nimport {\n  DEBUG_LIMITS,\n  DebugUsageDocSchema,\n  debugSessionsLimit,\n} from \"@/lib/domain/debug\";\nimport {\n  effectivePlan,\n  PLAN_LABELS,\n  UserDocSchema,\n  type UserPlan,\n} from \"@/lib/domain/user\";\nimport { GuidebookDocSchema } from \"@/lib/domain/architecture\";\nimport {\n  isRemixedProject,\n  ProjectDocSchema,\n  SnapshotDocSchema,\n} from \"@/lib/domain/project\";\nimport { adminDb } from \"@/lib/firebase/admin\";\nimport { LlmError } from \"@/lib/llm\";\nimport { matchFilesBySymptom } from \"@/lib/pipeline/debug\";\nimport { runDebugAnalysis } from \"@/lib/pipeline/debug-runner\";\nimport { guidebookDocRef, projectDocRef, snapshotDocRef } from \"@/lib/projects\";\n\nexport const runtime = \"nodejs\";\nexport const maxDuration = 60;\n\nconst BodySchema = z.object({\n  projectId: z.string().trim().min(1).max(200),\n  symptom: z\n    .string()\n    .trim()\n    .min(\n      DEBUG_LIMITS.symptomMinChars,\n      `Describe the symptom in at least ${DEBUG_LIMITS.symptomMinChars} characters.`,\n    )\n    .max(DEBUG_LIMITS.symptomMaxChars, \"Symptom description is too long (max 2,000 characters).\"),\n});\n\nexport async function POST(request: Request) {\n  const user = await getCurrentUser();\n  if (!user) {\n    return NextResponse.json({ ok: false, error: \"Sign in first.\" }, { status: 401 });\n  }\n\n  let body: unknown;\n  try {\n    body = await request.json();\n  } catch {\n    return NextResponse.json({ ok: false, error: \"Request body must be JSON.\" }, { status: 400 });\n  }\n\n  const parsedBody = BodySchema.safeParse(body);\n  if (!parsedBody.success) {\n    const error = parsedBody.error.issues[0]?.message ?? \"Invalid input.\";\n    return NextResponse.json({ ok: false, error }, { status: 400 });\n  }\n\n  const { projectId, symptom } = parsedBody.data;\n  const projectRef = projectDocRef(projectId);\n  const projectSnap = await projectRef.get();\n  if (!projectSnap.exists) {\n    return NextResponse.json({ ok: false, error: \"Project not found.\" }, { status: 404 });\n  }\n\n  const parsedProject = ProjectDocSchema.safeParse(projectSnap.data());\n  if (!parsedProject.success) {\n    return NextResponse.json(\n      { ok: false, error: \"This project's stored data is invalid. Reconnect the repository.\" },\n      { status: 500 },\n    );\n  }\n\n  const project = parsedProject.data;\n  if (project.ownerUid !== user.uid) {\n    return NextResponse.json({ ok: false, error: \"Project not found.\" }, { status: 404 });\n  }\n  if (isRemixedProject(project)) {\n    return NextResponse.json(\n      { ok: false, error: \"Debug & Learn is not available on remixed projects.\" },\n      { status: 403 },\n    );\n  }\n\n  const [snapshotSnap, guidebookSnap] = await Promise.all([\n    snapshotDocRef(projectId).get(),\n    guidebookDocRef(projectId).get(),\n  ]);\n\n  if (!snapshotSnap.exists) {\n    return NextResponse.json(\n      { ok: false, error: \"File snapshot is missing. Ingest the repository first.\" },\n      { status: 409 },\n    );\n  }\n  if (!guidebookSnap.exists) {\n    return NextResponse.json(\n      { ok: false, error: \"Architecture map is missing. Build the architecture map first.\" },\n      { status: 409 },\n    );\n  }\n\n  const parsedSnapshot = SnapshotDocSchema.safeParse(snapshotSnap.data());\n  const parsedGuidebook = GuidebookDocSchema.safeParse(guidebookSnap.data());\n\n  if (!parsedSnapshot.success || !parsedGuidebook.success) {\n    return NextResponse.json(\n      { ok: false, error: \"Repository analysis data is corrupted. Re-run ingestion.\" },\n      { status: 500 },\n    );\n  }\n\n  const sessionRef = debugSessionsCollectionRef(projectId).doc();\n  const sessionId = sessionRef.id;\n  const now = Date.now();\n  const usageRef = debugUsageDocRef(user.uid, projectId);\n\n  let reservation:\n    | { ok: true }\n    | { ok: false; reason: \"not-found\" }\n    | { ok: false; reason: \"limit\"; plan: UserPlan; limit: number };\n  try {\n    reservation = await adminDb().runTransaction(async (tx) => {\n      const [currentProject, usageSnap, existingSessions, userSnap] = await Promise.all([\n        tx.get(projectRef),\n        tx.get(usageRef),\n        tx.get(debugSessionsCollectionRef(projectId)),\n        tx.get(userDocRef(user.uid)),\n      ]);\n\n      if (!currentProject.exists || currentProject.get(\"ownerUid\") !== user.uid) {\n        return { ok: false, reason: \"not-found\" };\n      }\n\n      const parsedUser = userSnap.exists ? UserDocSchema.safeParse(userSnap.data()) : null;\n      const plan = effectivePlan(parsedUser?.success ? parsedUser.data : null);\n      const sessionLimit = debugSessionsLimit(plan);\n\n      let sessionsUsed = existingSessions.size;\n      if (usageSnap.exists) {\n        const parsedUsage = DebugUsageDocSchema.safeParse(usageSnap.data());\n        if (!parsedUsage.success || parsedUsage.data.projectId !== projectId) {\n          throw new Error(`Debug usage data is invalid for project ${projectId}.`);\n        }\n        sessionsUsed = Math.max(sessionsUsed, parsedUsage.data.sessionsUsed);\n      }\n\n      if (sessionLimit !== null && sessionsUsed >= sessionLimit) {\n        return { ok: false, reason: \"limit\", plan, limit: sessionLimit };\n      }\n\n      tx.set(usageRef, {\n        projectId,\n        sessionsUsed: sessionsUsed + 1,\n        updatedAt: now,\n      });\n      tx.create(sessionRef, {\n        id: sessionId,\n        projectId,\n        symptom,\n        status: \"pending\",\n        createdAt: now,\n      });\n\n      return { ok: true };\n    });\n  } catch (error) {\n    console.error(`debug session reservation failed for project ${projectId}`, error);\n    return NextResponse.json(\n      { ok: false, error: \"Could not reserve a debug session. Please try again.\" },\n      { status: 500 },\n    );\n  }\n\n  if (!reservation.ok) {\n    if (reservation.reason === \"not-found\") {\n      return NextResponse.json({ ok: false, error: \"Project not found.\" }, { status: 404 });\n    }\n    return NextResponse.json(\n      {\n        ok: false,\n        error: `The ${PLAN_LABELS[reservation.plan]} plan allows ${reservation.limit} debug sessions per project, and this project has used them all. Upgrade for more sessions.`,\n      },\n      { status: 429 },\n    );\n  }\n\n  try {\n    const matchedFiles = matchFilesBySymptom(parsedSnapshot.data.files, symptom, 10);\n\n    const result = await runDebugAnalysis({\n      owner: project.owner,\n      repo: project.repo,\n      symptom,\n      stack: project.stack,\n      guidebook: parsedGuidebook.data,\n      matchedFiles,\n      allSnapshotFiles: parsedSnapshot.data.files,\n      language: project.language,\n    });\n\n    const completedAt = Date.now();\n\n    await sessionRef.set({\n      id: sessionId,\n      projectId,\n      symptom,\n      status: \"done\",\n      likelyCauses: result.content.likelyCauses,\n      fixSteps: result.content.fixSteps,\n      dataPath: result.content.dataPath,\n      quiz: result.content.quiz,\n      gekoTip: result.content.gekoTip,\n      xp: result.content.xp,\n      createdAt: now,\n      analyzedAt: completedAt,\n      model: result.model,\n      promptVersion: result.promptVersion,\n    });\n\n    // Write debug_created event (BLUEPRINT §13)\n    await projectRef.collection(\"events\").add({\n      type: \"debug_created\",\n      at: completedAt,\n      meta: {\n        sessionId,\n        symptom: symptom.slice(0, 160),\n        causesCount: result.content.likelyCauses.length,\n        fixStepsCount: result.content.fixSteps.length,\n        dataPathStepsCount: result.content.dataPath.steps.length,\n        matchedFilesCount: matchedFiles.length,\n        matchedFiles: matchedFiles.map((f) => f.path),\n        attempts: result.attempts,\n        model: result.model,\n        promptVersion: result.promptVersion,\n      },\n    });\n\n    return NextResponse.json({\n      ok: true,\n      sessionId,\n      causesCount: result.content.likelyCauses.length,\n    });\n  } catch (error) {\n    const message =\n      error instanceof LlmError\n        ? error.message\n        : \"The debug analysis failed. Try again in a moment.\";\n\n    console.error(`debug session failed for project ${projectId}`, error);\n\n    await sessionRef.update({\n      status: \"failed\",\n      error: message,\n    }).catch((updateError) => {\n      console.error(\"debug: could not record session failure\", updateError);\n    });\n\n    return NextResponse.json(\n      { ok: false, error: message, sessionId },\n      { status: error instanceof LlmError ? error.httpStatus : 502 },\n    );\n  }\n}\n",
+    "src/app/api/pipeline/architecture/route.ts": "import { NextResponse } from \"next/server\";\nimport { z } from \"zod\";\nimport { ProjectDocSchema, SnapshotDocSchema } from \"@/lib/domain/project\";\nimport { getCurrentUser } from \"@/lib/auth/session\";\nimport { adminDb } from \"@/lib/firebase/admin\";\nimport { LlmError } from \"@/lib/llm\";\nimport { runArchitecture } from \"@/lib/pipeline/architecture-runner\";\nimport { guidebookDocRef, projectDocRef, snapshotDocRef } from \"@/lib/projects\";\n\nexport const runtime = \"nodejs\";\nexport const maxDuration = 60;\n\nconst BodySchema = z.object({\n  projectId: z.string().trim().min(1).max(200),\n});\n\nconst RUNNABLE_STAGES = new Set([\"ingested\", \"architecture\", \"failed:architecture\"]);\n\n/**\n * Idempotent architecture step (BLUEPRINT §8). Re-POSTing overwrites `guidebook/main`\n * and returns the project to `architecture`. It refuses to run once a later stage has\n * consumed the guidebook, so lessons can never describe a map that has been replaced.\n */\nexport async function POST(request: Request) {\n  const user = await getCurrentUser();\n  if (!user) {\n    return NextResponse.json({ ok: false, error: \"Sign in first.\" }, { status: 401 });\n  }\n\n  let body: unknown;\n  try {\n    body = await request.json();\n  } catch {\n    return NextResponse.json({ ok: false, error: \"Request body must be JSON.\" }, { status: 400 });\n  }\n\n  const parsedBody = BodySchema.safeParse(body);\n  if (!parsedBody.success) {\n    return NextResponse.json({ ok: false, error: \"A project id is required.\" }, { status: 400 });\n  }\n\n  const projectRef = projectDocRef(parsedBody.data.projectId);\n  const projectSnap = await projectRef.get();\n  if (!projectSnap.exists) {\n    return NextResponse.json({ ok: false, error: \"Project not found.\" }, { status: 404 });\n  }\n\n  const parsedProject = ProjectDocSchema.safeParse(projectSnap.data());\n  if (!parsedProject.success) {\n    console.error(\"architecture: stored project is invalid\", parsedProject.error.flatten());\n    return NextResponse.json(\n      { ok: false, error: \"This project's stored data is invalid. Reconnect the repository.\" },\n      { status: 500 },\n    );\n  }\n\n  const project = parsedProject.data;\n  if (project.ownerUid !== user.uid) {\n    return NextResponse.json({ ok: false, error: \"Project not found.\" }, { status: 404 });\n  }\n\n  if (!RUNNABLE_STAGES.has(project.stage)) {\n    return NextResponse.json(\n      {\n        ok: false,\n        error: \"This project has already moved past the architecture map. Re-run the later stage instead.\",\n      },\n      { status: 409 },\n    );\n  }\n\n  const snapshotSnap = await snapshotDocRef(projectRef.id).get();\n  if (!snapshotSnap.exists) {\n    return NextResponse.json(\n      { ok: false, error: \"The file snapshot is missing. Run ingestion again first.\" },\n      { status: 409 },\n    );\n  }\n\n  const parsedSnapshot = SnapshotDocSchema.safeParse(snapshotSnap.data());\n  if (!parsedSnapshot.success) {\n    return NextResponse.json(\n      { ok: false, error: \"The stored snapshot is invalid. Run ingestion again.\" },\n      { status: 500 },\n    );\n  }\n\n  try {\n    const result = await runArchitecture({\n      owner: project.owner,\n      repo: project.repo,\n      stack: project.stack,\n      snapshot: parsedSnapshot.data,\n      language: project.language,\n    });\n\n    const now = Date.now();\n    const batch = adminDb().batch();\n\n    batch.set(guidebookDocRef(projectRef.id), {\n      ...result.architecture,\n      analyzedAt: now,\n      model: result.model,\n      promptVersion: result.promptVersion,\n    });\n    batch.update(projectRef, {\n      stage: \"architecture\",\n      stageError: null,\n      updatedAt: now,\n    });\n    batch.set(projectRef.collection(\"events\").doc(), {\n      type: \"stage_completed\",\n      at: now,\n      meta: {\n        stage: \"architecture\",\n        model: result.model,\n        promptVersion: result.promptVersion,\n        attempts: result.attempts,\n        layers: result.architecture.architecture.layers.length,\n        concepts: result.architecture.concepts.length,\n        includedFiles: result.includedFiles,\n        includedChars: result.includedChars,\n        droppedFileRefs: result.droppedFileRefs,\n        softWarnings: result.softWarnings,\n      },\n    });\n    batch.set(projectRef.collection(\"events\").doc(), {\n      type: \"analysis_ready\",\n      at: now,\n      meta: { projectId: projectRef.id },\n    });\n\n    await batch.commit();\n\n    console.info(\"architecture: guidebook stored\", {\n      projectId: projectRef.id,\n      attempts: result.attempts,\n      layers: result.architecture.architecture.layers.length,\n      concepts: result.architecture.concepts.length,\n      droppedFileRefs: result.droppedFileRefs,\n      trimmedCounts: result.trimmedCounts,\n      softWarnings: result.softWarnings,\n    });\n\n    return NextResponse.json({\n      ok: true,\n      stage: \"architecture\",\n      layers: result.architecture.architecture.layers.length,\n      concepts: result.architecture.concepts.length,\n      attempts: result.attempts,\n    });\n  } catch (error) {\n    const message =\n      error instanceof LlmError\n        ? error.message\n        : \"The architecture map failed. Try again in a moment.\";\n\n    console.error(`architecture failed for ${projectRef.id}`, error);\n\n    await projectRef\n      .update({ stage: \"failed:architecture\", stageError: message, updatedAt: Date.now() })\n      .catch((updateError: unknown) => {\n        console.error(\"architecture: could not record failure\", updateError);\n      });\n\n    return NextResponse.json(\n      { ok: false, error: message },\n      { status: error instanceof LlmError ? error.httpStatus : 502 },\n    );\n  }\n}\n",
+    "src/app/api/pipeline/ingest/route.ts": "import { NextResponse } from \"next/server\";\nimport { z } from \"zod\";\nimport { ProjectDocSchema } from \"@/lib/domain/project\";\nimport { getCurrentUser } from \"@/lib/auth/session\";\nimport { adminDb } from \"@/lib/firebase/admin\";\nimport { IngestError } from \"@/lib/github\";\nimport { parseRepoUrl } from \"@/lib/pipeline/ingest\";\nimport { runIngestion } from \"@/lib/pipeline/ingest-runner\";\nimport { snapshotDocRef } from \"@/lib/projects\";\n\nexport const runtime = \"nodejs\";\nexport const maxDuration = 60;\n\nconst BodySchema = z.object({\n  projectId: z.string().trim().min(1).max(200),\n});\n\nconst RUNNABLE_STAGES = new Set([\"created\", \"ingested\", \"failed:ingested\"]);\n\n/**\n * Idempotent ingestion step (BLUEPRINT §8). Re-POSTing overwrites `snapshot/main` and\n * returns the project to `ingested`; it refuses to run once a later stage has produced\n * output, so a stale analysis can never quietly survive a fresh snapshot.\n */\nexport async function POST(request: Request) {\n  const user = await getCurrentUser();\n  if (!user) {\n    return NextResponse.json({ ok: false, error: \"Sign in first.\" }, { status: 401 });\n  }\n\n  let body: unknown;\n  try {\n    body = await request.json();\n  } catch {\n    return NextResponse.json({ ok: false, error: \"Request body must be JSON.\" }, { status: 400 });\n  }\n\n  const parsedBody = BodySchema.safeParse(body);\n  if (!parsedBody.success) {\n    return NextResponse.json({ ok: false, error: \"A project id is required.\" }, { status: 400 });\n  }\n\n  const projectRef = adminDb().collection(\"projects\").doc(parsedBody.data.projectId);\n  const projectSnap = await projectRef.get();\n  if (!projectSnap.exists) {\n    return NextResponse.json({ ok: false, error: \"Project not found.\" }, { status: 404 });\n  }\n\n  const parsedProject = ProjectDocSchema.safeParse(projectSnap.data());\n  if (!parsedProject.success) {\n    console.error(\"ingest: stored project is invalid\", parsedProject.error.flatten());\n    return NextResponse.json(\n      { ok: false, error: \"This project's stored data is invalid. Reconnect the repository.\" },\n      { status: 500 },\n    );\n  }\n\n  const project = parsedProject.data;\n  if (project.ownerUid !== user.uid) {\n    return NextResponse.json({ ok: false, error: \"Project not found.\" }, { status: 404 });\n  }\n\n  if (!RUNNABLE_STAGES.has(project.stage)) {\n    return NextResponse.json(\n      {\n        ok: false,\n        error: \"This project has already moved past ingestion. Re-run the later stage instead.\",\n      },\n      { status: 409 },\n    );\n  }\n\n  const repo = parseRepoUrl(project.repoUrl);\n  if (!repo) {\n    return NextResponse.json(\n      { ok: false, error: \"The stored repository URL is invalid. Reconnect the repository.\" },\n      { status: 422 },\n    );\n  }\n\n  try {\n    const result = await runIngestion(repo);\n    const now = Date.now();\n    const batch = adminDb().batch();\n\n    batch.set(snapshotDocRef(projectRef.id), result.snapshot);\n    batch.update(projectRef, {\n      stack: result.stack,\n      stage: \"ingested\",\n      stageError: null,\n      updatedAt: now,\n    });\n    batch.set(projectRef.collection(\"events\").doc(), {\n      type: \"stage_completed\",\n      at: now,\n      meta: {\n        stage: \"ingested\",\n        files: result.snapshot.files.length,\n        totalChars: result.snapshot.totalChars,\n        truncated: result.snapshot.truncated.length,\n        treeTruncated: result.treeTruncated,\n      },\n    });\n\n    await batch.commit();\n\n    return NextResponse.json({\n      ok: true,\n      stage: \"ingested\",\n      files: result.snapshot.files.length,\n      totalChars: result.snapshot.totalChars,\n    });\n  } catch (error) {\n    const message =\n      error instanceof IngestError\n        ? error.message\n        : \"Ingestion failed. Try again in a moment.\";\n\n    console.error(`ingest failed for ${projectRef.id}`, error);\n\n    await projectRef\n      .update({ stage: \"failed:ingested\", stageError: message, updatedAt: Date.now() })\n      .catch((updateError: unknown) => {\n        console.error(\"ingest: could not record failure\", updateError);\n      });\n\n    return NextResponse.json(\n      { ok: false, error: message },\n      { status: error instanceof IngestError ? error.httpStatus : 502 },\n    );\n  }\n}\n",
+    "src/app/api/billing/checkout/route.ts": "import { randomUUID } from \"node:crypto\";\nimport { NextResponse } from \"next/server\";\nimport { z } from \"zod\";\nimport { getCurrentUser } from \"@/lib/auth/session\";\nimport { getProduct, isProductId } from \"@/lib/billing/catalog\";\nimport { createPaddleCheckout } from \"@/lib/billing/paddle\";\nimport {\n  createPendingPurchase,\n  markPurchaseStatus,\n  setPurchaseProviderRef,\n} from \"@/lib/billing/purchases\";\nimport { isPaddleConfigured } from \"@/lib/billing/providers\";\n\nexport const runtime = \"nodejs\";\nexport const maxDuration = 30;\n\nconst BodySchema = z.object({\n  productId: z.string().trim().refine(isProductId, \"Unknown product.\"),\n});\n\ntype CheckoutResponse =\n  | { ok: true; transactionId: string }\n  | { ok: false; error: string };\n\nexport async function POST(\n  request: Request,\n): Promise<NextResponse<CheckoutResponse>> {\n  const user = await getCurrentUser();\n  if (!user) {\n    return NextResponse.json(\n      { ok: false, error: \"Sign in to start checkout.\" },\n      { status: 401 },\n    );\n  }\n\n  let raw: unknown;\n  try {\n    raw = await request.json();\n  } catch {\n    return NextResponse.json(\n      { ok: false, error: \"Checkout request must be JSON.\" },\n      { status: 400 },\n    );\n  }\n\n  const parsed = BodySchema.safeParse(raw);\n  if (!parsed.success) {\n    return NextResponse.json(\n      { ok: false, error: parsed.error.issues[0]?.message ?? \"Invalid checkout request.\" },\n      { status: 400 },\n    );\n  }\n\n  const product = getProduct(parsed.data.productId);\n  if (!product) {\n    return NextResponse.json({ ok: false, error: \"Unknown product.\" }, { status: 400 });\n  }\n\n  if (!isPaddleConfigured()) {\n    return NextResponse.json(\n      {\n        ok: false,\n        error:\n          \"Checkout is not configured yet. Please try again later or email support@gekonstruct.dev.\",\n      },\n      { status: 503 },\n    );\n  }\n\n  const purchaseId = randomUUID();\n\n  try {\n    // Write the purchase before the provider call so the webhook can always\n    // resolve the transaction, even if this request is interrupted.\n    await createPendingPurchase({\n      purchaseId,\n      uid: user.uid,\n      provider: \"paddle\",\n      providerRef: \"pending\",\n      productId: product.id,\n      amountCents: product.amountCents,\n    });\n\n    const checkout = await createPaddleCheckout({\n      uid: user.uid,\n      purchaseId,\n      product,\n    });\n\n    await setPurchaseProviderRef(purchaseId, checkout.transactionId);\n    return NextResponse.json({ ok: true, transactionId: checkout.transactionId });\n  } catch (error) {\n    console.error(\"Paddle checkout failed\", { productId: product.id, error });\n    await markPurchaseStatus(\n      purchaseId,\n      \"failed\",\n      \"Paddle transaction could not be created.\",\n    ).catch(() => undefined);\n\n    return NextResponse.json(\n      {\n        ok: false,\n        error:\n          \"We couldn't start checkout. No charge was made. Please try again or contact support.\",\n      },\n      { status: 500 },\n    );\n  }\n}\n",
+    "src/app/api/webhooks/paddle/route.ts": "import { NextResponse } from \"next/server\";\nimport { handlePaddleWebhook } from \"@/lib/billing/paddle\";\nimport { isAllowedPaddleWebhookRequest } from \"@/lib/billing/paddle-ips\";\n\nexport const runtime = \"nodejs\";\nexport const maxDuration = 30;\n\nexport async function POST(request: Request) {\n  const ipCheck = await isAllowedPaddleWebhookRequest(request.headers);\n  if (!ipCheck.allowed) {\n    return NextResponse.json(\n      { received: false, error: ipCheck.reason },\n      { status: ipCheck.status },\n    );\n  }\n\n  const rawBody = await request.text();\n\n  try {\n    await handlePaddleWebhook(\n      rawBody,\n      request.headers.get(\"paddle-signature\"),\n    );\n    return NextResponse.json({ received: true });\n  } catch (error) {\n    const message = error instanceof Error ? error.message : \"Webhook failed.\";\n    console.error(\"Paddle webhook error\", error);\n\n    if (/signature/i.test(message)) {\n      return NextResponse.json(\n        { received: false, error: \"Invalid signature.\" },\n        { status: 401 },\n      );\n    }\n\n    if (/not valid json|body is invalid/i.test(message)) {\n      return NextResponse.json(\n        { received: false, error: \"Invalid payload.\" },\n        { status: 400 },\n      );\n    }\n\n    return NextResponse.json(\n      { received: false, error: \"Webhook processing failed.\" },\n      { status: 500 },\n    );\n  }\n}\n",
+    "src/app/api/pipeline/lessons2/route.ts": "import { handleLessonsStage } from \"@/lib/pipeline/lessons-route\";\n\nexport const runtime = \"nodejs\";\nexport const maxDuration = 60;\n\n/** Stage `lessons2`: the second half; sets the project to `ready` on success. */\nexport async function POST(request: Request) {\n  return handleLessonsStage(request, 2);\n}\n",
+    "src/app/(app)/projects/[id]/overview/page.tsx": "import type { Metadata } from \"next\";\nimport Link from \"next/link\";\nimport { notFound } from \"next/navigation\";\nimport {\n  ArrowLeft,\n  ArrowRight,\n  Lightbulb,\n  Sparkles,\n} from \"lucide-react\";\nimport { GekoAvatar } from \"@/components/brand/geko-avatar\";\nimport { SpeechBubble } from \"@/components/brand/speech-bubble\";\nimport { XpBadge } from \"@/components/app/xp-badge\";\nimport { ExportPdfButton } from \"@/components/projects/export-pdf-button\";\nimport { FileChipList, InlineText } from \"@/components/projects/guidebook-parts\";\nimport { OverviewTracker } from \"@/components/projects/overview-tracker\";\nimport { ArchitectureExplorer } from \"@/components/projects/architecture-explorer\";\nimport { OverviewPager } from \"@/components/projects/overview-pager\";\nimport { PathwayNav } from \"@/components/projects/pathway-nav\";\nimport { RemixedBadge } from \"@/components/projects/remixed-badge\";\nimport { RequestFlow } from \"@/components/projects/request-flow\";\nimport { StageBadge } from \"@/components/projects/stage-badge\";\nimport { Button } from \"@/components/ui/button\";\nimport { requireUser } from \"@/lib/auth/session\";\nimport { getUserProfile } from \"@/lib/auth/users\";\nimport { emptyProgressDoc } from \"@/lib/domain/progress\";\nimport { isRemixedProject } from \"@/lib/domain/project\";\nimport { canExportPdf, effectivePlan } from \"@/lib/domain/user\";\nimport { getDictionary } from \"@/lib/i18n\";\nimport { getLocaleForUser } from \"@/lib/i18n/server\";\nimport { intlLocale, type Locale } from \"@/lib/i18n/types\";\nimport { getProgress } from \"@/lib/lessons\";\nimport { getGuidebook, getProject, type ProjectRecord } from \"@/lib/projects\";\n\nexport const metadata: Metadata = {\n  title: \"Architecture map\",\n};\n\nexport default async function OverviewPage({ params }: { params: Promise<{ id: string }> }) {\n  const { id } = await params;\n  const user = await requireUser(`/projects/${id}/overview`);\n  const [project, profile] = await Promise.all([\n    getProject(id, user.uid),\n    getUserProfile(user.uid),\n  ]);\n\n  if (!project) notFound();\n\n  const lang = await getLocaleForUser(profile?.preferredLanguage);\n  const { t, tCount } = getDictionary(lang);\n\n  const [guidebook, progress] = await Promise.all([\n    getGuidebook(project.id),\n    getProgress(project.id, user.uid),\n  ]);\n  if (!guidebook) return <MapMissing project={project} lang={lang} />;\n\n  const safeProgress = progress ?? emptyProgressDoc();\n  const badgeEarned = safeProgress.badges.includes(\"map-reader\");\n  const { summary, architecture, concepts } = guidebook;\n  const lessonsReady =\n    project.stage === \"lessons1\" || project.stage === \"lessons2\" || project.stage === \"ready\";\n\n  return (\n    <div className=\"mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-12\">\n      <Link\n        href={`/projects/${project.id}`}\n        className=\"inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-muted-foreground transition-colors hover:text-foreground\"\n      >\n        <ArrowLeft className=\"size-4\" aria-hidden=\"true\" />\n        {project.title}\n      </Link>\n\n      <div className=\"mt-5 flex flex-wrap items-start justify-between gap-4\">\n        <div className=\"min-w-0\">\n          <p className=\"label-mono\">{t(\"overview.eyebrow\")}</p>\n          <h1 className=\"mt-2 text-3xl sm:text-4xl\">\n            {t(\"overview.title\", { name: project.title })}\n          </h1>\n          <div className=\"mt-3 flex flex-wrap items-center gap-2\">\n            <StageBadge stage={project.stage} />\n            {project.remixedFrom ? (\n              <RemixedBadge ownerName={project.remixedFrom.ownerName} />\n            ) : null}\n            <span className=\"path-chip\">\n              {project.owner}/{project.repo}\n            </span>\n            <span className=\"font-mono text-[0.6875rem] text-muted-foreground\">\n              {t(\"overview.mappedAt\", { date: formatDate(guidebook.analyzedAt, lang) })}\n            </span>\n          </div>\n        </div>\n        <div className=\"flex flex-col items-end gap-2\">\n          {canExportPdf(effectivePlan(profile)) ? (\n            <ExportPdfButton projectId={project.id} kind=\"overview\" />\n          ) : null}\n          <XpBadge totalXp={profile?.totalXp ?? 0} />\n        </div>\n      </div>\n\n      <PathwayNav projectId={project.id} active=\"map\" isRemixed={isRemixedProject(project)} className=\"mt-6\" />\n\n      <OverviewTracker\n        projectId={project.id}\n        initialViewed={safeProgress.overviewSections}\n        initialBadgeEarned={badgeEarned}\n      />\n\n      <SpeechBubble mood=\"encouraging\" className=\"mt-6\" label=\"Geko\">\n        <InlineText text={summary.gekoIntro} />\n      </SpeechBubble>\n\n      <OverviewPager\n        labels={[\n          t(\"overview.tabWhat\"),\n          t(\"overview.tabSkillMap\"),\n          t(\"overview.tabRequest\"),\n          t(\"overview.tabConcepts\"),\n        ]}\n      >\n      <section\n        aria-labelledby=\"summary-heading\"\n        data-overview-section=\"summary\"\n        className=\"mt-8\"\n      >\n        <div className=\"flex items-center gap-2\">\n          <Sparkles className=\"size-4 text-primary\" aria-hidden=\"true\" />\n          <h2 id=\"summary-heading\" className=\"text-xl\">\n            {t(\"overview.whatTitle\")}\n          </h2>\n        </div>\n        <p className=\"mt-3 text-lg leading-relaxed text-foreground\">\n          <InlineText text={summary.whatItDoes} />\n        </p>\n        <div className=\"mt-4 rounded-2xl border border-border bg-card p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]\">\n          <p className=\"label-mono\">{t(\"overview.inPlainWords\")}</p>\n          <p className=\"mt-2 text-[0.9375rem] leading-relaxed text-muted-foreground\">\n            <InlineText text={summary.plainSummary} />\n          </p>\n        </div>\n      </section>\n\n      <ArchitectureExplorer guidebook={guidebook} repoUrl={project.repoUrl} />\n\n      <RequestFlow\n        projectId={project.id}\n        steps={architecture.dataFlow}\n        initialUnderstoodSteps={safeProgress.understoodRequestSteps}\n      />\n\n      <section\n        aria-labelledby=\"concepts-heading\"\n        data-overview-section=\"concepts\"\n        className=\"mt-10\"\n      >\n        <div className=\"flex flex-wrap items-end justify-between gap-2\">\n          <div className=\"flex items-center gap-2\">\n            <Lightbulb className=\"size-4 text-primary\" aria-hidden=\"true\" />\n            <h2 id=\"concepts-heading\" className=\"text-xl\">\n              {t(\"overview.conceptsTitle\")}\n            </h2>\n          </div>\n          <p className=\"font-mono text-[0.6875rem] tracking-[0.1em] text-muted-foreground uppercase\">\n            {tCount(\"common.termsCount\", concepts.length)}\n          </p>\n        </div>\n        <p className=\"mt-1.5 max-w-2xl text-sm leading-relaxed text-muted-foreground\">\n          {t(\"overview.conceptsBody\")}\n        </p>\n\n        <ul className=\"mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2\">\n          {concepts.map((concept) => (\n            <li\n              key={concept.id}\n              className=\"flex flex-col rounded-2xl border border-border bg-card p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]\"\n            >\n              <p className=\"label-mono\">{t(\"overview.concept\")}</p>\n              <h3 className=\"mt-1.5 text-lg tracking-[-0.02em]\">{concept.term}</h3>\n              <p className=\"mt-2 text-sm leading-relaxed text-card-foreground\">\n                <InlineText text={concept.plainDefinition} />\n              </p>\n              <div className=\"mt-3 rounded-xl border-l-2 border-primary/70 bg-[#0e141b] px-3 py-2.5\">\n                <p className=\"font-mono text-[0.625rem] tracking-[0.12em] text-muted-foreground uppercase\">\n                  {t(\"overview.whyHere\")}\n                </p>\n                <p className=\"mt-1 text-sm leading-relaxed text-[#a9bccb]\">\n                  <InlineText text={concept.whyItMatters} />\n                </p>\n              </div>\n              <FileChipList\n                files={concept.files}\n                repoUrl={project.repoUrl}\n                lang={lang}\n                className=\"mt-3\"\n              />\n            </li>\n          ))}\n        </ul>\n      </section>\n      </OverviewPager>\n\n      <div className=\"mt-10 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]\">\n        <div className=\"flex items-start gap-3\">\n          <GekoAvatar mood=\"proud\" size=\"sm\" />\n          <div>\n            <p className=\"text-sm font-semibold text-foreground\">\n              {t(\"overview.readyTitle\")}\n            </p>\n            <p className=\"mt-1 text-sm leading-relaxed text-muted-foreground\">\n              {lessonsReady\n                ? t(\"overview.readyBodyLessons\")\n                : t(\"overview.readyBodyNoLessons\")}\n            </p>\n          </div>\n        </div>\n        <div className=\"flex flex-wrap gap-2\">\n          {lessonsReady ? (\n            <Button asChild size=\"sm\">\n              <Link href={`/projects/${project.id}/learn`}>\n                {t(\"overview.startLessons\")}\n                <ArrowRight aria-hidden=\"true\" />\n              </Link>\n            </Button>\n          ) : null}\n          <Button asChild variant=\"outline\" size=\"sm\">\n            <Link href={`/projects/${project.id}`}>\n              {t(\"overview.backToProject\")}\n              <ArrowRight aria-hidden=\"true\" />\n            </Link>\n          </Button>\n        </div>\n      </div>\n    </div>\n  );\n}\n\nfunction MapMissing({ project, lang }: { project: ProjectRecord; lang: Locale }) {\n  const { t } = getDictionary(lang);\n  const failed = project.stage === \"failed:architecture\";\n  const reason = failed\n    ? project.stageError ?? t(\"overview.missingFailedBody\")\n    : t(\"overview.missingBody\");\n\n  return (\n    <div className=\"mx-auto w-full max-w-6xl px-4 py-16 sm:px-6\">\n      <div className=\"mx-auto max-w-2xl rounded-2xl border border-border bg-card p-6 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] sm:p-10\">\n        <div className=\"mx-auto w-fit\">\n          <GekoAvatar mood=\"calm\" size=\"lg\" />\n        </div>\n        <h1 className=\"mt-4 text-2xl\">\n          {failed ? t(\"overview.missingFailedTitle\") : t(\"overview.missingTitle\")}\n        </h1>\n        <p\n          className={\n            failed\n              ? \"mx-auto mt-3 max-w-md text-sm leading-relaxed text-destructive\"\n              : \"mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted-foreground\"\n          }\n        >\n          {reason}\n        </p>\n        <div className=\"mt-6 flex flex-wrap justify-center gap-3\">\n          <Button asChild>\n            <Link href={`/projects/${project.id}`}>\n              <ArrowLeft aria-hidden=\"true\" />\n              {failed ? t(\"overview.retryMap\") : t(\"overview.backToProject\")}\n            </Link>\n          </Button>\n          <Button asChild variant=\"outline\">\n            <Link href=\"/projects\">{t(\"common.allProjects\")}</Link>\n          </Button>\n        </div>\n      </div>\n    </div>\n  );\n}\n\nfunction formatDate(ms: number, lang: Locale): string {\n  return new Intl.DateTimeFormat(intlLocale(lang), {\n    month: \"short\",\n    day: \"numeric\",\n    hour: \"numeric\",\n    minute: \"2-digit\",\n  }).format(new Date(ms));\n}\n"
+  },
+  "locales": {
+    "en": {
+      "guidebook": {
+        "summary": {
+          "whatItDoes": "Gekonstruct is a Next.js app that reads a public GitHub repository and turns it into a guided codebase guidebook: an architecture map, a set of Foundations lessons, and a Debug & Learn walkthrough. Users sign in with Google, connect a repo, and the app runs a staged pipeline that stores its output in Firestore. Paid plans are sold through Paddle checkout.",
+          "plainSummary": "You give Gekonstruct the address of a public code repository. The app downloads a snapshot of the files, asks an AI model to describe how the project is put together, and writes short lessons that explain it in plain words. Each step is a separate server route, so if one step fails you can retry just that step. Everything the app learns is saved in a Firestore database under your account. You can also describe a bug you hit, and the app points at likely causes and fix steps. The pages you see are built on the server, so the browser mostly just renders what the server already prepared.",
+          "gekoIntro": "Hello! I am Geko, and I like to peek at how things are wired before I climb them. Start with `src/app/(app)/projects/[id]/page.tsx` — that page is the front door to every project you connect."
+        },
+        "architecture": {
+          "layers": [
+            {
+              "id": "public-pages",
+              "name": "Public and marketing pages",
+              "purpose": "Server-rendered pages anyone can open: the landing page, pricing, and the legal pages.",
+              "files": [
+                "src/app/page.tsx",
+                "src/app/pricing/page.tsx",
+                "src/app/terms/page.tsx",
+                "src/app/privacy/page.tsx"
+              ],
+              "plainExplanation": "These are Next.js server components. `src/app/page.tsx` checks the session first and sends signed-in visitors straight to the dashboard. The legal pages in `src/app/terms/page.tsx` and `src/app/privacy/page.tsx` are just arrays of text handed to a shared layout component, so editing copy means editing data, not markup."
+            },
+            {
+              "id": "auth-and-app-shell",
+              "name": "Sign-in and signed-in app pages",
+              "purpose": "Handles Google sign-in and renders the pages that require a logged-in user.",
+              "files": [
+                "src/app/(auth)/login/page.tsx",
+                "src/app/(app)/dashboard/page.tsx",
+                "src/app/(app)/projects/page.tsx",
+                "src/app/(app)/profile/page.tsx"
+              ],
+              "plainExplanation": "`src/app/(auth)/login/page.tsx` reads a `next` query parameter and sanitizes it before redirecting, so a crafted link cannot bounce you to another site. The signed-in pages call `requireUser` at the top, which redirects to login when there is no session. `src/app/(app)/dashboard/page.tsx` is where a repo gets connected and where plan limits are shown."
+            },
+            {
+              "id": "project-workspace",
+              "name": "Project workspace pages",
+              "purpose": "The per-project screens: the project home, the architecture map, the lesson list and lesson reader, and the debug screens.",
+              "files": [
+                "src/app/(app)/projects/[id]/page.tsx",
+                "src/app/(app)/projects/[id]/overview/page.tsx",
+                "src/app/(app)/projects/[id]/learn/page.tsx",
+                "src/app/(app)/projects/[id]/debug/page.tsx"
+              ],
+              "plainExplanation": "`src/app/(app)/projects/[id]/page.tsx` is the hub. It loads the project, snapshot, guidebook, lessons and progress in one parallel batch, then decides whether to show the pipeline runner or the finished panel. If the project claims to be ready but the guidebook or lessons are missing, it sends the runner back to the earliest missing stage instead of showing an empty chapter."
+            },
+            {
+              "id": "pipeline-api",
+              "name": "Pipeline API routes",
+              "purpose": "Server routes that run each stage of the analysis: ingest, architecture, and the two lesson halves.",
+              "files": [
+                "src/app/api/pipeline/ingest/route.ts",
+                "src/app/api/pipeline/architecture/route.ts",
+                "src/app/api/pipeline/lessons1/route.ts",
+                "src/app/api/pipeline/lessons2/route.ts"
+              ],
+              "plainExplanation": "Each route is a POST endpoint that takes a project id, checks that you own the project, and checks that the project is still at a stage where that step is allowed. `src/app/api/pipeline/ingest/route.ts` refuses to run once a later stage has produced output, so a fresh snapshot can never quietly sit next to a stale analysis. `src/app/api/pipeline/lessons1/route.ts` and `src/app/api/pipeline/lessons2/route.ts` are thin wrappers that both call one shared handler with a half number."
+            },
+            {
+              "id": "billing-and-debug-api",
+              "name": "Billing and debug API routes",
+              "purpose": "Starts Paddle checkout, receives Paddle webhooks, and runs the debug analysis for a reported symptom.",
+              "files": [
+                "src/app/api/billing/checkout/route.ts",
+                "src/app/api/webhooks/paddle/route.ts",
+                "src/app/api/debug/run/route.ts"
+              ],
+              "plainExplanation": "`src/app/api/billing/checkout/route.ts` writes a pending purchase record before calling Paddle, so the webhook can always find the transaction even if the request is interrupted. `src/app/api/webhooks/paddle/route.ts` checks the caller's IP and the signature before trusting the payload. `src/app/api/debug/run/route.ts` reserves a session inside a Firestore transaction first, so two clicks cannot both slip past the plan limit."
+            },
+            {
+              "id": "shared-lib-and-storage",
+              "name": "Shared libraries and Firestore storage",
+              "purpose": "Translation helpers, session and profile lookups, and the Firestore documents that hold projects, snapshots, guidebooks, lessons and progress.",
+              "files": [
+                "src/lib/i18n/index.ts",
+                "src/lib/i18n/server.ts",
+                "firebase.json"
+              ],
+              "plainExplanation": "`src/lib/i18n/index.ts` holds the dictionary lookup and plural rules, and `src/lib/i18n/server.ts` reads the locale cookie on the server so every page renders in the right language. `firebase.json` points Firestore at its rules and index files. Most of the data access lives in helper modules that the pages and routes both import, which is why the same project record is read the same way everywhere."
+            }
+          ],
+          "dataFlow": [
+            {
+              "from": "Browser on the dashboard",
+              "to": "Ingest API route",
+              "whatHappens": "The connect form on `src/app/(app)/dashboard/page.tsx` creates a project, then the pipeline runner posts the project id to `src/app/api/pipeline/ingest/route.ts`."
+            },
+            {
+              "from": "Ingest API route",
+              "to": "Firestore snapshot document",
+              "whatHappens": "`src/app/api/pipeline/ingest/route.ts` fetches the repo tree and files, then writes the snapshot and moves the project stage to `ingested` in one batch."
+            },
+            {
+              "from": "Ingest API route",
+              "to": "Architecture API route",
+              "whatHappens": "Once the snapshot exists, the runner posts to `src/app/api/pipeline/architecture/route.ts`, which reads the stored snapshot and asks the model for layers, concepts and a data flow."
+            },
+            {
+              "from": "Architecture API route",
+              "to": "Guidebook document",
+              "whatHappens": "`src/app/api/pipeline/architecture/route.ts` writes the guidebook and two event records in a single Firestore batch, so the map and its audit trail land together."
+            },
+            {
+              "from": "Architecture API route",
+              "to": "Lesson API routes",
+              "whatHappens": "The runner then calls `src/app/api/pipeline/lessons1/route.ts` and `src/app/api/pipeline/lessons2/route.ts`, which share one handler and split the Foundations pathway into two halves."
+            },
+            {
+              "from": "Lesson API routes",
+              "to": "Project workspace page",
+              "whatHappens": "When the second half succeeds the project becomes `ready`, and `src/app/(app)/projects/[id]/page.tsx` stops showing the runner and shows the finished panel with links to the map and lessons."
+            },
+            {
+              "from": "Lesson reader page",
+              "to": "Progress document",
+              "whatHappens": "`src/app/(app)/projects/[id]/learn/[lessonId]/page.tsx` records a lesson view after the response is sent, and the quiz inside the workspace writes the pass result and XP to the same progress document."
+            }
+          ],
+          "mermaid": "flowchart LR\n  Dashboard[\"dashboard page\"] --> Ingest[\"ingest route\"]\n  Ingest --> Snapshot[\"snapshot doc\"]\n  Snapshot --> Architecture[\"architecture route\"]\n  Architecture --> Guidebook[\"guidebook doc\"]\n  Guidebook --> Lessons[\"lessons1 and lessons2 routes\"]\n  Lessons --> ProjectPage[\"project page\"]\n  ProjectPage --> LessonReader[\"lesson reader page\"]\n  LessonReader --> Progress[\"progress doc\"]"
+        },
+        "concepts": [
+          {
+            "id": "project-stage",
+            "term": "Project stage",
+            "plainDefinition": "A single word on the project record that says how far the pipeline has got, such as `created`, `ingested`, `architecture`, `lessons1`, `lessons2`, `ready`, or a `failed:` variant. `src/app/api/pipeline/ingest/route.ts` only runs when the stage is still early.",
+            "files": [
+              "src/app/api/pipeline/ingest/route.ts",
+              "src/app/api/pipeline/architecture/route.ts"
+            ],
+            "whyItMatters": "The stage is the gate that keeps steps in order. If you add a new pipeline step, you must add its stage name to the runnable sets in the routes, or the step will be refused with a 409."
+          },
+          {
+            "id": "idempotent-stage-routes",
+            "term": "Idempotent stage routes",
+            "plainDefinition": "Each pipeline route can be called again safely: it overwrites its own output document and resets the stage. `src/app/api/pipeline/architecture/route.ts` refuses to run once lessons have consumed the guidebook.",
+            "files": [
+              "src/app/api/pipeline/architecture/route.ts",
+              "src/app/api/pipeline/ingest/route.ts"
+            ],
+            "whyItMatters": "This is why a retry button is safe to press. It also means you cannot re-run an early stage after a later one has finished, so a fix to the architecture prompt needs a fresh project or a deliberate reset."
+          },
+          {
+            "id": "firestore-batch-writes",
+            "term": "Firestore batch writes",
+            "plainDefinition": "Several document writes committed together so they either all land or none do. `src/app/api/pipeline/architecture/route.ts` uses one batch for the guidebook, the project update and two event records.",
+            "files": [
+              "src/app/api/pipeline/architecture/route.ts",
+              "src/app/api/pipeline/ingest/route.ts"
+            ],
+            "whyItMatters": "Batching is what stops a half-finished stage from leaving a guidebook with no stage change. If you add a write to a stage, put it in the same batch rather than a separate call."
+          },
+          {
+            "id": "transaction-reservation",
+            "term": "Transaction reservation",
+            "plainDefinition": "A read-then-write block that Firestore runs atomically. `src/app/api/debug/run/route.ts` reads the usage counter and the existing sessions, then increments the counter and creates the session in the same transaction.",
+            "files": [
+              "src/app/api/debug/run/route.ts"
+            ],
+            "whyItMatters": "Without it, two fast clicks could both pass the plan limit check. Any new metered action should copy this pattern instead of checking the count outside a transaction."
+          },
+          {
+            "id": "zod-schema-validation",
+            "term": "Schema validation with zod",
+            "plainDefinition": "Every stored document and every request body is parsed against a schema before use. `src/app/api/debug/run/route.ts` parses the request body, the project, the snapshot and the guidebook, and returns a clear error when one does not match.",
+            "files": [
+              "src/app/api/debug/run/route.ts",
+              "src/app/api/pipeline/architecture/route.ts"
+            ],
+            "whyItMatters": "Old documents written by an earlier version of the app will fail the parse instead of crashing later. When you change a stored shape, update the schema and expect old records to be rejected."
+          },
+          {
+            "id": "server-session-cookie",
+            "term": "Server session cookie",
+            "plainDefinition": "Sign-in state is carried in an httpOnly cookie, and server code reads it to find the current user. `src/app/(auth)/login/page.tsx` redirects away when a session already exists.",
+            "files": [
+              "src/app/(auth)/login/page.tsx",
+              "src/app/page.tsx"
+            ],
+            "whyItMatters": "Because the cookie is read on the server, pages can decide what to render before any HTML reaches the browser. That is also why `next.config.ts` turns off caching: every page is personal."
+          },
+          {
+            "id": "locale-resolution",
+            "term": "Locale resolution",
+            "plainDefinition": "The language for a page comes from the user's saved preference first, then a cookie, then English. `src/lib/i18n/server.ts` does that lookup and `src/lib/i18n/index.ts` turns a key into text with plural support.",
+            "files": [
+              "src/lib/i18n/server.ts",
+              "src/lib/i18n/index.ts"
+            ],
+            "whyItMatters": "No page should hard-code English text. Add a key to the dictionary and call the translator, or the page will drift out of sync between languages."
+          },
+          {
+            "id": "remixed-project",
+            "term": "Remixed project",
+            "plainDefinition": "A copy of someone else's shared guidebook that you adopt as your own. `src/app/remix/[shareId]/page.tsx` shows the shared preview and offers a remix button, and remixed projects skip the debug pathway.",
+            "files": [
+              "src/app/remix/[shareId]/page.tsx",
+              "src/app/(app)/projects/[id]/debug/page.tsx"
+            ],
+            "whyItMatters": "Remixed projects are a different shape from connected ones: no debug sessions, no snapshot of your own repo. Any new feature needs a decision about whether remixed projects get it."
+          },
+          {
+            "id": "plan-limits",
+            "term": "Plan limits",
+            "plainDefinition": "The free, Flex and Builder plans each allow a different number of projects, debug sessions and PDF exports. `src/app/(app)/dashboard/page.tsx` shows the project counter and `src/app/api/debug/run/route.ts` enforces the session cap.",
+            "files": [
+              "src/app/(app)/dashboard/page.tsx",
+              "src/app/api/debug/run/route.ts",
+              "src/app/pricing/page.tsx"
+            ],
+            "whyItMatters": "Limits are checked in two places: the page shows the number, and the API refuses the action. Changing a limit means changing both, or the UI will promise something the server rejects."
+          },
+          {
+            "id": "paddle-merchant-of-record",
+            "term": "Paddle as merchant of record",
+            "plainDefinition": "Paddle handles checkout, tax and receipts, and tells the app what happened through a webhook. `src/app/api/billing/checkout/route.ts` starts the purchase and `src/app/api/webhooks/paddle/route.ts` receives the result.",
+            "files": [
+              "src/app/api/billing/checkout/route.ts",
+              "src/app/api/webhooks/paddle/route.ts"
+            ],
+            "whyItMatters": "The app never sees card details, so plan changes must come from the webhook, not from the checkout response. The pending purchase record written before the Paddle call is what makes that handoff reliable."
+          },
+          {
+            "id": "snapshot-as-source-of-truth",
+            "term": "Snapshot as source of truth",
+            "plainDefinition": "The stored file snapshot is the fixed copy of the repo that every later stage reads. `src/app/(app)/projects/[id]/debug/[sid]/page.tsx` looks up evidence file contents from that snapshot rather than fetching GitHub again.",
+            "files": [
+              "src/app/(app)/projects/[id]/debug/[sid]/page.tsx",
+              "src/app/(app)/projects/[id]/learn/[lessonId]/page.tsx"
+            ],
+            "whyItMatters": "Because everything reads the snapshot, a lesson or debug answer always matches the code it was written about. If the repo changes on GitHub, the snapshot does not, until ingestion runs again."
+          }
+        ],
+        "analyzedAt": 1797502936091,
+        "model": "deepseek-flash",
+        "promptVersion": "architecture-v3"
+      },
+      "lessons": [
+        {
+          "id": "what-gekonstruct-is",
+          "title": "What Gekonstruct is and how it is put together",
+          "goal": "Describe what Gekonstruct does, name its main layers, and point at the files that hold each layer.",
+          "explain": "Gekonstruct is a Next.js app that reads a public GitHub repository and turns it into a guided codebase guidebook. You sign in with Google, connect a repo, and the app runs a staged pipeline that stores its output in Firestore.\n\nThe app has three kinds of pages. Public pages anyone can open live in `src/app/page.tsx` and `src/app/pricing/page.tsx`. Signed-in pages live under the `(app)` folder, for example `src/app/(app)/dashboard/page.tsx` and `src/app/(app)/projects/page.tsx`. Per-project screens live under `src/app/(app)/projects/[id]/page.tsx`, with child pages for the architecture map, the lesson list, and the debug screens.\n\nThe work happens in server routes. Each pipeline stage is its own route: `src/app/api/pipeline/ingest/route.ts` downloads the repo snapshot, `src/app/api/pipeline/architecture/route.ts` builds the architecture map, and `src/app/api/pipeline/lessons1/route.ts` and `src/app/api/pipeline/lessons2/route.ts` write the two halves of the Foundations lessons. Because each stage is a separate route, a failed step can be retried on its own.\n\nBilling and debugging have their own routes. `src/app/api/billing/checkout/route.ts` starts a Paddle checkout, `src/app/api/webhooks/paddle/route.ts` receives Paddle webhooks, and `src/app/api/debug/run/route.ts` runs the debug analysis for a reported symptom.\n\nEverything the app learns is saved in Firestore. The project document, the file snapshot, the guidebook, the lessons, and your progress all live there. `firebase.json` points at the Firestore rules and indexes that guard those documents.\n\nText is translated, not hard-coded. `src/lib/i18n/index.ts` holds the dictionary lookup and `src/lib/i18n/server.ts` reads the locale on the server, so every page can render in English or Russian.\n\nOne thing to keep in mind as you read the rest of this pathway: the pages you see are built on the server. The browser mostly renders what the server already prepared. That is why `next.config.ts` turns off caching: every page is personal.",
+          "codeRefs": [
+            {
+              "file": "src/app/page.tsx",
+              "note": "The landing page. It redirects signed-in visitors to the dashboard and shows the three pathways: Foundations, Debug, and Map."
+            },
+            {
+              "file": "src/app/api/pipeline/ingest/route.ts",
+              "note": "The first pipeline stage. It downloads the repo snapshot and writes it to Firestore."
+            },
+            {
+              "file": "src/app/api/pipeline/architecture/route.ts",
+              "note": "The second pipeline stage. It reads the snapshot and writes the architecture map."
+            },
+            {
+              "file": "firebase.json",
+              "note": "Points at the Firestore rules and indexes. This is where the stored data is guarded."
+            }
+          ],
+          "gekoTip": "Start with `src/app/page.tsx` to see the three pathways in one place. Then follow the pipeline routes in order: ingest, architecture, lessons.",
+          "xp": 20,
+          "quiz": [
+            {
+              "question": "Which route downloads the repository snapshot?",
+              "options": [
+                "src/app/api/pipeline/architecture/route.ts",
+                "src/app/api/pipeline/ingest/route.ts",
+                "src/app/api/debug/run/route.ts"
+              ],
+              "correctIndex": 1,
+              "why": "Ingest is the first stage. It fetches the repo files and stores the snapshot that later stages read."
+            },
+            {
+              "question": "Where does the app store the guidebook, lessons, and progress?",
+              "options": [
+                "In the browser's local storage",
+                "In Firestore, guarded by the rules in firebase.json",
+                "In a JSON file inside the repo"
+              ],
+              "correctIndex": 1,
+              "why": "The summary says everything the app learns is saved in Firestore, and firebase.json points at the rules and indexes for those documents."
+            },
+            {
+              "question": "Why does next.config.ts turn off caching?",
+              "options": [
+                "Because every page is personal and reads the session cookie on the server",
+                "Because the app has no database",
+                "Because Paddle requires it"
+              ],
+              "correctIndex": 0,
+              "why": "The comment in next.config.ts says every page is personalized and the pipeline is realtime, so caching buys nothing here."
+            }
+          ],
+          "order": 1,
+          "part": 1
+        },
+        {
+          "id": "request-and-render-flow",
+          "title": "How a request flows from the browser to Firestore and back",
+          "goal": "Trace one page request and one pipeline request through the server, and explain why the browser mostly renders what the server prepared.",
+          "explain": "Every page in Gekonstruct is a server component. When you open a URL, Next.js runs the page function on the server, reads the session cookie, loads data from Firestore, and sends finished HTML to the browser.\n\nTake the dashboard. `src/app/(app)/dashboard/page.tsx` calls `requireUser` to get the signed-in user. If there is no user, it redirects to login. Then it loads the profile and the project list together, picks the locale, and renders the page. The browser never fetches the project list itself.\n\nThe same pattern repeats on the project home in `src/app/(app)/projects/[id]/page.tsx`. It loads the project, the snapshot, the guidebook, the lessons, the progress, and the debug sessions together. If the project has not finished the pipeline, the page shows the pipeline runner instead of the guidebook.\n\nPipeline work is different. It runs in API routes, not in pages. The browser sends a POST to a route such as `src/app/api/pipeline/ingest/route.ts` with a project id. The route checks the session, checks that the project belongs to the user, checks the project stage, runs the stage, and writes the result to Firestore in a batch. The page then reloads and shows the new state.\n\nBecause the cookie is read on the server, pages can decide what to render before any HTML reaches the browser. That is also why `next.config.ts` turns off caching: every page is personal, so a shared cache would leak one user's data to another.\n\nOne detail to notice: the project page uses `after` from Next.js to record a return visit without blocking the render. Small side effects like that run after the response is sent.\n\nWhen you read a page, ask two questions. What does it load on the server? What does it hand to a client component? Most of the logic lives on the server side of that line.",
+          "codeRefs": [
+            {
+              "file": "src/app/(app)/dashboard/page.tsx",
+              "note": "A typical signed-in page. It calls requireUser, loads the profile and projects together, and renders on the server."
+            },
+            {
+              "file": "src/app/(app)/projects/[id]/page.tsx",
+              "note": "Loads the project, snapshot, guidebook, lessons, progress, and debug sessions together. It decides whether to show the pipeline runner or the ready panel."
+            },
+            {
+              "file": "next.config.ts",
+              "note": "The comment explains why caching is off: every page is personalized and the pipeline is realtime."
+            }
+          ],
+          "gekoTip": "When a page looks wrong, check what it loads in `src/app/(app)/projects/[id]/page.tsx` before you touch the UI. The data is usually decided on the server.",
+          "xp": 20,
+          "quiz": [
+            {
+              "question": "What does the dashboard page do if there is no signed-in user?",
+              "options": [
+                "It renders an empty dashboard",
+                "It calls requireUser, which redirects to login",
+                "It shows the landing page"
+              ],
+              "correctIndex": 1,
+              "why": "The dashboard calls requireUser at the top. That helper redirects when there is no session."
+            },
+            {
+              "question": "Where does the pipeline work run?",
+              "options": [
+                "Inside the page component during render",
+                "In API routes such as src/app/api/pipeline/ingest/route.ts",
+                "In a browser worker"
+              ],
+              "correctIndex": 1,
+              "why": "Each pipeline stage is its own API route. Pages only read the stored results."
+            },
+            {
+              "question": "Why does the project page use after() to record a return visit?",
+              "options": [
+                "So the side effect runs after the response is sent and does not block the render",
+                "Because Firestore cannot be written during render",
+                "Because the visit must be recorded before the user signs in"
+              ],
+              "correctIndex": 0,
+              "why": "after() schedules work after the response. The page does not wait for the analytics write."
+            }
+          ],
+          "order": 2,
+          "part": 1
+        },
+        {
+          "id": "where-state-and-data-live",
+          "title": "Where state and data live",
+          "goal": "Name the Firestore documents that hold a project, explain what each one contains, and say which file reads or writes it.",
+          "explain": "Gekonstruct keeps almost all of its state in Firestore. The browser holds very little. Knowing which document holds what is the fastest way to understand a bug.\n\nA project starts as a document in the `projects` collection. It holds the owner, the repo URL, the detected stack, the current stage, and any stage error. The stage is the gate that keeps steps in order. `src/app/api/pipeline/ingest/route.ts` and `src/app/api/pipeline/architecture/route.ts` both check the stage before they run, and both refuse with a 409 if the project has already moved past them.\n\nThe file snapshot is a separate document. Ingest writes it, and the architecture and debug stages read it. The snapshot is the source of truth for the code the guidebook describes. If the repo changes on GitHub, the snapshot does not, until ingestion runs again.\n\nThe guidebook is another document. The architecture route writes it, and the lesson and debug routes read it. It holds the summary, the layers, the steps, and the concepts.\n\nLessons are stored per project. The two lesson routes write them in halves, and the lesson pages read them back. Progress is stored per user and per project, so two users reading the same project keep separate progress.\n\nDebug sessions are stored per project. `src/app/api/debug/run/route.ts` reserves a session inside a transaction, then writes the result when the analysis finishes. A separate usage document counts how many sessions a project has used, so the plan limit can be checked without counting every session.\n\nTwo habits keep this data safe. First, stage writes go in a Firestore batch, so a half-finished stage cannot leave a guidebook with no stage change. Second, stored shapes are validated with zod. Old documents written by an earlier version of the app fail the parse instead of crashing later.\n\nWhen you add a new stored field, update the schema and expect old records to be rejected. That is the trade the app makes on purpose.",
+          "codeRefs": [
+            {
+              "file": "src/app/api/pipeline/ingest/route.ts",
+              "note": "Writes the snapshot and updates the project stage in one batch. It also checks the stage before running."
+            },
+            {
+              "file": "src/app/api/pipeline/architecture/route.ts",
+              "note": "Writes the guidebook and updates the stage in one batch. It validates the stored snapshot with zod before using it."
+            },
+            {
+              "file": "src/app/api/debug/run/route.ts",
+              "note": "Reserves a debug session inside a transaction and writes a usage document. This is the pattern for any metered action."
+            }
+          ],
+          "gekoTip": "If a page shows stale data, check which document it reads in `src/app/api/pipeline/ingest/route.ts` and whether the stage moved. The snapshot only changes when ingestion runs again.",
+          "xp": 20,
+          "quiz": [
+            {
+              "question": "What happens if the repo changes on GitHub after ingestion?",
+              "options": [
+                "The snapshot updates automatically on the next page load",
+                "The snapshot stays the same until ingestion runs again",
+                "The guidebook is deleted"
+              ],
+              "correctIndex": 1,
+              "why": "The snapshot is the source of truth. It only changes when ingestion runs again."
+            },
+            {
+              "question": "Why does the debug route reserve a session inside a transaction?",
+              "options": [
+                "So two fast clicks cannot both pass the plan limit check",
+                "Because Firestore requires transactions for all writes",
+                "So the session can be deleted if the user cancels"
+              ],
+              "correctIndex": 0,
+              "why": "Without the transaction, two requests could both read the same count and both pass the limit check."
+            },
+            {
+              "question": "What happens when a stored document fails the zod parse?",
+              "options": [
+                "The app silently ignores the document",
+                "The route returns an error instead of crashing later",
+                "The document is rewritten with defaults"
+              ],
+              "correctIndex": 1,
+              "why": "The routes validate stored shapes with zod and return an error when the parse fails. Old records are rejected on purpose."
+            }
+          ],
+          "order": 3,
+          "part": 1
+        },
+        {
+          "id": "auth-and-permissions",
+          "title": "How sign-in and ownership checks work here",
+          "goal": "Explain how a user signs in, how a page knows who is signed in, and how API routes check that a project belongs to that user.",
+          "explain": "Sign-in starts on `src/app/(auth)/login/page.tsx`. The page reads the `next` query parameter, cleans it with `safeNextPath`, and renders the Google sign-in button. If a user is already signed in, the page redirects straight to `next`.\n\nAfter sign-in, the app keeps a session cookie. The cookie is read on the server, so pages can decide what to render before any HTML reaches the browser. That is why `src/app/page.tsx` can redirect signed-in visitors to the dashboard without a flash of the landing page.\n\nSigned-in pages call `requireUser`. If there is no user, it redirects to login with a `next` path so the user lands back where they started. The dashboard, the projects list, the profile page, and every project page use this helper.\n\nAPI routes do not redirect. They call `getCurrentUser` and return a 401 when there is no user. Then they check ownership. In `src/app/api/pipeline/ingest/route.ts` and `src/app/api/pipeline/architecture/route.ts`, the route loads the project, compares `ownerUid` to the signed-in user, and returns a 404 if they do not match. A 404 is used instead of a 403 so the route does not reveal that the project exists.\n\nSome routes add a second check. `src/app/api/debug/run/route.ts` refuses remixed projects with a 403, because remixed projects have no snapshot of your own repo and no debug sessions. The debug page in `src/app/(app)/projects/[id]/debug/page.tsx` shows a different screen for remixed projects so the user never reaches the form.\n\nPlan limits are checked in two places. The page shows the number, and the API refuses the action. `src/app/(app)/dashboard/page.tsx` shows the project counter, and `src/app/api/debug/run/route.ts` enforces the debug session limit inside a transaction. Changing a limit means changing both, or the UI will promise something the server rejects.\n\nWhen you add a new route, copy this pattern: check the session, check ownership, check the stage or plan, then do the work.",
+          "codeRefs": [
+            {
+              "file": "src/app/(auth)/login/page.tsx",
+              "note": "Reads the next parameter, cleans it with safeNextPath, and redirects signed-in users away."
+            },
+            {
+              "file": "src/app/api/pipeline/ingest/route.ts",
+              "note": "Returns 401 when there is no user and 404 when the project belongs to someone else."
+            },
+            {
+              "file": "src/app/api/debug/run/route.ts",
+              "note": "Refuses remixed projects with a 403 and enforces the debug session limit inside a transaction."
+            },
+            {
+              "file": "src/app/(app)/dashboard/page.tsx",
+              "note": "Shows the project counter and the plan limit. The API enforces the same limit."
+            }
+          ],
+          "gekoTip": "When you add a route, copy the ownership check from `src/app/api/pipeline/ingest/route.ts`. A 404 for someone else's project is deliberate.",
+          "xp": 20,
+          "quiz": [
+            {
+              "question": "What does an API route return when the project belongs to another user?",
+              "options": [
+                "401",
+                "403",
+                "404"
+              ],
+              "correctIndex": 2,
+              "why": "The ingest and architecture routes return 404 so the route does not reveal that the project exists."
+            },
+            {
+              "question": "Why does the debug route refuse remixed projects with a 403?",
+              "options": [
+                "Because remixed projects have no snapshot of your own repo and no debug sessions",
+                "Because remixed projects are always on the Free plan",
+                "Because remixed projects have no lessons"
+              ],
+              "correctIndex": 0,
+              "why": "Remixed projects are a different shape. They have no snapshot and no debug sessions, so the route refuses them."
+            },
+            {
+              "question": "Where is the debug session limit enforced?",
+              "options": [
+                "Only on the debug page",
+                "Inside a transaction in src/app/api/debug/run/route.ts",
+                "In the Paddle webhook"
+              ],
+              "correctIndex": 1,
+              "why": "The page shows the number, but the API enforces the limit inside a transaction so two fast clicks cannot both pass."
+            }
+          ],
+          "order": 4,
+          "part": 1
+        }
+      ],
+      "debugSession": {
+        "id": "demo-debug-en",
+        "projectId": "demo-gekonstruct",
+        "symptom": "Signing in with Google succeeds, but /dashboard keeps redirecting back to /login because the session cookie isn't recognized",
+        "status": "done",
+        "matchedFiles": [
+          "src/app/(app)/dashboard/page.tsx",
+          "src/app/(auth)/login/page.tsx",
+          "src/app/privacy/page.tsx",
+          "src/app/(app)/projects/[id]/page.tsx",
+          "src/app/page.tsx",
+          "src/app/remix/[shareId]/page.tsx",
+          "src/lib/i18n/server.ts",
+          "src/app/(app)/projects/page.tsx",
+          "src/app/(app)/projects/[id]/debug/page.tsx",
+          "src/app/pricing/page.tsx"
+        ],
+        "content": {
+          "likelyCauses": [
+            {
+              "cause": "The dashboard in `src/app/(app)/dashboard/page.tsx` calls the session helper before it renders anything. If the cookie written during Google sign-in is missing, on the wrong host, or under a different name than the helper looks for, that helper finds no user and sends the browser back to `/login`.",
+              "evidenceFiles": [
+                "src/app/(app)/dashboard/page.tsx",
+                "src/app/(auth)/login/page.tsx"
+              ],
+              "confidence": "medium"
+            },
+            {
+              "cause": "The login page in `src/app/(auth)/login/page.tsx` reads the signed-in user with one helper, and the dashboard in `src/app/(app)/dashboard/page.tsx` reads it with another. If those two helpers disagree about the cookie, one page thinks you are signed in and the other does not, which produces the bounce.",
+              "evidenceFiles": [
+                "src/app/(auth)/login/page.tsx",
+                "src/app/(app)/dashboard/page.tsx"
+              ],
+              "confidence": "high"
+            },
+            {
+              "cause": "`next.config.ts` turns off caching so every page is personal, and `src/app/privacy/page.tsx` says the app uses an httpOnly cookie named `geko_session`. If that cookie is set on a different host than the one the dashboard runs on, the browser will not send it to the dashboard route at all.",
+              "evidenceFiles": [
+                "next.config.ts",
+                "src/app/privacy/page.tsx"
+              ],
+              "confidence": "medium"
+            }
+          ],
+          "fixSteps": [
+            "Step 1: Open `src/app/(auth)/login/page.tsx` and note which helper reads the signed-in user. Then open `src/app/(app)/dashboard/page.tsx` and note which helper it uses. Both must read the same cookie name and the same session helper.",
+            "Step 2: In the browser dev tools, after signing in with Google, open the Application tab and look at the cookies for the site. Check that a cookie named `geko_session` exists and that its domain matches the host you are visiting.",
+            "Step 3: Check `next.config.ts` for any header, redirect or cache setting that could strip the cookie on the way to `/dashboard`. A stale signed-out page will also cause this bounce.",
+            "Step 4: Reproduce the flow on one host only, without switching between different hostnames. Sign in, then load `/dashboard` directly and watch the network tab for the redirect to `/login`.",
+            "Step 5: If the cookie is present but the dashboard still redirects, add a temporary log inside the session helper that prints whether the cookie was found and whether the token verified. Compare that log with what `src/app/(auth)/login/page.tsx` sees on the same request.",
+            "Step 6: After the fix, sign in again from a clean browser profile and confirm that `/dashboard` renders the greeting from `src/app/(app)/dashboard/page.tsx` instead of redirecting."
+          ],
+          "dataPath": {
+            "entry": "The user finishes Google sign-in and the browser is sent to /dashboard.",
+            "steps": [
+              {
+                "from": "Google sign-in button",
+                "to": "Session cookie writer",
+                "file": "src/app/(auth)/login/page.tsx",
+                "whatHappens": "The login page renders the Google sign-in button and passes the `next` path. After sign-in, the session helper is expected to write the `geko_session` cookie before the browser navigates to `/dashboard`."
+              },
+              {
+                "from": "Browser request to /dashboard",
+                "to": "Dashboard page server component",
+                "file": "src/app/(app)/dashboard/page.tsx",
+                "whatHappens": "The browser sends the request with whatever cookies it holds. The dashboard server component runs its session check before any HTML is built."
+              },
+              {
+                "from": "Session check",
+                "to": "Redirect to /login",
+                "file": "src/app/(app)/dashboard/page.tsx",
+                "whatHappens": "If the session helper cannot read a valid session from the cookie, the dashboard redirects to `/login`. This is the hop where the symptom appears."
+              },
+              {
+                "from": "Redirect to /login",
+                "to": "Login page server component",
+                "file": "src/app/(auth)/login/page.tsx",
+                "whatHappens": "The login page reads the signed-in user and, if it finds one, redirects back to `next`. If it also finds no user, it shows the sign-in form again, which looks like the session was never kept."
+              }
+            ],
+            "breaksAt": "At step 3, the session check in `src/app/(app)/dashboard/page.tsx` does not find a valid session cookie and sends the user back to `/login`."
+          },
+          "quiz": [
+            {
+              "question": "The dashboard redirects to /login even though Google sign-in succeeded. Which pair of files must agree on how the session cookie is read for the redirect loop to stop?",
+              "options": [
+                "`src/app/(auth)/login/page.tsx` and `src/app/(app)/dashboard/page.tsx`",
+                "`src/app/page.tsx` and `src/app/pricing/page.tsx`",
+                "`src/app/api/pipeline/ingest/route.ts` and `src/app/api/pipeline/architecture/route.ts`"
+              ],
+              "correctIndex": 0,
+              "why": "The login page and the dashboard each read the signed-in user. If those two reads disagree about the cookie, one page thinks you are signed in and the other does not, which produces the bounce."
+            },
+            {
+              "question": "The privacy page in `src/app/privacy/page.tsx` says the app uses an httpOnly cookie named `geko_session`. Why does that matter for this bug?",
+              "options": [
+                "Because httpOnly cookies cannot be read by browser scripts, so only the server can check them, and the server check must use the same name.",
+                "Because httpOnly cookies are never sent to the server, so the dashboard can never see them.",
+                "Because httpOnly cookies only work on the pricing page."
+              ],
+              "correctIndex": 0,
+              "why": "An httpOnly cookie is hidden from browser scripts but still sent with every request. The server-side session helper must look for the exact name `geko_session`, or it will treat the user as signed out."
+            }
+          ],
+          "gekoTip": "Start with `src/app/(auth)/login/page.tsx` and `src/app/(app)/dashboard/page.tsx` side by side. If those two disagree about the cookie, no amount of retrying sign-in will help.",
+          "xp": 30
+        },
+        "error": null,
+        "model": "deepseek-flash",
+        "promptVersion": "debug-v5",
+        "createdAt": 1797503005487
+      }
+    },
+    "ru": {
+      "guidebook": {
+        "summary": {
+          "whatItDoes": "Gekonstruct — это веб-приложение, которое читает публичный GitHub-репозиторий пользователя и превращает его в учебник: карту архитектуры, уроки по основам и разборы багов. Пользователь входит через Google, подключает репозиторий, а пайплайн из нескольких шагов генерирует материалы с помощью LLM и сохраняет их в Firestore. Платные тарифы Flex и Builder продаются через Paddle.",
+          "plainSummary": "Представь, что ты получил в наследство чужой проект и не понимаешь, что там происходит. Gekonstruct сам скачивает файлы репозитория, раскладывает их по слоям и объясняет простыми словами, что за что отвечает. Потом он собирает уроки: короткие шаги с примерами из твоего же кода и проверочными вопросами. Если что-то сломалось, можно описать симптом, и сервис подскажет вероятные причины и шаги исправления. Всё это хранится в облаке, а оплата идёт через Paddle.",
+          "gekoIntro": "Привет! Я Гекон, твой проводник по собственному коду. Начни с `src/app/page.tsx` — там видно, как всё устроено снаружи, а дальше я покажу, что происходит внутри."
+        },
+        "architecture": {
+          "layers": [
+            {
+              "id": "ui-pages",
+              "name": "Страницы и интерфейс",
+              "purpose": "Серверные компоненты Next.js, которые рендерят лендинг, дашборд, проекты, уроки и разборы.",
+              "files": [
+                "src/app/page.tsx",
+                "src/app/(app)/dashboard/page.tsx",
+                "src/app/(app)/projects/[id]/page.tsx",
+                "src/app/(app)/projects/[id]/learn/page.tsx"
+              ],
+              "plainExplanation": "Каждая страница — это async-компонент, который сам ходит в базу и собирает данные перед рендером. Например, `src/app/(app)/projects/[id]/page.tsx` параллельно тянет проект, снапшот, гайдбук, уроки и прогресс через Promise.all. Если проект ещё не готов, страница показывает PipelineRunner, а если готов — панель с картой, уроками и дебагом. Лендинг в `src/app/page.tsx` при залогиненном пользователе сразу редиректит на дашборд."
+            },
+            {
+              "id": "api-routes",
+              "name": "API-роуты пайплайна и биллинга",
+              "purpose": "POST-эндпоинты, которые запускают шаги пайплайна, создают сессии дебага и принимают вебхуки Paddle.",
+              "files": [
+                "src/app/api/pipeline/ingest/route.ts",
+                "src/app/api/pipeline/architecture/route.ts",
+                "src/app/api/pipeline/lessons1/route.ts",
+                "src/app/api/debug/run/route.ts"
+              ],
+              "plainExplanation": "Каждый роут — это отдельный шаг конвейера: `src/app/api/pipeline/ingest/route.ts` скачивает файлы, `src/app/api/pipeline/architecture/route.ts` строит карту, `src/app/api/pipeline/lessons1/route.ts` и `lessons2` генерируют уроки. Роуты идемпотентны: повторный POST перезаписывает результат, но только если проект ещё не ушёл дальше по стадиям. В `src/app/api/debug/run/route.ts` перед вызовом LLM резервируется сессия в транзакции Firestore, чтобы не превысить лимит тарифа."
+            },
+            {
+              "id": "domain-and-pipeline",
+              "name": "Доменная логика и пайплайн",
+              "purpose": "Схемы данных, правила тарифов и функции-раннеры, которые вызывают LLM и GitHub.",
+              "files": [
+                "src/app/api/pipeline/lessons2/route.ts",
+                "src/app/api/webhooks/paddle/route.ts",
+                "src/app/api/billing/checkout/route.ts"
+              ],
+              "plainExplanation": "Роуты тонкие: они валидируют вход через zod, проверяют владельца проекта и делегируют работу раннерам из `src/lib/pipeline/*`. Схемы документов (ProjectDocSchema, SnapshotDocSchema, GuidebookDocSchema) живут в `src/lib/domain/*` и используются и на запись, и на чтение. Биллинг устроен так же: `src/app/api/billing/checkout/route.ts` создаёт pending-покупку до вызова Paddle, а `src/app/api/webhooks/paddle/route.ts` подтверждает её по вебхуку."
+            },
+            {
+              "id": "auth-and-session",
+              "name": "Аутентификация и сессия",
+              "purpose": "Вход через Google, httpOnly-кука сессии и проверка пользователя на каждой защищённой странице.",
+              "files": [
+                "src/app/(auth)/login/page.tsx",
+                "src/app/(app)/profile/page.tsx"
+              ],
+              "plainExplanation": "Страница `src/app/(auth)/login/page.tsx` показывает кнопку Google-входа и после успеха редиректит на безопасный next-путь. Защищённые страницы вроде `src/app/(app)/profile/page.tsx` вызывают requireUser и получают uid из сессии. Профиль пользователя (план, XP, бейджи, язык) хранится в Firestore и читается через getUserProfile."
+            },
+            {
+              "id": "storage-firestore",
+              "name": "Хранилище Firestore",
+              "purpose": "Коллекции проектов, снапшотов, гайдбуков, уроков, сессий дебага и покупок.",
+              "files": [
+                "firebase.json",
+                "src/app/remix/[shareId]/page.tsx"
+              ],
+              "plainExplanation": "Правила и индексы Firestore описаны в `firebase.json`. Каждый проект — это документ в коллекции projects, а под ним подколлекции snapshot/main, guidebook/main, lessons, debugSessions и events. Публичная страница `src/app/remix/[shareId]/page.tsx` читает проект по shareId и показывает превью гайдбука, чтобы другой пользователь мог его «ремикснуть»."
+            }
+          ],
+          "dataFlow": [
+            {
+              "from": "Пользователь на дашборде",
+              "to": "POST /api/pipeline/ingest",
+              "whatHappens": "Форма подключения репозитория в `src/app/(app)/dashboard/page.tsx` создаёт проект и запускает ингест. Роут `src/app/api/pipeline/ingest/route.ts` проверяет владельца, скачивает файлы через GitHub и пишет snapshot/main в батче."
+            },
+            {
+              "from": "POST /api/pipeline/ingest",
+              "to": "POST /api/pipeline/architecture",
+              "whatHappens": "После ингеста стадия становится ingested, и PipelineRunner вызывает `src/app/api/pipeline/architecture/route.ts`. Роут передаёт снапшот в runArchitecture, получает карту слоёв и концептов и сохраняет guidebook/main."
+            },
+            {
+              "from": "POST /api/pipeline/architecture",
+              "to": "POST /api/pipeline/lessons1 и lessons2",
+              "whatHappens": "Когда гайдбук готов, `src/app/api/pipeline/lessons1/route.ts` и `src/app/api/pipeline/lessons2/route.ts` генерируют две половины уроков. Второй шаг переводит проект в стадию ready."
+            },
+            {
+              "from": "Страница проекта",
+              "to": "Firestore и UI",
+              "whatHappens": "`src/app/(app)/projects/[id]/page.tsx` параллельно читает проект, снапшот, гайдбук, уроки, прогресс и сессии дебага. Если чего-то не хватает, страница показывает PipelineRunner, иначе — ReadyPanel с картой и уроками."
+            },
+            {
+              "from": "Форма симптома",
+              "to": "POST /api/debug/run",
+              "whatHappens": "`src/app/(app)/projects/[id]/debug/page.tsx` отправляет симптом в `src/app/api/debug/run/route.ts`. Роут в транзакции резервирует сессию, подбирает файлы по симптому и вызывает runDebugAnalysis."
+            },
+            {
+              "from": "Кнопка оплаты",
+              "to": "POST /api/billing/checkout",
+              "whatHappens": "`src/app/pricing/page.tsx` через PricingCheckout вызывает `src/app/api/billing/checkout/route.ts`. Роут создаёт pending-покупку в Firestore и запрашивает транзакцию у Paddle."
+            },
+            {
+              "from": "Paddle",
+              "to": "POST /api/webhooks/paddle",
+              "whatHappens": "Paddle присылает вебхук на `src/app/api/webhooks/paddle/route.ts`. Роут проверяет IP и подпись, затем handlePaddleWebhook обновляет статус покупки и выдаёт план пользователю."
+            }
+          ],
+          "mermaid": "flowchart LR\n  UI[Страницы Next.js] --> API[API-роуты]\n  API --> Pipeline[Пайплайн и LLM]\n  API --> Billing[Биллинг Paddle]\n  Pipeline --> Firestore[(Firestore)]\n  Billing --> Firestore\n  UI --> Firestore"
+        },
+        "concepts": [
+          {
+            "id": "server-components",
+            "term": "Серверные компоненты Next.js",
+            "plainDefinition": "Компоненты, которые выполняются только на сервере и могут напрямую читать базу и куки перед рендером. В этом репозитории почти все страницы такие: например, `src/app/(app)/dashboard/page.tsx` сам вызывает requireUser и listProjects.",
+            "files": [
+              "src/app/(app)/dashboard/page.tsx",
+              "src/app/(app)/projects/page.tsx"
+            ],
+            "whyItMatters": "Если добавить в такую страницу клиентский хук или window, она сломается. Данные всегда приходят через await на сервере, а интерактив выносится в отдельные клиентские компоненты."
+          },
+          {
+            "id": "pipeline-stages",
+            "term": "Стадии пайплайна",
+            "plainDefinition": "Проект проходит через стадии created, ingested, architecture, lessons1, lessons2 и ready, а ошибки помечаются как failed:<stage>. Каждый шаг — отдельный API-роут, например `src/app/api/pipeline/ingest/route.ts`.",
+            "files": [
+              "src/app/api/pipeline/ingest/route.ts",
+              "src/app/api/pipeline/architecture/route.ts",
+              "src/app/api/pipeline/lessons1/route.ts"
+            ],
+            "whyItMatters": "Роуты отказываются работать, если проект уже ушёл дальше по стадиям, чтобы старые данные не перезаписали новые. Меняя порядок шагов, придётся править и проверки RUNNABLE_STAGES."
+          },
+          {
+            "id": "zod-schemas",
+            "term": "Схемы zod для документов",
+            "plainDefinition": "Каждый документ Firestore описан схемой zod (ProjectDocSchema, SnapshotDocSchema, GuidebookDocSchema) и проверяется при чтении. Пример — `src/app/api/pipeline/architecture/route.ts`, где снапшот парсится перед использованием.",
+            "files": [
+              "src/app/api/pipeline/architecture/route.ts",
+              "src/app/api/debug/run/route.ts"
+            ],
+            "whyItMatters": "Если поменять форму документа в базе, но не обновить схему, роуты начнут возвращать 500 с сообщением о повреждённых данных. Схемы — это контракт между записью и чтением."
+          },
+          {
+            "id": "firestore-transactions",
+            "term": "Транзакции Firestore",
+            "plainDefinition": "Атомарная операция, которая читает и пишет несколько документов так, что либо всё проходит, либо ничего. В `src/app/api/debug/run/route.ts` транзакция резервирует сессию и увеличивает счётчик использований.",
+            "files": [
+              "src/app/api/debug/run/route.ts"
+            ],
+            "whyItMatters": "Без транзакции два параллельных запроса могли бы превысить лимит сессий на тарифе. Если добавляешь новый лимит, оформляй его так же — через runTransaction."
+          },
+          {
+            "id": "session-cookie",
+            "term": "httpOnly-кука сессии",
+            "plainDefinition": "Кука geko_session, которую сервер ставит после Google-входа и читает на каждой защищённой странице. Вход описан в `src/app/(auth)/login/page.tsx`, а проверка — через requireUser.",
+            "files": [
+              "src/app/(auth)/login/page.tsx",
+              "src/app/(app)/profile/page.tsx"
+            ],
+            "whyItMatters": "Клиентский код не может прочитать эту куку, поэтому все проверки доступа живут на сервере. Если добавляешь новую защищённую страницу, обязательно вызывай requireUser в начале."
+          },
+          {
+            "id": "i18n-dictionaries",
+            "term": "Словари i18n",
+            "plainDefinition": "Тексты интерфейса хранятся в словарях en и ru, а функция getDictionary возвращает переводчик t. Серверный хелпер в `src/lib/i18n/server.ts` определяет язык по куке или предпочтению пользователя.",
+            "files": [
+              "src/lib/i18n/index.ts",
+              "src/lib/i18n/server.ts"
+            ],
+            "whyItMatters": "Все видимые строки должны идти через t, иначе они не переведутся. Новый ключ нужно добавить в оба словаря, иначе TypeScript подскажет, что его не хватает."
+          },
+          {
+            "id": "paddle-webhook",
+            "term": "Вебхук Paddle",
+            "plainDefinition": "POST-запрос от Paddle на `src/app/api/webhooks/paddle/route.ts`, который подтверждает оплату и выдаёт план. Роут проверяет IP и подпись, а затем вызывает handlePaddleWebhook.",
+            "files": [
+              "src/app/api/webhooks/paddle/route.ts",
+              "src/app/api/billing/checkout/route.ts"
+            ],
+            "whyItMatters": "Покупка создаётся заранее как pending в checkout-роуте, чтобы вебхук всегда мог её найти. Если поменять формат события, придётся синхронно править и checkout, и обработчик вебхука."
+          },
+          {
+            "id": "remix-share",
+            "term": "Ремикс проекта по shareId",
+            "plainDefinition": "Публичная ссылка вида /remix/[shareId], по которой другой пользователь видит превью гайдбука и может скопировать проект к себе. Страница описана в `src/app/remix/[shareId]/page.tsx`.",
+            "files": [
+              "src/app/remix/[shareId]/page.tsx"
+            ],
+            "whyItMatters": "Ремикснутые проекты помечаются флагом remixedFrom и не получают доступ к Debug & Learn. Если добавляешь новую фичу, проверяй isRemixedProject, чтобы не открыть её для ремиксов."
+          },
+          {
+            "id": "llm-error-handling",
+            "term": "Обработка ошибок LLM",
+            "plainDefinition": "Вызовы модели оборачиваются в try/catch, а ошибки класса LlmError возвращаются с httpStatus. Пример — `src/app/api/pipeline/architecture/route.ts`, который при сбое ставит стадию failed:architecture.",
+            "files": [
+              "src/app/api/pipeline/architecture/route.ts",
+              "src/app/api/debug/run/route.ts"
+            ],
+            "whyItMatters": "Пользователь должен видеть понятное сообщение и возможность повторить шаг, а не пустой экран. Новые шаги пайплайна стоит оформлять по той же схеме: failed:<stage> плюс stageError."
+          },
+          {
+            "id": "plan-limits",
+            "term": "Лимиты тарифов",
+            "plainDefinition": "Функции effectivePlan, projectLimitForPlan и debugSessionsLimit в доменном слое решают, сколько проектов и сессий доступно пользователю. Они используются, например, в `src/app/(app)/dashboard/page.tsx` и `src/app/api/debug/run/route.ts`.",
+            "files": [
+              "src/app/(app)/dashboard/page.tsx",
+              "src/app/api/debug/run/route.ts"
+            ],
+            "whyItMatters": "Лимиты проверяются и в UI, и на сервере, чтобы их нельзя было обойти запросом напрямую. Меняя тарифы, обновляй обе точки проверки."
+          }
+        ],
+        "analyzedAt": 1797503022602,
+        "model": "deepseek-flash",
+        "promptVersion": "architecture-v3"
+      },
+      "lessons": [
+        {
+          "id": "what-gekonstruct-does",
+          "title": "Что такое Gekonstruct и из чего он собран",
+          "goal": "Ты сможешь объяснить, что делает Gekonstruct, какие у него слои и где в репозитории искать каждый из них.",
+          "explain": "Gekonstruct — это веб-приложение на Next.js, которое читает публичный GitHub-репозиторий и превращает его в учебник. Пользователь входит через Google, подключает репозиторий, а пайплайн из нескольких шагов генерирует материалы с помощью LLM и сохраняет их в Firestore.\n\nВсё начинается с лендинга в `src/app/page.tsx`. Это серверный компонент: он вызывает `getCurrentUser`, и если пользователь уже вошёл, сразу отправляет его на дашборд. Лендинг — поверхность только для гостей. Тот же приём повторяется на странице входа `src/app/(auth)/login/page.tsx`: вошедшего пользователя она отправляет дальше по параметру next.\n\nПосле входа пользователь попадает в дашборд `src/app/(app)/dashboard/page.tsx`. Здесь он видит счётчик проектов, форму подключения репозитория и ленту активности. Список проектов живёт в `src/app/(app)/projects/page.tsx`, а карточка конкретного проекта — в `src/app/(app)/projects/[id]/page.tsx`. На карточке видно стадию проекта, стек, прогресс по урокам и кнопки перехода к карте архитектуры, урокам и дебагу.\n\nПайплайн разбит на отдельные POST-эндпоинты. `src/app/api/pipeline/ingest/route.ts` скачивает файлы репозитория и сохраняет снапшот. `src/app/api/pipeline/architecture/route.ts` строит карту архитектуры и гайдбук. `src/app/api/pipeline/lessons1/route.ts` и `src/app/api/pipeline/lessons2/route.ts` собирают уроки Foundations в две половины. Каждый шаг обновляет стадию проекта, чтобы следующие шаги знали, что уже готово.\n\nОтдельно живёт биллинг. `src/app/api/billing/checkout/route.ts` создаёт покупку в статусе pending и открывает checkout Paddle, а `src/app/api/webhooks/paddle/route.ts` принимает вебхук и подтверждает оплату. Тарифы Flex и Builder описаны на странице `src/app/pricing/page.tsx`.\n\nЕсть ещё ремикс: страница `src/app/remix/[shareId]/page.tsx` показывает чужой гайдбук по ссылке и позволяет скопировать его себе. Ремикснутые проекты помечаются флагом remixedFrom и не получают доступ к Debug & Learn.\n\nДержи в голове эту карту: страницы в `src/app`, API-роуты в `src/app/api`, а хранилище — Firestore, конфигурация которого лежит в `firebase.json`. Дальше мы будем разбирать каждый слой по очереди.",
+          "codeRefs": [
+            {
+              "file": "src/app/page.tsx",
+              "note": "Лендинг: серверный компонент, который редиректит вошедшего пользователя на дашборд."
+            },
+            {
+              "file": "src/app/(app)/dashboard/page.tsx",
+              "note": "Точка входа после логина: счётчик проектов, форма подключения репозитория и лента активности."
+            },
+            {
+              "file": "src/app/api/pipeline/ingest/route.ts",
+              "note": "Первый шаг пайплайна: скачивает файлы репозитория и сохраняет снапшот."
+            },
+            {
+              "file": "firebase.json",
+              "note": "Конфигурация Firestore: правила и индексы, которые описывают хранилище проекта."
+            }
+          ],
+          "gekoTip": "Начни с `src/app/page.tsx` — там видно, как приложение решает, пускать ли тебя на лендинг или сразу в дашборд. Дальше по цепочке всё станет понятнее.",
+          "xp": 20,
+          "quiz": [
+            {
+              "question": "Что делает лендинг `src/app/page.tsx`, если пользователь уже вошёл?",
+              "options": [
+                "Показывает лендинг как обычно",
+                "Отправляет на дашборд",
+                "Открывает страницу входа",
+                "Запускает пайплайн ingest"
+              ],
+              "correctIndex": 1,
+              "why": "В `src/app/page.tsx` после `getCurrentUser` стоит проверка: если пользователь есть, вызывается редирект на дашборд. Лендинг — поверхность только для гостей."
+            },
+            {
+              "question": "Какой эндпоинт отвечает за скачивание файлов репозитория и сохранение снапшота?",
+              "options": [
+                "src/app/api/pipeline/architecture/route.ts",
+                "src/app/api/pipeline/lessons1/route.ts",
+                "src/app/api/pipeline/ingest/route.ts",
+                "src/app/api/debug/run/route.ts"
+              ],
+              "correctIndex": 2,
+              "why": "Именно `src/app/api/pipeline/ingest/route.ts` вызывает `runIngestion` и сохраняет снапшот. Architecture строит карту, lessons1 собирает первую половину уроков, а debug/run создаёт сессию дебага."
+            },
+            {
+              "question": "Где описан приём вебхука Paddle, который подтверждает оплату?",
+              "options": [
+                "src/app/api/billing/checkout/route.ts",
+                "src/app/api/webhooks/paddle/route.ts",
+                "src/app/pricing/page.tsx",
+                "src/app/api/pipeline/lessons2/route.ts"
+              ],
+              "correctIndex": 1,
+              "why": "Вебхук принимает `src/app/api/webhooks/paddle/route.ts` и передаёт тело в `handlePaddleWebhook`. Checkout только создаёт pending-покупку и открывает оплату."
+            }
+          ],
+          "order": 1,
+          "part": 1
+        },
+        {
+          "id": "render-and-request-flow",
+          "title": "Как проходит рендер страницы и запрос к API",
+          "goal": "Ты сможешь проследить путь от запроса браузера до данных на экране и понять, где в этом пути живёт серверный код.",
+          "explain": "Почти все страницы Gekonstruct — серверные компоненты Next.js. Это значит, что данные приходят через await прямо на сервере, а интерактив вынесен в отдельные клиентские компоненты. Если добавить в такую страницу клиентский хук или window, она сломается.\n\nВозьмём дашборд `src/app/(app)/dashboard/page.tsx`. В начале стоит проверка пользователя через `requireUser`: он либо возвращает пользователя, либо уводит на логин. Дальше параллельно грузятся профиль и список проектов. Потом страница получает язык через `getLocaleForUser`, берёт словарь через `getDictionary` и только затем рендерит разметку. Никаких клиентских хуков здесь нет: всё, что нужно для первого кадра, уже посчитано на сервере.\n\nСписок проектов в `src/app/(app)/projects/page.tsx` устроен так же, но тяжелее. Для каждого проекта параллельно читаются уроки, прогресс и сессии дебага. Результат складывается в массив summaries, который потом передаётся в карточки. Если добавить сюда ещё один запрос, лучше делать это в том же параллельном блоке, чтобы не растягивать рендер.\n\nКарточка проекта `src/app/(app)/projects/[id]/page.tsx` показывает, как страница решает, что показать. Она читает проект, снапшот, гайдбук, уроки, прогресс и сессии. Если проект ещё не на стадии ready или не хватает гайдбука либо уроков, вместо готовой панели рендерится `PipelineRunner` — клиентский компонент, который запускает нужный шаг пайплайна. Здесь же через `after` записывается возврат пользователя в аналитику, чтобы не задерживать ответ.\n\nAPI-роуты устроены иначе: это обычные POST-обработчики. Посмотри на `src/app/api/pipeline/architecture/route.ts`. Сначала проверка пользователя, потом разбор JSON через zod, потом чтение проекта из Firestore и проверка стадии. Только после всех проверок вызывается `runArchitecture`, а результат пишется батчем: гайдбук, обновление стадии и события. Ошибка LLM переводит проект в failed:architecture и возвращает понятное сообщение.\n\nОбщая схема такая: страница читает готовые данные и рендерит, а роут меняет данные и запускает тяжёлую работу. Держи эту границу в голове, когда будешь добавлять новую функциональность.",
+          "codeRefs": [
+            {
+              "file": "src/app/(app)/dashboard/page.tsx",
+              "note": "Пример серверного компонента: проверка пользователя, параллельная загрузка данных и рендер без клиентских хуков."
+            },
+            {
+              "file": "src/app/(app)/projects/[id]/page.tsx",
+              "note": "Страница решает, показать готовую панель или PipelineRunner, и пишет возврат через after."
+            },
+            {
+              "file": "src/app/api/pipeline/architecture/route.ts",
+              "note": "Типичный POST-роут: проверки, вызов раннера и запись результата батчем."
+            }
+          ],
+          "gekoTip": "Если страница падает с ошибкой про хук или window, проверь, не добавил ли ты клиентский код в серверный компонент вроде `src/app/(app)/dashboard/page.tsx`. Интерактив живёт в отдельных клиентских компонентах.",
+          "xp": 20,
+          "quiz": [
+            {
+              "question": "Почему в `src/app/(app)/dashboard/page.tsx` нельзя использовать useState?",
+              "options": [
+                "Потому что страница защищена проверкой пользователя",
+                "Потому что это серверный компонент, и клиентские хуки в нём ломают рендер",
+                "Потому что данные приходят из Firestore",
+                "Потому что страница использует getDictionary"
+              ],
+              "correctIndex": 1,
+              "why": "Дашборд — серверный компонент: данные приходят через await на сервере. Клиентские хуки вроде useState в таком компоненте недопустимы, интерактив выносится в отдельные клиентские компоненты."
+            },
+            {
+              "question": "Что рендерит `src/app/(app)/projects/[id]/page.tsx`, если проект ещё не на стадии ready?",
+              "options": [
+                "ReadyPanel с картой и уроками",
+                "PipelineRunner, который запускает нужный шаг пайплайна",
+                "Страницу входа",
+                "Пустой экран с ошибкой 404"
+              ],
+              "correctIndex": 1,
+              "why": "Когда проект не готов или не хватает гайдбука либо уроков, страница показывает PipelineRunner. ReadyPanel появляется только при готовом гайдбуке."
+            },
+            {
+              "question": "Что делает `src/app/api/pipeline/architecture/route.ts` после успешного вызова runArchitecture?",
+              "options": [
+                "Сразу возвращает ответ, ничего не записывая",
+                "Пишет гайдбук, обновляет стадию проекта и добавляет события одним батчем",
+                "Отправляет вебхук в Paddle",
+                "Запускает ingest заново"
+              ],
+              "correctIndex": 1,
+              "why": "Роут собирает батч: сохраняет гайдбук, обновляет стадию и stageError, добавляет события stage_completed и analysis_ready, затем коммитит."
+            }
+          ],
+          "order": 2,
+          "part": 1
+        },
+        {
+          "id": "where-state-and-data-live",
+          "title": "Где живут данные и стейт",
+          "goal": "Ты сможешь назвать коллекции Firestore, объяснить роль zod-схем и понять, почему лимиты считаются в транзакции.",
+          "explain": "В Gekonstruct нет глобального клиентского стора. Источник правды — Firestore, а конфигурация хранилища лежит в `firebase.json`. Страницы и роуты читают документы через серверные хелперы и проверяют их схемами.\n\nКоллекции повторяют домен. Проекты, снапшоты, гайдбуки, уроки, сессии дебага и покупки — всё это отдельные документы. У проекта есть стадия, стек, владелец и флаг remixedFrom. Снапшот хранит список файлов и их размеры. Гайдбук — карту архитектуры и концепции. Уроки лежат отдельно и упорядочены полем order. Прогресс пользователя хранится отдельно от уроков, поэтому один и тот же проект можно проходить заново.\n\nСхемы zod — это контракт между записью и чтением. Посмотри на `src/app/api/pipeline/architecture/route.ts`: перед работой он парсит документ проекта через `ProjectDocSchema` и снапшот через `SnapshotDocSchema`. Если поменять форму документа в базе, но не обновить схему, роут начнёт возвращать 500 с сообщением о повреждённых данных. То же самое в `src/app/api/debug/run/route.ts`: там проверяются проект, снапшот, гайдбук и документ пользователя.\n\nЛимиты тарифов — отдельная история. В `src/app/api/debug/run/route.ts` резервирование сессии дебага идёт через `adminDb().runTransaction`. Внутри транзакции читаются проект, документ использования, существующие сессии и пользователь, считается лимит по тарифу и только потом создаётся новая сессия. Без транзакции два параллельных запроса могли бы превысить лимит. Если добавляешь новый лимит, оформляй его так же.\n\nПрогресс и XP тоже живут в Firestore. Страница `src/app/(app)/projects/page.tsx` читает прогресс через `getProgress` и сравнивает его с уроками, чтобы посчитать пройденные. Если прогресса ещё нет, используется `emptyProgressDoc()`. Это важно: страница не должна падать на новом проекте.\n\nНаконец, события. Роуты пишут их в подколлекцию events у проекта. По ним строится лента активности на дашборде. Если добавляешь новый шаг, стоит писать событие в том же батче, что и основной результат, чтобы история не расходилась с данными.",
+          "codeRefs": [
+            {
+              "file": "src/app/api/debug/run/route.ts",
+              "note": "Транзакция резервирования сессии: читает лимиты и создаёт сессию атомарно."
+            },
+            {
+              "file": "src/app/api/pipeline/architecture/route.ts",
+              "note": "Парсинг документов через zod-схемы перед работой с данными."
+            },
+            {
+              "file": "firebase.json",
+              "note": "Указывает, где лежат правила и индексы Firestore."
+            }
+          ],
+          "gekoTip": "Меняешь форму документа — сразу обнови схему в `src/app/api/pipeline/architecture/route.ts` и в других роутах, которые его читают. Иначе получишь 500 на ровном месте.",
+          "xp": 20,
+          "quiz": [
+            {
+              "question": "Зачем в `src/app/api/debug/run/route.ts` резервирование сессии обёрнуто в runTransaction?",
+              "options": [
+                "Чтобы ускорить запись в Firestore",
+                "Чтобы два параллельных запроса не превысили лимит сессий на тарифе",
+                "Чтобы отправить событие в Paddle",
+                "Чтобы проверить подпись вебхука"
+              ],
+              "correctIndex": 1,
+              "why": "Транзакция читает текущее использование и лимит и только потом создаёт сессию. Без неё два одновременных запроса могли бы оба пройти проверку и превысить лимит."
+            },
+            {
+              "question": "Что произойдёт, если изменить форму документа проекта в Firestore, но не обновить ProjectDocSchema?",
+              "options": [
+                "Ничего, схема подстроится автоматически",
+                "Роуты начнут возвращать 500 с сообщением о повреждённых данных",
+                "Проект автоматически перейдёт в стадию failed:ingested",
+                "Пользователя разлогинит"
+              ],
+              "correctIndex": 1,
+              "why": "Схемы zod — контракт между записью и чтением. Если документ не проходит `ProjectDocSchema`, роут отвечает 500 и просит переподключить репозиторий."
+            },
+            {
+              "question": "Где хранится прогресс пользователя по урокам?",
+              "options": [
+                "В документе урока",
+                "В отдельном документе прогресса в Firestore, который читает getProgress",
+                "В localStorage браузера",
+                "В снапшоте репозитория"
+              ],
+              "correctIndex": 1,
+              "why": "Прогресс хранится отдельно от уроков и читается через `getProgress`. Если прогресса ещё нет, страница использует `emptyProgressDoc()`."
+            }
+          ],
+          "order": 3,
+          "part": 1
+        },
+        {
+          "id": "auth-and-permissions",
+          "title": "Аутентификация и права доступа",
+          "goal": "Ты сможешь объяснить, как устроена сессия, где проверяется пользователь и почему ремикснутые проекты ограничены.",
+          "explain": "Вход в Gekonstruct идёт через Google. После логина сервер ставит httpOnly-куку сессии. Клиентский код не может её прочитать, поэтому все проверки доступа живут на сервере.\n\nСтраница входа — `src/app/(auth)/login/page.tsx`. Она читает параметр next, прогоняет его через `safeNextPath`, чтобы нельзя было увести пользователя на чужой адрес, и если пользователь уже вошёл, отправляет его дальше по этому пути. Сама кнопка входа — клиентский компонент, но решение о редиректе принимает сервер.\n\nНа защищённых страницах в начале вызывается `requireUser`. Посмотри на `src/app/(app)/profile/page.tsx`: первая строка — вызов `requireUser` с путём страницы. Если пользователя нет, он уводит на логин и запоминает, куда вернуть. Если добавляешь новую защищённую страницу, обязательно вызывай `requireUser` в начале, иначе страница отрендерится без данных или упадёт.\n\nAPI-роуты проверяют пользователя иначе: через `getCurrentUser`. В `src/app/api/pipeline/ingest/route.ts` после проверки сессии роут читает проект и сравнивает владельца проекта с идентификатором пользователя. Если владелец другой, возвращается 404, а не 403 — так не раскрывается существование чужого проекта. Тот же приём в `src/app/api/debug/run/route.ts`.\n\nОтдельное правило — ремиксы. Страница `src/app/remix/[shareId]/page.tsx` показывает чужой гайдбук по ссылке. Когда пользователь копирует его себе, проект получает флаг remixedFrom. Функция `isRemixedProject` проверяет этот флаг. Ремикснутые проекты не получают доступ к Debug & Learn: в `src/app/api/debug/run/route.ts` стоит явный отказ 403, а страница дебага показывает заглушку. Если добавляешь новую фичу, проверяй `isRemixedProject`, чтобы не открыть её для ремиксов.\n\nЕщё один слой — тарифы. Лимиты проверяются и в UI, и на сервере. На дашборде `src/app/(app)/dashboard/page.tsx` считается `projectLimitForPlan`, а в `src/app/api/debug/run/route.ts` лимит сессий проверяется внутри транзакции. Меняя тарифы, обновляй обе точки проверки, иначе лимит можно обойти прямым запросом.",
+          "codeRefs": [
+            {
+              "file": "src/app/(app)/profile/page.tsx",
+              "note": "Пример защищённой страницы: requireUser вызывается первой строкой."
+            },
+            {
+              "file": "src/app/(auth)/login/page.tsx",
+              "note": "Логин: safeNextPath для параметра next и редирект уже вошедшего пользователя."
+            },
+            {
+              "file": "src/app/api/debug/run/route.ts",
+              "note": "Проверка владельца проекта и явный отказ 403 для ремикснутых проектов."
+            },
+            {
+              "file": "src/app/remix/[shareId]/page.tsx",
+              "note": "Страница ремикса: показывает чужой гайдбук и предлагает скопировать его себе."
+            }
+          ],
+          "gekoTip": "Новая защищённая страница без `requireUser` — это дыра. Посмотри, как это сделано в `src/app/(app)/profile/page.tsx`, и повтори.",
+          "xp": 20,
+          "quiz": [
+            {
+              "question": "Почему проверки доступа в Gekonstruct живут на сервере?",
+              "options": [
+                "Потому что сессия хранится в httpOnly-куке, которую клиентский код не может прочитать",
+                "Потому что Firestore не поддерживает клиентские запросы",
+                "Потому что страницы рендерятся на клиенте",
+                "Потому что Paddle требует серверную проверку"
+              ],
+              "correctIndex": 0,
+              "why": "httpOnly-кука недоступна из JavaScript в браузере, поэтому решение о доступе принимает сервер: через requireUser на страницах и getCurrentUser в роутах."
+            },
+            {
+              "question": "Что возвращает `src/app/api/debug/run/route.ts`, если проект принадлежит другому пользователю?",
+              "options": [
+                "401",
+                "403",
+                "404",
+                "409"
+              ],
+              "correctIndex": 2,
+              "why": "При несовпадении владельца проекта и текущего пользователя роут отвечает 404, чтобы не раскрывать существование чужого проекта. 403 используется для ремикснутых проектов."
+            },
+            {
+              "question": "Почему ремикснутые проекты не получают доступ к Debug & Learn?",
+              "options": [
+                "Потому что у них нет снапшота",
+                "Потому что они помечены флагом remixedFrom, и isRemixedProject это проверяет",
+                "Потому что они создаются только на тарифе Free",
+                "Потому что у них нет гайдбука"
+              ],
+              "correctIndex": 1,
+              "why": "Ремикснутые проекты помечаются флагом `remixedFrom`. `isRemixedProject` проверяется и в роуте дебага (403), и на странице дебага (заглушка)."
+            }
+          ],
+          "order": 4,
+          "part": 1
+        }
+      ],
+      "debugSession": {
+        "id": "demo-debug-ru",
+        "projectId": "demo-gekonstruct",
+        "symptom": "Вход через Google проходит, но /dashboard снова перенаправляет на /login, как будто сессионная cookie не распознаётся",
+        "status": "done",
+        "matchedFiles": [
+          "src/app/(auth)/login/page.tsx",
+          "src/app/(app)/dashboard/page.tsx",
+          "src/lib/i18n/server.ts",
+          "src/app/page.tsx",
+          "src/app/privacy/page.tsx",
+          "src/app/pricing/page.tsx",
+          "src/app/remix/[shareId]/page.tsx",
+          "src/app/(app)/projects/page.tsx",
+          "next.config.ts",
+          "src/app/terms/page.tsx"
+        ],
+        "content": {
+          "likelyCauses": [
+            {
+              "cause": "Сессионная кука geko_session ставится на домене, который не совпадает с доменом, куда попадает браузер после редиректа. В `src/app/(auth)/login/page.tsx` после входа вызывается redirect(next), и если кука выставлена с атрибутом Secure или на другом хосте (например, www против apex), браузер её не отправит на /dashboard. Тогда getCurrentUser в `src/app/(app)/dashboard/page.tsx` вернёт null, и requireUser отправит обратно на /login.",
+              "evidenceFiles": [
+                "src/app/(auth)/login/page.tsx",
+                "src/app/(app)/dashboard/page.tsx"
+              ],
+              "confidence": "medium"
+            },
+            {
+              "cause": "Кука сессии не успевает записаться до редиректа. Если GoogleSignInButton в `src/app/(auth)/login/page.tsx` вызывает серверный эндпоинт, который ставит httpOnly-куку, а клиент сразу делает router.push или redirect, браузер может не успеть применить Set-Cookie. На следующем запросе к `src/app/(app)/dashboard/page.tsx` куки ещё нет, и requireUser считает пользователя гостем.",
+              "evidenceFiles": [
+                "src/app/(auth)/login/page.tsx",
+                "src/app/(app)/dashboard/page.tsx"
+              ],
+              "confidence": "medium"
+            },
+            {
+              "cause": "Сессия не читается на сервере из-за окружения. getCurrentUser в `src/app/(app)/dashboard/page.tsx` и `src/app/page.tsx` полагается на серверные переменные (например, секрет подписи куки или Firebase Admin credentials). Если на деплое они не заданы или отличаются от локальных, кука есть, но проверка подписи падает, и пользователь выглядит разлогиненным.",
+              "evidenceFiles": [
+                "src/app/(app)/dashboard/page.tsx",
+                "src/app/page.tsx"
+              ],
+              "confidence": "low"
+            }
+          ],
+          "fixSteps": [
+            "Step 1: Открой `src/app/(auth)/login/page.tsx` и посмотри, как GoogleSignInButton получает next и куда делает редирект после успешного входа. Убедись, что редирект идёт на тот же origin, где была выставлена кука.",
+            "Step 2: Проверь в DevTools → Application → Cookies, что после входа появляется geko_session с атрибутами HttpOnly, Secure, SameSite=Lax и Path=/. Если куки нет вообще — проблема в шаге установки, а не в чтении.",
+            "Step 3: Открой `src/app/(app)/dashboard/page.tsx` и убедись, что requireUser вызывается до любых обращений к Firestore. Если getCurrentUser возвращает null, значит кука не дошла до сервера — смотри шаг 2.",
+            "Step 4: Сравни переменные окружения локально и на хостинге (секрет подписи сессии, Firebase Admin credentials). Если они разные, кука, выставленная в одном окружении, не пройдёт проверку в другом.",
+            "Step 5: Если кука ставится через серверный ответ, добавь ожидание завершения запроса перед редиректом (например, await fetch перед router.push), чтобы Set-Cookie успел примениться.",
+            "Step 6: Проверь `src/app/page.tsx`: если там getCurrentUser тоже возвращает null после входа, это подтверждает, что проблема на уровне чтения куки, а не конкретно дашборда."
+          ],
+          "dataPath": {
+            "entry": "Пользователь нажимает «Войти через Google» на странице /login.",
+            "steps": [
+              {
+                "from": "GoogleSignInButton",
+                "to": "Firebase Auth",
+                "file": "src/app/(auth)/login/page.tsx",
+                "whatHappens": "Клиентский компонент запускает вход через Google и получает ID-токен пользователя. На этом этапе сессионной куки ещё нет."
+              },
+              {
+                "from": "LoginPage",
+                "to": "redirect(next)",
+                "file": "src/app/(auth)/login/page.tsx",
+                "whatHappens": "После входа страница вызывает redirect на next (по умолчанию /dashboard). Если кука не успела записаться или записана на другой origin, браузер уйдёт на дашборд без неё."
+              },
+              {
+                "from": "DashboardPage",
+                "to": "requireUser",
+                "file": "src/app/(app)/dashboard/page.tsx",
+                "whatHappens": "Серверный компонент дашборда вызывает requireUser(\"/dashboard\"), который читает geko_session из cookies(). Если куки нет или подпись не сходится, пользователь считается гостем."
+              },
+              {
+                "from": "requireUser",
+                "to": "redirect(\"/login\")",
+                "file": "src/app/(app)/dashboard/page.tsx",
+                "whatHappens": "requireUser при отсутствии пользователя делает redirect на /login. Это и есть наблюдаемый симптом: дашборд снова отправляет на страницу входа."
+              }
+            ],
+            "breaksAt": "На шаге 3: requireUser в `src/app/(app)/dashboard/page.tsx` не находит валидную куку geko_session и перенаправляет на /login."
+          },
+          "quiz": [
+            {
+              "question": "Почему клиентский код не может сам проверить, вошёл ли пользователь, и почему проверка живёт в requireUser?",
+              "options": [
+                "Потому что кука geko_session помечена httpOnly, и JavaScript в браузере её не видит — читать её может только сервер.",
+                "Потому что Firebase Auth не поддерживает клиентские сессии в Next.js.",
+                "Потому что requireUser кэширует результат и отдаёт его всем страницам.",
+                "Потому что кука хранится в Firestore, а не в браузере."
+              ],
+              "correctIndex": 0,
+              "why": "В `src/app/(auth)/login/page.tsx` и `src/app/(app)/dashboard/page.tsx` проверка доступа идёт через серверный requireUser, потому что httpOnly-куку браузерный JS прочитать не может."
+            },
+            {
+              "question": "После входа пользователь попадает на /dashboard, но его снова редиректит на /login. Что проверить первым?",
+              "options": [
+                "Есть ли в DevTools кука geko_session и какие у неё атрибуты Secure, SameSite и Path.",
+                "Правильно ли работает Paddle вебхук в `src/app/api/webhooks/paddle/route.ts`.",
+                "Совпадает ли схема zod в `src/app/api/pipeline/architecture/route.ts`.",
+                "Настроен ли i18n словарь в `src/lib/i18n/index.ts`."
+              ],
+              "correctIndex": 0,
+              "why": "Симптом указывает на то, что кука не доходит до сервера или не читается. Первым делом смотрят, появилась ли geko_session в браузере и с какими атрибутами, а уже потом проверяют requireUser в `src/app/(app)/dashboard/page.tsx`."
+            }
+          ],
+          "gekoTip": "Начни с DevTools → Application → Cookies: если geko_session там нет после входа, проблема в установке куки, а не в `src/app/(app)/dashboard/page.tsx`. Если кука есть, но дашборд всё равно редиректит — смотри requireUser и переменные окружения.",
+          "xp": 30
+        },
+        "error": null,
+        "model": "deepseek-flash",
+        "promptVersion": "debug-v5",
+        "createdAt": 1797503070922
+      }
+    }
+  }
+}

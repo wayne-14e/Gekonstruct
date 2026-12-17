@@ -147,7 +147,7 @@ reserved for the brand mark and XP moments,
 
 Landing page is a signed-out-only surface: a centred hero (badge, display headline,
 short subtitle, two CTAs, limits line) above a full-width sample-pipeline window with
-mac-style red/yellow/green dots, followed by the pathways, how-it-works and closing CTA (with the Product Hunt listing badge rendered directly, then the IndieTools and Fazier listing badges on elevated plates, centred below it).
+mac-style red/yellow/green dots, followed by the pathways, how-it-works and closing CTA (with the Product Hunt, IndieTools and Fazier listing badges on elevated plates, centred below it).
 Signed-in visitors are redirected to `/dashboard`; signing out returns them to `/`.
 
 **Bilingual EN/RU — done (2026-12-16).** The product can now be used in English or
@@ -1037,13 +1037,13 @@ Newest first.
   Why: the product is now listed on Product Hunt, and the landing page closing CTA already
   carries directory social proof (IndieTools, Fazier).
   What:
-  - Added the official Product Hunt `featured.svg` badge (`post_id=1340034`, `theme=light`)
+  - Added the official Product Hunt `featured.svg` badge (`post_id=1340034`, `theme=dark`)
     as the first badge in the row, before IndieTools and Fazier. It links to
     `https://www.producthunt.com/products/gekonstruct` in a new tab with
     `rel="noopener noreferrer"` and is lazy-loaded/async-decoded like the other badges.
-  - Because the badge is light-themed with its own white card and coral border, it renders
-    directly on the page background via a new `LIGHT_BADGE_LINK_CLASS` (rounded 10px,
-    hover lift, focus ring) instead of the dark elevated plate used by the other two badges.
+  - Because the badge is dark artwork shipped without a frame, it uses the same elevated
+    slate plate (`BADGE_LINK_CLASS`) as the IndieTools and Fazier badges so the row stays
+    legible and visually consistent on `#0b0f14`.
   - Added the localized `landing.badge.producthunt` alt text to both dictionaries
     ("Featured on Product Hunt" / "На Product Hunt").
   How to verify: open `/` signed out, scroll past the **Ready when your repo is.** card and

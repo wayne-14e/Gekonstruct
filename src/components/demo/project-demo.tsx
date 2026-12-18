@@ -688,13 +688,13 @@ export function ProjectDemo({
         </div>
       </div>
 
-      {compact ? (
+      {/* {compact ? (
         <div className="mt-3 px-1">
           <p className="font-mono text-[0.6875rem] tracking-[0.06em] text-[#7a8a99] uppercase">
             {t("demo.caption")}
           </p>
         </div>
-      ) : null}
+      ) : null} */}
     </div>
   );
 }

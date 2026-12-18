@@ -1035,6 +1035,15 @@ Append-only. Newest last.
 
 Newest first.
 
+- **2026-12-18 — Exclude vendored TrailerKit assets from ESLint.**
+  Files: `eslint.config.mjs`, `PROJECT_CONTEXT.md`.
+  Why: ESLint scanned minified GSAP and generated TrailerKit runtime code, producing vendored
+  third-party and generated-code warnings and `no-this-alias` errors.
+  What: added `trailerkit/**` to the flat config's global ignore list so application source
+  remains linted without rewriting the vendored runtime.
+  How to verify: run `npm run lint`; it exits successfully with no findings. `npm run typecheck`
+  and `npm run test` also pass (235/235 tests across 31 files).
+
 - **2026-12-18 — Match demo Geko icon accents to each pathway.**
   Files: `src/components/brand/{geko-avatar,speech-bubble}.tsx`,
   `src/components/demo/project-demo.tsx`, `PROJECT_CONTEXT.md`.

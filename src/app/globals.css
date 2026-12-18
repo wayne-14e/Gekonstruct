@@ -122,6 +122,10 @@
     font-feature-settings: "ss01";
     text-rendering: optimizeLegibility;
   }
+  a,
+  button:not(:disabled) {
+    @apply cursor-pointer;
+  }
   ::selection {
     background: color-mix(in oklab, var(--primary) 32%, transparent);
     color: var(--foreground);

@@ -166,6 +166,7 @@ export function ProjectDemo({
       ref={windowTopRef}
       className={cn(
         "scroll-mt-20",
+        compact && "mx-auto w-full max-w-6xl",
         compact && "animate-rise relative [animation-delay:150ms]",
       )}
     >
@@ -229,7 +230,7 @@ export function ProjectDemo({
           ref={scrollContainerRef}
           className={cn(
             "p-4 sm:p-6",
-            compact && "max-h-[600px] overflow-y-auto",
+            compact && "max-h-[600px] overflow-y-auto lg:h-[600px]",
           )}
         >
           {activeTab === "map" ? (
@@ -291,7 +292,12 @@ export function ProjectDemo({
                   <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
                     {bundle.guidebook.summary.plainSummary}
                   </p>
-                  <SpeechBubble mood="calm" className="mt-4" label="Geko">
+                  <SpeechBubble
+                    mood="calm"
+                    className="mt-4"
+                    label="Geko"
+                    iconColor="var(--teal)"
+                  >
                     {bundle.guidebook.summary.gekoIntro}
                   </SpeechBubble>
                 </div>
@@ -399,7 +405,12 @@ export function ProjectDemo({
                   <LessonMarkdown text={activeLesson.explain} />
                 </div>
 
-                <SpeechBubble mood="encouraging" className="mt-6" label="Geko">
+                <SpeechBubble
+                  mood="encouraging"
+                  className="mt-6"
+                  label="Geko"
+                  iconColor="var(--primary)"
+                >
                   {activeLesson.gekoTip}
                 </SpeechBubble>
               </div>
@@ -476,7 +487,9 @@ export function ProjectDemo({
               <section className="rounded-xl border border-border bg-card p-5">
                 <div className="flex items-center gap-2">
                   <Wrench className="size-4 text-primary" aria-hidden="true" />
-                  <h2 className="text-lg font-semibold">{t("debug.session.fixTitle")}</h2>
+                  <h2 className="text-lg font-semibold">
+                    {t("debug.session.fixTitle", { count: debugContent.fixSteps.length })}
+                  </h2>
                 </div>
                 <ol className="mt-4 space-y-2.5">
                   {debugContent.fixSteps.map((step, index) => (
@@ -493,7 +506,12 @@ export function ProjectDemo({
                     </li>
                   ))}
                 </ol>
-                <SpeechBubble mood="calm" className="mt-5" label="Geko">
+                <SpeechBubble
+                  mood="calm"
+                  className="mt-5"
+                  label="Geko"
+                  iconColor="var(--skin-3)"
+                >
                   {debugContent.gekoTip}
                 </SpeechBubble>
               </section>

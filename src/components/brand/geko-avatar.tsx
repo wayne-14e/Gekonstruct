@@ -23,11 +23,13 @@ export function GekoAvatar({
   mood = "calm",
   size = "md",
   className,
+  iconColor,
   title = "Geko",
 }: {
   mood?: GekoMood;
   size?: keyof typeof SIZES;
   className?: string;
+  iconColor?: React.CSSProperties["color"];
   title?: string;
 }) {
   const m = MOODS[mood];
@@ -38,7 +40,7 @@ export function GekoAvatar({
         SIZES[size],
         className,
       )}
-      style={{ background: m.tint, borderColor: m.rim, color: m.ink }}
+      style={{ background: m.tint, borderColor: m.rim, color: iconColor ?? m.ink }}
     >
       <GekoMark className="size-[74%]" title={title} />
     </span>

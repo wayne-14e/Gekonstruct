@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gekonstruct — You vibe-coded it. Now own it.</title>
+<!--
+  Gekonstruct launch video, built with trailerkit (studio style).
+  Storyboard: storyboard.json. Product truth: src/lib/demo/gekonstruct-demo.json, PROJECT_CONTEXT.md.
+  Preview: open this file in a browser (?debug=1 adds a scrub bar, H toggles it).
+  Render:  npx @txyyxb/trailerkit render trailerkit/video.html --out trailerkit/out/video.mp4
+-->
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="runtime/trailerkit.css">
+<script src="assets/gsap.min.js"></script>
+<script src="runtime/trailerkit.js"></script>
+<link rel="stylesheet" href="runtime/fx.css">
+<script src="runtime/fx.js"></script>
+<style>
+/* 1. Theme: Gekonstruct tokens */
+.tk-stage.dark{
+  --tk-ink:#e8f0f6; --tk-paper:#0b0f14; --tk-accent:#5be000; --tk-mark:rgba(91,224,0,.55);
+  --tk-pocket:rgba(11,15,20,.94); --tk-glow-1:rgba(45,212,191,.16); --tk-glow-2:rgba(91,224,0,.12);
+  --tk-sans:"Onest",system-ui,sans-serif; --tk-display:"Onest",system-ui,sans-serif;
+  --tk-mono:"JetBrains Mono",ui-monospace,monospace; --tk-second:#2dd4bf; --tk-glow:#5be000;
+  background:radial-gradient(ellipse at 22% 12%,#121821 0%,#0b0f14 52%,#080b10 100%);
+  color:var(--tk-ink);
+}
+.tk-stage.dark .tk-grain{mix-blend-mode:overlay;opacity:.07}
+.tk-caption.plate{border-radius:14px;box-shadow:0 16px 40px rgba(0,0,0,.45);border-bottom:5px solid #3c9c00}
+
+/* 2. Scenes */
+.scene{position:absolute;inset:0;opacity:0;overflow:visible}
+.scene .scene-in{position:relative;z-index:2;width:100%;height:100%}
+.scene > .tkfx-halftone{z-index:0}
+.scene .tkfx-cubes{z-index:1}
+.prod-grid{position:absolute;inset:-420px;z-index:0;pointer-events:none;
+  background-image:linear-gradient(rgba(148,163,179,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(148,163,179,.055) 1px,transparent 1px);
+  background-size:72px 72px}
+
+/* 3. Hook */
+#hookInner{position:absolute;inset:0;transform-origin:50% 45%}
+.hook-grid{position:absolute;inset:0;
+  background-image:linear-gradient(rgba(148,163,179,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(148,163,179,.09) 1px,transparent 1px);
+  background-size:64px 64px;mask-image:radial-gradient(ellipse at 50% 46%,#000 25%,transparent 78%)}
+.hook-lines{position:absolute;left:112px;top:236px}
+.hook-line{display:flex;align-items:center;font:900 150px/1.02 var(--tk-sans);letter-spacing:-.035em;color:#e8f0f6;
+  white-space:nowrap;visibility:hidden}
+.hook-line.danger{color:#ff7a70;margin-top:16px;text-shadow:0 0 60px rgba(255,122,112,.25)}
+.hook-line .txt{white-space:pre}
+.hook-chips{position:absolute;right:94px;bottom:150px;display:flex;flex-direction:column;align-items:flex-end;gap:14px;transform:rotate(-3deg)}
+.hchip{display:flex;align-items:center;gap:13px;height:60px;padding:0 18px;background:#121821;border:1px solid #253041;
+  border-radius:13px;box-shadow:0 16px 34px rgba(0,0,0,.45);font:500 20px/1 var(--tk-mono);color:#e8f0f6;white-space:nowrap}
+.hchip .dot{width:12px;height:12px;border-radius:50%;flex:none}
+.hchip .hx{margin-left:6px;color:#ff7a70;font:700 19px/1 var(--tk-mono)}
+
+/* 4. Title */
+#titleInner{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:46px;transform-origin:50% 48%}
+#titleName{font:900 198px/.92 var(--tk-sans);letter-spacing:-.045em;color:#08140a;white-space:nowrap;visibility:hidden}
+#promise{background:#5be000;color:#08140a;font:700 42px/1 var(--tk-sans);letter-spacing:-.015em;padding:17px 42px;border-radius:999px;
+  box-shadow:0 6px 0 #3c9c00,0 24px 60px rgba(0,0,0,.35);white-space:nowrap;visibility:hidden}
+
+/* 5. Proof */
+#proofInner{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;transform-origin:50% 50%}
+.tileline{display:flex;align-items:center;font:800 112px/1.14 var(--tk-mono);letter-spacing:-.02em;visibility:hidden;white-space:nowrap}
+#proofLabel{margin-top:36px;font:600 30px/1 var(--tk-mono);letter-spacing:.1em;color:#8ce85f;visibility:hidden;white-space:nowrap}
+
+/* 6. End card */
+#end{position:absolute;inset:0;z-index:51;display:flex;align-items:center;justify-content:center;visibility:hidden;color:#e8f0f6;overflow:hidden;
+  background:radial-gradient(circle at 50% 36%,rgba(45,212,191,.22),transparent 56%),#0b0f14}
+#end > .tkfx-halftone{z-index:0}
+.end-glow{position:absolute;left:360px;top:-110px;width:1200px;height:1200px;border-radius:50%;z-index:1;pointer-events:none;
+  background:radial-gradient(circle,rgba(91,224,0,.16),transparent 62%)}
+#end .tkfx-cubes{z-index:2}
+.end-in{position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;transform-origin:50% 50%}
+#endBadge{width:128px;height:128px;border-radius:34px;background:#5be000;border:2px solid rgba(124,240,61,.45);
+  box-shadow:0 9px 0 #3c9c00,0 24px 70px rgba(91,224,0,.35);display:grid;place-items:center;color:#08140a;visibility:hidden;margin-bottom:28px}
+#endBadge svg{width:78px;height:78px}
+#endName{font:900 146px/.95 var(--tk-sans);letter-spacing:-.05em;color:#e8f0f6;white-space:nowrap;visibility:hidden}
+#endTag{margin-top:42px;font:600 42px/1.2 var(--tk-sans);letter-spacing:-.02em;color:#e8f0f6;white-space:nowrap;visibility:hidden}
+#endUrl{margin-top:30px;background:#5be000;color:#08140a;font:700 32px/1 var(--tk-mono);letter-spacing:.01em;padding:13px 34px;border-radius:999px;
+  box-shadow:0 5px 0 #3c9c00;white-space:nowrap;visibility:hidden}
+#endSm{margin-top:36px;font:500 30px/1 var(--tk-sans);color:#94a3b3;white-space:nowrap;visibility:hidden}
+
+/* 7. Product browser frame (shared by all product scenes) */
+.win{left:230px;top:150px;width:1460px;height:780px;overflow:visible;border-radius:18px;background:#0b0f14;
+  box-shadow:0 50px 120px rgba(0,0,0,.55),0 0 0 1px #253041;color:#e8f0f6;font-family:var(--tk-sans);font-size:18px}
+.win .tk-chrome{height:48px;background:#121821;border-bottom:1px solid #253041;color:#94a3b3;border-radius:18px 18px 0 0}
+.win .tk-chrome i{width:12px;height:12px}
+.win .tk-url{background:#0b0f14;border:1px solid #253041;color:#94a3b3;font:500 17px/1 var(--tk-mono);padding:7px 20px;border-radius:9px}
+.win-body{height:732px;display:flex;flex-direction:column;background:#0b0f14;border-radius:0 0 18px 18px;overflow:visible;position:relative}
+.appbar{height:64px;flex:none;display:flex;align-items:center;gap:14px;padding:0 24px;border-bottom:1px solid #253041;background:#0e131a}
+.brandmini{display:flex;align-items:center;gap:10px;font:800 20px/1 var(--tk-sans);letter-spacing:-.02em;color:#e8f0f6}
+.brandmini .badge-mini{width:30px;height:30px;border-radius:9px;background:#5be000;border:1.5px solid rgba(124,240,61,.45);display:grid;place-items:center;color:#08140a}
+.brandmini svg{width:19px;height:19px}
+.repo{font:500 14.5px/1 var(--tk-mono);color:#94a3b3;background:#121821;border:1px solid #253041;border-radius:8px;padding:7px 11px;white-space:nowrap}
+.tabs{display:flex;gap:6px;margin-left:6px}
+.tab{font:600 16px/1 var(--tk-sans);color:#94a3b3;padding:9px 14px;border-radius:9px;border:1px solid transparent;white-space:nowrap}
+.tab.on{background:rgba(91,224,0,.13);border-color:rgba(91,224,0,.4);color:#8ce85f}
+.appbar .right{margin-left:auto;display:flex;align-items:center;gap:9px}
+.chip{font:600 14px/1 var(--tk-sans);border:1px solid #253041;background:#121821;color:#cbd6e0;border-radius:999px;padding:8px 13px;white-space:nowrap}
+.chip.lime{border-color:rgba(91,224,0,.45);background:rgba(91,224,0,.12);color:#8ce85f}
+.chip.teal{border-color:rgba(45,212,191,.42);background:rgba(45,212,191,.1);color:#7ce7d8}
+.chip.amber{border-color:rgba(255,197,61,.42);background:rgba(255,197,61,.1);color:#ffd57a}
+.chip.danger{border-color:rgba(255,122,112,.45);background:rgba(255,122,112,.1);color:#ff9d95}
+.content{flex:1;display:flex;gap:22px;padding:22px 26px;position:relative;min-height:0}
+
+/* 8. Map scene */
+.map-pane{flex:1;min-width:0;display:flex;flex-direction:column}
+.pane-head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:2px}
+.h2{font:800 29px/1.1 var(--tk-sans);letter-spacing:-.025em;margin:0;color:#e8f0f6}
+.sub{font:500 15.5px/1.3 var(--tk-sans);color:#94a3b3;margin-top:5px}
+.map-grid{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:14px}
+.layer{height:164px;background:#121821;border:1px solid #253041;border-radius:14px;padding:13px 15px;position:relative;overflow:hidden;opacity:0}
+.layer .num{font:700 13.5px/1 var(--tk-mono);letter-spacing:.08em;color:#5be000}
+.layer h4{font:700 17.5px/1.2 var(--tk-sans);letter-spacing:-.01em;margin:7px 0 7px;color:#e8f0f6}
+.layer .fl{font:500 12px/1.6 var(--tk-mono);color:#94a3b3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.layer .fc{position:absolute;right:12px;bottom:10px;font:600 11.5px/1 var(--tk-mono);color:#94a3b3;background:#0e131a;border:1px solid #253041;border-radius:6px;padding:4px 7px}
+.layer.sel{border-color:#5be000;background:linear-gradient(155deg,#14210f,#121821 72%);box-shadow:0 0 0 1px rgba(91,224,0,.35),0 18px 40px rgba(0,0,0,.35)}
+.layer.sel .num{color:#8ce85f}
+.layer.sel .fc{border-color:rgba(91,224,0,.4);color:#8ce85f}
+#mapWire{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:visible}
+#mapWire path{fill:none;stroke:#2dd4bf;stroke-width:3;stroke-linecap:round;opacity:.6}
+.flow{margin-top:auto;background:#0e131a;border:1px solid #253041;border-radius:12px;padding:10px 15px;display:flex;align-items:center;gap:9px}
+.flow .lbl{font:600 12px/1 var(--tk-mono);letter-spacing:.14em;color:#94a3b3;margin-right:4px}
+.step{font:600 14px/1 var(--tk-mono);color:#e8f0f6;background:#121821;border:1px solid #253041;border-radius:8px;padding:7px 11px}
+.step.hot{border-color:rgba(45,212,191,.5);color:#7ce7d8}
+.step.ready{border-color:rgba(91,224,0,.45);color:#8ce85f}
+.arr{color:#5b6b7c;font:600 15px/1 var(--tk-mono)}
+#mapDetail{width:440px;flex:none;background:#121821;border:1px solid #253041;border-radius:18px;padding:22px;position:relative;
+  box-shadow:0 24px 60px rgba(0,0,0,.45);display:flex;flex-direction:column;opacity:0}
+.dtop{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.kicker{font:700 13.5px/1 var(--tk-mono);letter-spacing:.13em;color:#5be000}
+#mapDetail h3{font:800 31px/1.1 var(--tk-sans);letter-spacing:-.025em;margin:11px 0 10px;color:#e8f0f6}
+.purpose{font:500 16.5px/1.45 var(--tk-sans);color:#cbd6e0;margin:0 0 12px}
+.plain{font:500 14.5px/1.5 var(--tk-sans);color:#94a3b3;margin:0;border-left:2px solid #253041;padding-left:12px}
+.dlabel{font:700 11.5px/1 var(--tk-mono);letter-spacing:.14em;color:#94a3b3;margin:18px 0 9px}
+.evfile{display:flex;align-items:center;gap:9px;font:500 13px/1 var(--tk-mono);color:#dbe5ee;background:#0e131a;border:1px solid #253041;
+  border-radius:9px;padding:9px 10px;margin-bottom:7px;white-space:nowrap;overflow:hidden;opacity:0}
+.ok{display:inline-grid;place-items:center;width:18px;height:18px;flex:none;border-radius:50%;background:rgba(91,224,0,.18);color:#8ce85f;font:700 12px/1 var(--tk-mono)}
+.dfoot{margin-top:auto;padding-top:12px;border-top:1px solid #253041;font:500 12.5px/1.4 var(--tk-mono);color:#7d8d9e}
+
+/* 9. Learn scene */
+.learn-grid{display:flex;gap:20px;flex:1;min-height:0;width:100%}
+.side{width:258px;flex:none;display:flex}
+.side-card{flex:1;background:#121821;border:1px solid #253041;border-radius:14px;padding:16px;display:flex;flex-direction:column}
+.side-card h4{font:800 20px/1.1 var(--tk-sans);letter-spacing:-.02em;margin:0 0 4px;color:#e8f0f6}
+.side-card .sm{font:500 12.5px/1 var(--tk-mono);color:#94a3b3;margin-bottom:12px}
+.lesson-item{display:flex;gap:9px;align-items:flex-start;border-radius:10px;padding:9px 9px;margin-bottom:6px;border:1px solid transparent;opacity:0}
+.lesson-item .n{font:700 12.5px/1.4 var(--tk-mono);color:#94a3b3;flex:none}
+.lesson-item .t{font:600 14px/1.32 var(--tk-sans);color:#cbd6e0}
+.lesson-item.on{background:rgba(91,224,0,.1);border-color:rgba(91,224,0,.35)}
+.lesson-item.on .n{color:#5be000}
+.lesson-item.on .t{color:#e8f0f6}
+.xp-row{margin-top:auto;padding-top:12px;border-top:1px solid #253041;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.xp-row .lbl{font:600 11.5px/1 var(--tk-mono);letter-spacing:.13em;color:#94a3b3}
+.xp-wrap{position:relative}
+#xpChip{display:inline-flex;align-items:center;gap:6px;background:rgba(91,224,0,.13);border:1px solid rgba(91,224,0,.45);border-radius:999px;
+  padding:7px 12px;font:700 15px/1 var(--tk-mono);color:#8ce85f;white-space:nowrap}
+#xpVal{font-variant-numeric:tabular-nums}
+#xpGain{position:absolute;right:-14px;top:-30px;background:#ffc53d;color:#1b1300;font:800 13px/1 var(--tk-mono);border-radius:999px;padding:5px 9px;
+  white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.lesson-col{width:570px;flex:none;display:flex;flex-direction:column;min-width:0}
+.lkicker{font:700 12.5px/1 var(--tk-mono);letter-spacing:.14em;color:#5be000}
+.lesson-col h2{font:800 29px/1.12 var(--tk-sans);letter-spacing:-.025em;margin:7px 0 12px;color:#e8f0f6}
+.goal{background:#121821;border:1px solid #253041;border-radius:14px;padding:11px 15px;margin-bottom:10px}
+.goal .gl{font:700 11px/1 var(--tk-mono);letter-spacing:.14em;color:#5be000;margin-bottom:6px}
+.goal p{margin:0;font:500 15px/1.4 var(--tk-sans);color:#dbe5ee}
+.geko-tip{background:rgba(45,212,191,.08);border:1px solid rgba(45,212,191,.3);border-radius:14px;padding:10px 14px;display:flex;gap:10px;align-items:flex-start;margin-bottom:12px}
+.geko-tip .gtbadge{width:28px;height:28px;flex:none;border-radius:8px;background:#5be000;display:grid;place-items:center;color:#08140a}
+.geko-tip .gtbadge svg{width:17px;height:17px}
+.geko-tip .gtt{font:600 14px/1.38 var(--tk-sans);color:#bfe9e2}
+.geko-tip .gtt b{display:block;font:700 11px/1 var(--tk-mono);letter-spacing:.12em;color:#7ce7d8;margin-bottom:4px}
+.geko-tip code{font:500 12px/1 var(--tk-mono);color:#e8f0f6;background:#0e131a;border:1px solid #253041;border-radius:5px;padding:1px 5px}
+#quizCard{background:#121821;border:1px solid #253041;border-radius:16px;padding:13px 15px;position:relative}
+.qhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.qhead .ql{font:700 11.5px/1 var(--tk-mono);letter-spacing:.13em;color:#ffc53d}
+.qhead .qp{font:600 11.5px/1 var(--tk-mono);color:#94a3b3}
+.qtext{font:700 17px/1.3 var(--tk-sans);color:#e8f0f6;margin:0 0 10px}
+.opt{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid #253041;border-radius:10px;margin-bottom:7px;
+  background:#0e131a;font:500 13px/1.3 var(--tk-mono);color:#dbe5ee;white-space:nowrap}
+.opt .radio{width:16px;height:16px;flex:none;border-radius:50%;border:2px solid #5b6b7c;background:transparent}
+#checkBtn{display:inline-flex;align-items:center;gap:8px;background:#5be000;color:#08140a;font:700 16px/1 var(--tk-sans);border-radius:10px;
+  padding:10px 18px;box-shadow:0 3px 0 #3c9c00;white-space:nowrap;min-width:150px;justify-content:center}
+#feedback{display:flex;align-items:center;gap:12px;margin-top:10px;padding:9px 12px;border-radius:12px;background:rgba(91,224,0,.12);
+  border:1px solid rgba(91,224,0,.42);visibility:hidden}
+#feedback .fok{font:800 16px/1.1 var(--tk-sans);color:#8ce85f;white-space:nowrap}
+#feedback .fwhy{font:500 13px/1.38 var(--tk-sans);color:#cbd6e0}
+.codepane{flex:1;min-width:0;background:#0d1218;border:1px solid #253041;border-radius:14px;display:flex;flex-direction:column;overflow:hidden}
+.codehead{height:46px;flex:none;display:flex;align-items:center;gap:9px;padding:0 14px;background:#121821;border-bottom:1px solid #253041}
+.codehead .fname{font:600 14px/1 var(--tk-mono);color:#e8f0f6}
+.codehead .chip{margin-left:auto;font-size:12px;padding:6px 10px}
+.codebody{padding:9px 0 6px;font:500 13.5px/24px var(--tk-mono);color:#cbd6e0;overflow:hidden}
+.cl{display:flex;align-items:center;height:24px;padding-right:10px;white-space:pre;opacity:0}
+.cl .ln{width:40px;flex:none;text-align:right;padding-right:13px;color:#4d5d6e;font-size:12px}
+.cl code{font:inherit;color:#dbe5ee}
+.cl.hl code{color:#f2fbf5}
+.cl.hl{background:rgba(91,224,0,.1);box-shadow:inset 3px 0 0 #5be000}
+.codefoot{margin-top:auto;flex:none;height:40px;display:flex;align-items:center;gap:8px;padding:0 14px;border-top:1px solid #253041;
+  font:500 12.5px/1 var(--tk-mono);color:#7d8d9e;background:#0e131a}
+.codefoot b{color:#8ce85f;font-weight:600}
+
+/* 10. Debug scene */
+.debug-wrap{width:100%;display:flex;flex-direction:column;gap:13px;min-height:0}
+.symptom{flex:none;display:flex;gap:13px;align-items:center;background:rgba(255,122,112,.08);border:1px solid rgba(255,122,112,.35);border-radius:14px;padding:11px 15px}
+.symptom .tag{font:700 11.5px/1 var(--tk-mono);letter-spacing:.12em;color:#ff7a70;background:rgba(255,122,112,.14);border:1px solid rgba(255,122,112,.32);
+  border-radius:8px;padding:7px 10px;flex:none}
+.symptom .stxt{font:600 16.5px/1.34 var(--tk-sans);color:#f3d7d4}
+.debug-cols{display:flex;gap:20px;flex:1;min-height:0}
+#detective{flex:1;min-width:0;background:#121821;border:1px solid #253041;border-radius:16px;padding:15px 17px;display:flex;flex-direction:column}
+.dhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.dhead h3{font:800 22px/1 var(--tk-sans);letter-spacing:-.02em;margin:0;color:#e8f0f6}
+.dhead .chips{display:flex;gap:7px}
+.dhead .chip{font-size:12.5px;padding:7px 11px}
+.sus{background:#0e131a;border:1px solid #253041;border-radius:12px;padding:10px 13px;margin-bottom:9px;opacity:0}
+.sus .shead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:5px}
+.sus .snum{font:700 11.5px/1 var(--tk-mono);letter-spacing:.13em;color:#94a3b3}
+.sus .conf{font:700 10.5px/1 var(--tk-mono);letter-spacing:.1em;border-radius:999px;padding:4px 8px;border:1px solid #3a4758;color:#cbd6e0;background:#121821}
+.sus .conf.high{border-color:rgba(255,197,61,.5);color:#ffd57a;background:rgba(255,197,61,.12)}
+.sus .stext{margin:0;font:500 12.8px/1.36 var(--tk-sans);color:#cbd6e0}
+.sus code{font:500 11.5px/1.3 var(--tk-mono);color:#bfe9e2;background:#121821;border:1px solid #253041;border-radius:5px;padding:1px 4px;white-space:nowrap}
+.ev-row{display:flex;align-items:center;gap:8px;margin-top:8px;height:28px}
+.ev-label{font:700 10px/1 var(--tk-mono);letter-spacing:.12em;color:#94a3b3;visibility:hidden}
+.evchip{display:inline-flex;align-items:center;gap:6px;font:500 11.5px/1 var(--tk-mono);color:#e8f0f6;background:#121821;border:1px solid #2b3a2a;
+  border-radius:8px;padding:6px 8px;white-space:nowrap}
+.evchip .ok{width:15px;height:15px;font-size:10px}
+#traceCard{width:586px;flex:none;background:#121821;border:1px solid #253041;border-radius:16px;padding:15px 17px;display:flex;flex-direction:column}
+.trace{position:relative;padding-left:34px;display:flex;flex-direction:column;gap:10px;margin-top:2px}
+.rail{position:absolute;left:11px;top:14px;bottom:14px;width:2px;background:#253041;border-radius:2px}
+#pulse{position:absolute;left:4px;top:0;width:16px;height:16px;border-radius:50%;background:#5be000;z-index:3;opacity:0;
+  box-shadow:0 0 0 4px rgba(91,224,0,.25),0 0 22px #5be000}
+.hop{position:relative;background:#0e131a;border:1px solid #253041;border-radius:12px;padding:11px 13px}
+.hop::before{content:"";position:absolute;left:-30px;top:14px;width:14px;height:14px;border-radius:50%;background:#0b0f14;border:2px solid #3a4758;z-index:2}
+.hop .hhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hop .hfrom{font:700 15px/1.2 var(--tk-sans);color:#e8f0f6}
+.hop .hfrom b{color:#5be000;margin:0 4px;font-weight:700}
+.hop .hnum{font:700 11.5px/1 var(--tk-mono);color:#5b6b7c}
+.hop .hfile{font:500 12px/1.3 var(--tk-mono);color:#7ce7d8;margin-top:4px}
+.hop .htag{display:inline-block;margin-top:7px;font:700 10.5px/1 var(--tk-mono);letter-spacing:.12em;color:#ff9d95;background:rgba(255,122,112,.14);
+  border:1px solid rgba(255,122,112,.35);border-radius:6px;padding:4px 7px;visibility:hidden}
+.hop .hdesc{margin:6px 0 0;font:500 12.8px/1.38 var(--tk-sans);color:#e3d2d0;visibility:hidden}
+#hop3{transition:none}
+
+/* 11. Captions */
+#cMap{left:40px;top:16px}
+#cLearn{right:40px;bottom:16px}
+#cDebug{left:40px;bottom:16px}
+</style>
+</head>
+<body>
+<div class="tk-stage dark">
+  <div class="tk-world">
+
+    <!-- 0–4s hook -->
+    <section class="scene" id="s0">
+      <div class="tkfx-halftone dark"></div>
+      <div class="hook-grid" id="hookGrid"></div>
+      <div class="scene-in" id="hookInner">
+        <div class="hook-lines">
+          <div class="hook-line" id="h1"><span class="txt"></span></div>
+          <div class="hook-line danger" id="h2"><span class="txt"></span></div>
+        </div>
+        <div class="hook-chips">
+          <div class="hchip" id="hc1"><i class="dot" style="background:#ff7a70"></i><code>src/app/page.tsx</code><span class="hx">✕</span></div>
+          <div class="hchip" id="hc2"><i class="dot" style="background:#ff7a70"></i><code>src/lib/i18n/en.ts</code><span class="hx">✕</span></div>
+          <div class="hchip" id="hc3"><i class="dot" style="background:#ffc53d"></i><code>src/app/api/pipeline/ingest/route.ts</code><span class="hx">✕</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4–8s title drop -->
+    <section class="scene" id="s1">
+      <div class="tkfx-halftone"></div>
+      <div class="scene-in" id="titleInner">
+        <div id="titleName">GEKONSTRUCT</div>
+        <div id="promise">You vibe-coded it. Now own it.</div>
+      </div>
+    </section>
+
+    <!-- 8–14s architecture map -->
+    <section class="scene" id="s2">
+      <div class="prod-grid" id="gridMap"></div>
+      <div class="tk-browser win" id="siteMap" data-url="gekonstruct.dev/projects/demo-gekonstruct/overview">
+        <div class="win-body">
+          <div class="appbar">
+            <span class="brandmini"><span class="badge-mini"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"><path d="M41 28.5C40.4 22.8 36.6 19.6 31 18.6c-5.6-1-9.4.6-12 3.6-2 2.4-4 3.4-6 6.4-2.2 3.4-.6 7.8 3.8 9 5.8 1.6 15.6.8 20-2 2.8-1.8 4.2-4.2 4.2-7.1Z"/><path d="M23 37.4 21 43.6l-3.6.6M33.6 36.8 35 43l3.6.8"/><path d="M39.2 30C39.7 30.9 40.8 34.1 42.1 35.2c1.3 1.2 3.5 1.8 5 1.7 1.6 0 3.3-.9 4.3-1.9 1-.9 1.5-2.6 1.6-3.7 0-1.2-.6-2.5-1.2-3.2-.7-.8-1.8-1.1-2.6-1.2-.7 0-1.6.4-2 .8-.4.4-.4 1.3-.5 1.6" stroke-width="3.8"/><path d="M13 45c11 2 26 1.8 36-.4" stroke-width="3.2"/><circle cx="20.4" cy="28.6" r="4.4" stroke-width="2.8"/><circle cx="20.4" cy="28.6" r="1.6" fill="currentColor" stroke="none"/></svg></span>Gekonstruct</span>
+            <span class="repo">wayne-14e/Gekonstruct</span>
+            <div class="tabs"><span class="tab on">Overview</span><span class="tab">Learn</span><span class="tab">Debug</span></div>
+            <div class="right"><span class="chip teal">6 layers · 11 concepts</span><span class="chip">Free</span></div>
+          </div>
+          <div class="content">
+            <div class="map-pane" id="mapCanvas">
+              <div class="pane-head"><div><h2 class="h2">Architecture Overview</h2><div class="sub">The map, before the lessons.</div></div></div>
+              <div class="map-grid" id="mapGrid">
+                <svg id="mapWire"></svg>
+                <div class="layer" id="layer1"><div class="num">01</div><h4>Public and marketing pages</h4><div class="fl">page.tsx</div><div class="fl">pricing/page.tsx</div><div class="fc">4 files</div></div>
+                <div class="layer" id="layer2"><div class="num">02</div><h4>Sign-in and signed-in app pages</h4><div class="fl">(auth)/login/page.tsx</div><div class="fl">(app)/dashboard/page.tsx</div><div class="fc">4 files</div></div>
+                <div class="layer" id="layer3"><div class="num">03</div><h4>Project workspace pages</h4><div class="fl">projects/[id]/overview</div><div class="fl">projects/[id]/learn</div><div class="fc">4 files</div></div>
+                <div class="layer sel" id="layer4"><div class="num">04</div><h4>Pipeline API routes</h4><div class="fl">api/pipeline/ingest</div><div class="fl">api/pipeline/architecture</div><div class="fc">4 files</div></div>
+                <div class="layer" id="layer5"><div class="num">05</div><h4>Billing and debug API routes</h4><div class="fl">api/billing/checkout</div><div class="fl">api/debug/run</div><div class="fc">3 files</div></div>
+                <div class="layer" id="layer6"><div class="num">06</div><h4>Shared libraries and Firestore storage</h4><div class="fl">lib/i18n/server.ts</div><div class="fl">firebase.json</div><div class="fc">3 files</div></div>
+              </div>
+              <div class="flow">
+                <span class="lbl">PIPELINE</span>
+                <span class="step">ingest</span><span class="arr">→</span>
+                <span class="step">architecture</span><span class="arr">→</span>
+                <span class="step">lessons1</span><span class="arr">→</span>
+                <span class="step">lessons2</span><span class="arr">→</span>
+                <span class="step ready">ready</span>
+              </div>
+            </div>
+            <aside id="mapDetail">
+              <div class="dtop"><span class="kicker">LAYER 04</span><span class="chip lime" id="auditChip">✓ 4 files audited</span></div>
+              <h3>Pipeline API routes</h3>
+              <p class="purpose">Server routes that run each stage of the analysis: ingest, architecture, and the two lesson halves.</p>
+              <p class="plain">Each route is a POST endpoint that takes a project id, checks that you own the project, and checks that the project is still at a stage where that step is allowed.</p>
+              <div class="dlabel">AUDITED EVIDENCE FILES</div>
+              <div class="evfile"><i class="ok">✓</i>src/app/api/pipeline/ingest/route.ts</div>
+              <div class="evfile"><i class="ok">✓</i>src/app/api/pipeline/architecture/route.ts</div>
+              <div class="evfile"><i class="ok">✓</i>src/app/api/pipeline/lessons1/route.ts</div>
+              <div class="evfile"><i class="ok">✓</i>src/app/api/pipeline/lessons2/route.ts</div>
+              <div class="dfoot">Stage 2 of the pipeline · overwrites only its own output on re-run</div>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 14–20s Foundations lesson -->
+    <section class="scene" id="s3">
+      <div class="prod-grid" id="gridLearn"></div>
+      <div class="tk-browser win" id="siteLearn" data-url="gekonstruct.dev/projects/demo-gekonstruct/learn/what-gekonstruct-is">
+        <div class="win-body">
+          <div class="appbar">
+            <span class="brandmini"><span class="badge-mini"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"><path d="M41 28.5C40.4 22.8 36.6 19.6 31 18.6c-5.6-1-9.4.6-12 3.6-2 2.4-4 3.4-6 6.4-2.2 3.4-.6 7.8 3.8 9 5.8 1.6 15.6.8 20-2 2.8-1.8 4.2-4.2 4.2-7.1Z"/><path d="M23 37.4 21 43.6l-3.6.6M33.6 36.8 35 43l3.6.8"/><path d="M39.2 30C39.7 30.9 40.8 34.1 42.1 35.2c1.3 1.2 3.5 1.8 5 1.7 1.6 0 3.3-.9 4.3-1.9 1-.9 1.5-2.6 1.6-3.7 0-1.2-.6-2.5-1.2-3.2-.7-.8-1.8-1.1-2.6-1.2-.7 0-1.6.4-2 .8-.4.4-.4 1.3-.5 1.6" stroke-width="3.8"/><path d="M13 45c11 2 26 1.8 36-.4" stroke-width="3.2"/><circle cx="20.4" cy="28.6" r="4.4" stroke-width="2.8"/><circle cx="20.4" cy="28.6" r="1.6" fill="currentColor" stroke="none"/></svg></span>Gekonstruct</span>
+            <span class="repo">wayne-14e/Gekonstruct</span>
+            <div class="tabs"><span class="tab">Overview</span><span class="tab on">Learn</span><span class="tab">Debug</span></div>
+            <div class="right"><span class="chip lime">+20 XP per lesson</span><span class="chip">Free</span></div>
+          </div>
+          <div class="content">
+            <div class="learn-grid">
+              <div class="side">
+                <div class="side-card">
+                  <h4>Foundations</h4>
+                  <div class="sm">01 / 04 lessons</div>
+                  <div class="lesson-item on"><span class="n">01</span><span class="t">What Gekonstruct is and how it is put together</span></div>
+                  <div class="lesson-item"><span class="n">02</span><span class="t">How a request flows from the browser to Firestore and back</span></div>
+                  <div class="lesson-item"><span class="n">03</span><span class="t">Where state and data live</span></div>
+                  <div class="lesson-item"><span class="n">04</span><span class="t">How sign-in and ownership checks work here</span></div>
+                  <div class="xp-row">
+                    <span class="lbl">TOTAL XP</span>
+                    <span class="xp-wrap"><span id="xpChip"><span id="xpVal">120</span> XP</span><span id="xpGain">+20</span></span>
+                  </div>
+                </div>
+              </div>
+              <div class="lesson-col">
+                <div class="lkicker">LESSON 01 · FOUNDATIONS</div>
+                <h2>What Gekonstruct is and how it is put together</h2>
+                <div class="goal"><div class="gl">GOAL</div><p>Describe what Gekonstruct does, name its main layers, and point at the files that hold each layer.</p></div>
+                <div class="geko-tip"><span class="gtbadge"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"><path d="M41 28.5C40.4 22.8 36.6 19.6 31 18.6c-5.6-1-9.4.6-12 3.6-2 2.4-4 3.4-6 6.4-2.2 3.4-.6 7.8 3.8 9 5.8 1.6 15.6.8 20-2 2.8-1.8 4.2-4.2 4.2-7.1Z"/><path d="M23 37.4 21 43.6l-3.6.6M33.6 36.8 35 43l3.6.8"/><path d="M39.2 30C39.7 30.9 40.8 34.1 42.1 35.2c1.3 1.2 3.5 1.8 5 1.7 1.6 0 3.3-.9 4.3-1.9 1-.9 1.5-2.6 1.6-3.7 0-1.2-.6-2.5-1.2-3.2-.7-.8-1.8-1.1-2.6-1.2-.7 0-1.6.4-2 .8-.4.4-.4 1.3-.5 1.6" stroke-width="3.8"/><path d="M13 45c11 2 26 1.8 36-.4" stroke-width="3.2"/><circle cx="20.4" cy="28.6" r="4.4" stroke-width="2.8"/><circle cx="20.4" cy="28.6" r="1.6" fill="currentColor" stroke="none"/></svg></span><span class="gtt"><b>GEKO TIP</b>Start with <code>src/app/page.tsx</code> to see the three pathways in one place. Then follow the pipeline routes in order: ingest, architecture, lessons.</span></div>
+                <div id="quizCard">
+                  <div class="qhead"><span class="ql">QUIZ · +20 XP</span><span class="qp">1 of 3</span></div>
+                  <div class="qtext">Which route downloads the repository snapshot?</div>
+                  <div class="opt" id="optA"><i class="radio"></i>src/app/api/pipeline/architecture/route.ts</div>
+                  <div class="opt" id="optB"><i class="radio"></i>src/app/api/pipeline/ingest/route.ts</div>
+                  <div class="opt" id="optC"><i class="radio"></i>src/app/api/debug/run/route.ts</div>
+                  <div id="checkBtn"><span id="checkA">Check answer</span><span id="checkB" style="display:none">Checked ✓</span></div>
+                  <div id="feedback"><span class="fok">Correct · +20 XP</span><span class="fwhy">Ingest is the first stage. It fetches the repo files and stores the snapshot that later stages read.</span></div>
+                </div>
+              </div>
+              <div class="codepane">
+                <div class="codehead"><span class="fname">src/app/page.tsx</span><span class="chip lime">audited ✓</span></div>
+                <div class="codebody">
+                  <div class="cl"><span class="ln">10</span><code>import { getDictionary } from "@/lib/i18n";</code></div>
+                  <div class="cl"><span class="ln">11</span><code>import { LocaleProvider } from "@/lib/i18n/client";</code></div>
+                  <div class="cl"><span class="ln">12</span><code>import { getRequestLocale } from "@/lib/i18n/server";</code></div>
+                  <div class="cl"><span class="ln">13</span><code></code></div>
+                  <div class="cl hl"><span class="ln">14</span><code>const PATHWAYS = [</code></div>
+                  <div class="cl hl"><span class="ln">15</span><code>  {</code></div>
+                  <div class="cl hl"><span class="ln">16</span><code>    icon: BookOpenCheck,</code></div>
+                  <div class="cl hl"><span class="ln">17</span><code>    key: "foundations",</code></div>
+                  <div class="cl hl"><span class="ln">18</span><code>    meta: ["meta1", "meta2", "meta3"],</code></div>
+                  <div class="cl"><span class="ln">19</span><code>    tone: {</code></div>
+                  <div class="cl"><span class="ln">20</span><code>      tile: "border-[#1e5033] bg-[#0e2a1c] text-[#5be000]",</code></div>
+                  <div class="cl"><span class="ln">21</span><code>      chip: "border-[#1e5033] bg-[#0e2a1c] text-[#8ce85f]",</code></div>
+                  <div class="cl"><span class="ln">22</span><code>    },</code></div>
+                  <div class="cl"><span class="ln">23</span><code>  },</code></div>
+                  <div class="cl"><span class="ln">24</span><code>  {</code></div>
+                  <div class="cl"><span class="ln">25</span><code>    icon: Bug,</code></div>
+                  <div class="cl"><span class="ln">26</span><code>    key: "debug",</code></div>
+                  <div class="cl"><span class="ln">27</span><code>    meta: ["meta1", "meta2", "meta3"],</code></div>
+                  <div class="cl"><span class="ln">28</span><code>    tone: {</code></div>
+                  <div class="cl"><span class="ln">29</span><code>      tile: "border-[#584211] bg-[#2b1f06] text-[#ffc53d]",</code></div>
+                  <div class="cl"><span class="ln">30</span><code>      chip: "border-[#584211] bg-[#2b1f06] text-[#ffd57a]",</code></div>
+                </div>
+                <div class="codefoot"><b>✓</b> real file from your snapshot · 29 files · 147,146 chars</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 20–26s Debug & Learn -->
+    <section class="scene" id="s4">
+      <div class="prod-grid" id="gridDebug"></div>
+      <div class="tk-browser win" id="siteDebug" data-url="gekonstruct.dev/projects/demo-gekonstruct/debug/demo-debug-en">
+        <div class="win-body">
+          <div class="appbar">
+            <span class="brandmini"><span class="badge-mini"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"><path d="M41 28.5C40.4 22.8 36.6 19.6 31 18.6c-5.6-1-9.4.6-12 3.6-2 2.4-4 3.4-6 6.4-2.2 3.4-.6 7.8 3.8 9 5.8 1.6 15.6.8 20-2 2.8-1.8 4.2-4.2 4.2-7.1Z"/><path d="M23 37.4 21 43.6l-3.6.6M33.6 36.8 35 43l3.6.8"/><path d="M39.2 30C39.7 30.9 40.8 34.1 42.1 35.2c1.3 1.2 3.5 1.8 5 1.7 1.6 0 3.3-.9 4.3-1.9 1-.9 1.5-2.6 1.6-3.7 0-1.2-.6-2.5-1.2-3.2-.7-.8-1.8-1.1-2.6-1.2-.7 0-1.6.4-2 .8-.4.4-.4 1.3-.5 1.6" stroke-width="3.8"/><path d="M13 45c11 2 26 1.8 36-.4" stroke-width="3.2"/><circle cx="20.4" cy="28.6" r="4.4" stroke-width="2.8"/><circle cx="20.4" cy="28.6" r="1.6" fill="currentColor" stroke="none"/></svg></span>Gekonstruct</span>
+            <span class="repo">wayne-14e/Gekonstruct</span>
+            <div class="tabs"><span class="tab">Overview</span><span class="tab">Learn</span><span class="tab on">Debug</span></div>
+            <div class="right"><span class="chip amber">3 causes · 30 XP</span><span class="chip">Free</span></div>
+          </div>
+          <div class="content">
+            <div class="debug-wrap">
+              <div class="symptom"><span class="tag">REPORTED BUG</span><span class="stxt">Signing in with Google succeeds, but /dashboard keeps redirecting back to /login because the session cookie isn't recognized</span></div>
+              <div class="debug-cols">
+                <div id="detective">
+                  <div class="dhead"><h3>Debug &amp; Learn</h3><div class="chips"><span class="chip">Trace the likely causes</span><span class="chip amber">30 XP</span></div></div>
+                  <div class="sus" id="suspect1">
+                    <div class="shead"><span class="snum">SUSPECT 01</span><span class="conf">MEDIUM</span></div>
+                    <p class="stext">The dashboard in <code>src/app/(app)/dashboard/page.tsx</code> calls the session helper before it renders anything. If the cookie written during Google sign-in is missing, on the wrong host, or under a different name than the helper looks for, that helper finds no user and sends the browser back to <code>/login</code>.</p>
+                  </div>
+                  <div class="sus" id="suspect2">
+                    <div class="shead"><span class="snum">SUSPECT 02</span><span class="conf high">HIGH</span></div>
+                    <p class="stext">The login page in <code>src/app/(auth)/login/page.tsx</code> reads the signed-in user with one helper, and the dashboard in <code>src/app/(app)/dashboard/page.tsx</code> reads it with another. If those two helpers disagree about the cookie, one page thinks you are signed in and the other does not, which produces the bounce.</p>
+                    <div class="ev-row">
+                      <span class="ev-label" id="evLabel">AUDITED EVIDENCE</span>
+                      <span class="evchip" id="evA"><i class="ok">✓</i>src/app/(auth)/login/page.tsx</span>
+                      <span class="evchip" id="evB"><i class="ok">✓</i>src/app/(app)/dashboard/page.tsx</span>
+                    </div>
+                  </div>
+                  <div class="sus" id="suspect3">
+                    <div class="shead"><span class="snum">SUSPECT 03</span><span class="conf">MEDIUM</span></div>
+                    <p class="stext"><code>next.config.ts</code> turns off caching so every page is personal, and <code>src/app/privacy/page.tsx</code> says the app uses an httpOnly cookie named <code>geko_session</code>. If that cookie is set on a different host than the one the dashboard runs on, the browser will not send it to the dashboard route at all.</p>
+                  </div>
+                </div>
+                <div id="traceCard">
+                  <div class="dhead"><h3>Signal trace</h3><div class="chips"><span class="chip danger">4 hops · breaks at 03</span></div></div>
+                  <div class="trace">
+                    <i class="rail"></i><i id="pulse"></i>
+                    <div class="hop" id="hop1"><div class="hhead"><span class="hfrom">Google sign-in button <b>→</b> Session cookie writer</span><span class="hnum">01</span></div><div class="hfile">src/app/(auth)/login/page.tsx</div></div>
+                    <div class="hop" id="hop2"><div class="hhead"><span class="hfrom">Browser request to /dashboard <b>→</b> Dashboard page server component</span><span class="hnum">02</span></div><div class="hfile">src/app/(app)/dashboard/page.tsx</div></div>
+                    <div class="hop" id="hop3"><div class="hhead"><span class="hfrom">Session check <b>→</b> Redirect to /login</span><span class="hnum">03</span></div><div class="hfile">src/app/(app)/dashboard/page.tsx</div><span class="htag" id="breakTag">WHERE IT BREAKS</span><p class="hdesc" id="hop3Desc">If the session helper cannot read a valid session from the cookie, the dashboard redirects to /login. This is the hop where the symptom appears.</p></div>
+                    <div class="hop" id="hop4"><div class="hhead"><span class="hfrom">Redirect to /login <b>→</b> Login page server component</span><span class="hnum">04</span></div><div class="hfile">src/app/(auth)/login/page.tsx</div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 26–28s proof -->
+    <section class="scene" id="s5">
+      <div class="tkfx-halftone dark"></div>
+      <div class="scene-in" id="proofInner">
+        <div class="tileline" id="proof1">EVERY PATH IS</div>
+        <div class="tileline" id="proof2">A REAL FILE.</div>
+        <div id="proofLabel">AUDITED AGAINST YOUR SNAPSHOT</div>
+      </div>
+    </section>
+  </div>
+
+  <div class="tk-hud">
+    <div class="tk-caption plate" id="cMap"><span class="txt">See the whole map</span></div>
+    <div class="tk-caption plate" id="cLearn"><span class="txt">Learn it in order</span></div>
+    <div class="tk-caption plate" id="cDebug"><span class="txt">Follow the signal</span></div>
+    <div id="end">
+      <div class="tkfx-halftone dark"></div>
+      <div class="end-glow" id="endGlow"></div>
+      <div class="end-in" id="endInner">
+        <div id="endBadge"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M41 28.5C40.4 22.8 36.6 19.6 31 18.6c-5.6-1-9.4.6-12 3.6-2 2.4-4 3.4-6 6.4-2.2 3.4-.6 7.8 3.8 9 5.8 1.6 15.6.8 20-2 2.8-1.8 4.2-4.2 4.2-7.1Z"/><path d="M23 37.4 21 43.6l-3.6.6M33.6 36.8 35 43l3.6.8"/><path d="M39.2 30C39.7 30.9 40.8 34.1 42.1 35.2c1.3 1.2 3.5 1.8 5 1.7 1.6 0 3.3-.9 4.3-1.9 1-.9 1.5-2.6 1.6-3.7 0-1.2-.6-2.5-1.2-3.2-.7-.8-1.8-1.1-2.6-1.2-.7 0-1.6.4-2 .8-.4.4-.4 1.3-.5 1.6" stroke-width="3.2"/><path d="M13 45c11 2 26 1.8 36-.4" stroke-width="2.6"/><circle cx="20.4" cy="28.6" r="4.4" stroke-width="2.4"/><circle cx="20.4" cy="28.6" r="1.6" fill="currentColor" stroke="none"/></svg></div>
+        <div id="endName">GEKONSTRUCT</div>
+        <div id="endTag">You vibe-coded it. Now own it.</div>
+        <div id="endUrl">gekonstruct.dev</div>
+        <div id="endSm">public repos only · 3 projects free · explains, never auto-fixes</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const reel = Trailerkit.create({
+  style: 'studio',
+  duration: 34,
+  score: {
+    bpm: 120, key: 'A', scale: 'minor', genre: 'garage', drop: 4,
+    sections: [{ at: 0, mood: 'build' }, { at: 4, mood: 'drive' }, { at: 28, mood: 'resolve' }],
+  },
+});
+const { tl, sfx, camera, cursor, caption, pop, appear, press, count, onFrame, draw } = reel;
+const fx = TrailerkitFX.install(reel);
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+reel.backdrop();
+
+/* map connectors: draw the five links between our six real layers */
+(function buildWires() {
+  const grid = $('#mapGrid'), svg = $('#mapWire');
+  const NS = 'http://www.w3.org/2000/svg';
+  const box = (id) => { const e = $('#' + id); return { x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight }; };
+  const path = (d) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); svg.appendChild(p); return p; };
+  const a = box('layer1'), b = box('layer2'), c = box('layer3'), d = box('layer4'), e = box('layer5'), f = box('layer6');
+  const h = (p, q) => `M${p.x + p.w} ${p.y + p.h / 2} C${p.x + p.w + 34} ${p.y + p.h / 2},${q.x - 34} ${q.y + q.h / 2},${q.x} ${q.y + q.h / 2}`;
+  const v = (p, q) => `M${p.x + p.w / 2} ${p.y + p.h} C${p.x + p.w / 2} ${p.y + p.h + 34},${q.x + q.w / 2} ${q.y - 34},${q.x + q.w / 2} ${q.y}`;
+  path(h(a, b)); path(h(b, c)); path(v(c, d)); path(h(d, e)); path(h(e, f));
+})();
+
+/* deterministic ambient drift for grid backgrounds and the end glow */
+const hookGrid = $('#hookGrid'), endGlow = $('#endGlow');
+onFrame((t) => {
+  hookGrid.style.backgroundPosition = `${(t * 10) % 64}px ${(t * 5) % 64}px`;
+  endGlow.style.transform = `scale(${(1 + 0.06 * Math.sin(t * 1.1)).toFixed(4)}) translateY(${(Math.sin(t * 0.7) * 14).toFixed(1)}px)`;
+});
+
+reel.start(() => {
+  /* ---------- transitions (all on bar lines) ---------- */
+  const t1 = fx.stairs(8.0, { dur: 0.9, steps: 7, dir: 1 });
+  const tDots1 = fx.dots(14.0, { x: 1410, y: 560, size: 54, color: '#2dd4bf', dur: 1.12 });
+  const t2 = fx.stairs(20.0, { dur: 0.9, steps: 7, dir: -1 });
+  const tDots2 = fx.dots(28.0, { x: 960, y: 560, size: 58, color: '#5be000', dur: 1.12 });
+
+  /* ---------- 0–4s hook ---------- */
+  tl.set('#s0', { opacity: 1 }, 0);
+  fx.typeline('#h1', 'ONE FIX.', 0.45, 3.96, { cps: 20, lead: 0.55 });
+  fx.typeline('#h2', 'THREE NEW BUGS.', 1.0, 3.96, { cps: 18, lead: 0.15 });
+  pop('#hc1', 1.55, { from: 0.82, soft: true });
+  pop('#hc2', 1.8, { from: 0.82, soft: true });
+  pop('#hc3', 2.06, { from: 0.82, soft: true });
+  tl.fromTo('#hookInner', { scale: 1 }, { scale: 1.045, duration: 3.9, ease: 'none' }, 0.05);
+
+  /* ---------- 4–8s title drop ---------- */
+  fx.burst(4.0, { x: 960, y: 540, rays: 64, color: 'rgba(8,20,10,.55)', bg: '#5be000', dur: 0.75, seed: 11 });
+  tl.set('#s0', { opacity: 0 }, 4.0);
+  tl.set('#s1', { opacity: 1 }, 4.0);
+  fx.cubes('#s1', { n: 8, seed: 5, colors: ['#5be000', '#0b0f14', '#ffffff'], size: [46, 112] });
+  fx.extrude('#titleName', { depth: 18, dx: 0.9, dy: 1.4, side: '#5be000', edge: 'rgba(8,20,10,.55)', glow: 'rgba(255,255,255,.2)' });
+  fx.swing('#titleName', 4.12, { dur: 1.0, ry: -58, rx: 16, z: -600 });
+  fx.pill('#promise', 5.95, { dur: 0.5 });
+  tl.fromTo('#titleInner', { scale: 1 }, { scale: 1.04, duration: 3.9, ease: 'none' }, 4.05);
+
+  /* ---------- 8–14s architecture map ---------- */
+  tl.set('#s1', { opacity: 0 }, t1.mid);
+  tl.set('#s2', { opacity: 1 }, t1.mid);
+  fx.tilt('#siteMap', t1.mid - 0.06, 1.9,
+    { ry: 26, rx: 7, rz: -2, z: -120, scale: 0.94 },
+    { ry: 0, rx: 0, rz: 0, z: 0, scale: 1 });
+  tl.fromTo('.layer', { opacity: 0, y: 20, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.4, ease: 'expo.out', stagger: 0.055, immediateRender: false }, t1.mid + 0.08);
+  tl.fromTo('#mapDetail', { opacity: 0, x: 26 }, { opacity: 1, x: 0, duration: 0.5, ease: 'expo.out', immediateRender: false }, t1.mid + 0.16);
+  $$('#mapWire path').forEach((p, i) => draw(p, t1.mid + 0.42 + i * 0.11, 0.4));
+  tl.fromTo('.evfile', { opacity: 0, x: 14 }, { opacity: 1, x: 0, duration: 0.3, ease: 'power3.out', stagger: 0.11, immediateRender: false }, t1.mid + 0.9);
+  pop('#auditChip', t1.mid + 1.15, { from: 0.85, soft: true });
+  press('#layer4', t1.mid + 1.12, { sound: false });
+  fx.orbit('#mapDetail', t1.mid + 1.15, 2.5, { color: '#5be000', turns: 1.25, tilt: -10, pad: 1.2, width: 7 });
+  camera.move(t1.mid + 0.15, 1.15, '#mapCanvas', { zoom: 1.46, ease: 'power3.inOut' });
+  camera.move(t1.mid + 1.75, 1.0, '#mapDetail', { zoom: 1.5, dx: -30, ease: 'power3.inOut' });
+  camera.reset(12.8, 0.8, 'power3.inOut');
+  caption('#cMap', t1.mid + 0.55, 13.35, { enter: 'left', exit: 'left' });
+
+  /* ---------- 14–20s Foundations lesson ---------- */
+  tl.set('#s2', { opacity: 0 }, tDots1.mid);
+  tl.set('#s3', { opacity: 1 }, tDots1.mid);
+  fx.tilt('#siteLearn', tDots1.mid - 0.06, 1.9,
+    { ry: -26, rx: 7, rz: 2, z: -120, scale: 0.94 },
+    { ry: 0, rx: 0, rz: 0, z: 0, scale: 1 });
+  tl.fromTo('.lesson-item', { opacity: 0, x: -10 }, { opacity: 1, x: 0, duration: 0.3, ease: 'power2.out', stagger: 0.06, immediateRender: false }, tDots1.mid + 0.12);
+  tl.fromTo('.cl', { opacity: 0, x: 8 }, { opacity: 1, x: 0, duration: 0.22, ease: 'power2.out', stagger: 0.018, immediateRender: false }, tDots1.mid + 0.14);
+  tl.to('.cl.hl', { backgroundColor: 'rgba(91,224,0,.22)', duration: 0.25, yoyo: true, repeat: 1, ease: 'power2.inOut' }, tDots1.mid + 0.78);
+  camera.move(tDots1.mid + 0.15, 1.15, '#quizCard', { zoom: 1.55, dx: -40, dy: -10, ease: 'power3.inOut' });
+
+  cursor.place(0, { x: 1010, y: 840 });
+  cursor.show(15.4, 0.2);
+  cursor.move(15.5, 0.65, '#optB', { dx: 200, dy: 4 });
+  cursor.click(16.1, '#optB', { dx: 200, dy: 4 });
+  tl.to('#optB', { borderColor: '#5be000', backgroundColor: 'rgba(91,224,0,.13)' }, 16.05);
+  tl.to('#optB .radio', { backgroundColor: '#5be000', borderColor: '#5be000' }, 16.05);
+  sfx('pop', 16.12, { soft: true });
+  cursor.move(16.35, 0.55, '#checkBtn', { dx: 34, dy: 10 });
+  cursor.click(17.0, '#checkBtn', { dx: 34, dy: 10 });
+  press('#checkBtn', 17.0, { sound: false });
+  tl.set('#checkA', { display: 'none' }, 17.06);
+  tl.set('#checkB', { display: 'inline' }, 17.06);
+  tl.to('#checkBtn', { backgroundColor: '#1e3a12', color: '#8ce85f', boxShadow: '0 0 0 rgba(0,0,0,0)' }, 17.06);
+  tl.fromTo('#feedback', { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, duration: 0.3, ease: 'expo.out', immediateRender: false }, 17.08);
+  sfx('rise', 17.08);
+  count('#xpVal', 17.15, 0.5, 120, 140);
+  tl.fromTo('#xpChip', { scale: 1 }, { scale: 1.14, duration: 0.16, yoyo: true, repeat: 1, ease: 'power2.out', immediateRender: false }, 17.15);
+  pop('#xpGain', 17.28, { from: 0.55, soft: true });
+  camera.move(17.3, 0.85, '#quizCard', { zoom: 1.78, dx: -150, dy: 10, ease: 'power3.inOut' });
+  cursor.hide(17.35);
+  camera.reset(18.75, 0.85, 'power3.inOut');
+  caption('#cLearn', tDots1.mid + 0.6, 19.35, { enter: 'up', exit: 'down' });
+
+  /* ---------- 20–26s Debug & Learn ---------- */
+  tl.set('#s3', { opacity: 0 }, t2.mid);
+  tl.set('#s4', { opacity: 1 }, t2.mid);
+  fx.tilt('#siteDebug', t2.mid - 0.06, 1.9,
+    { ry: 24, rx: 7, rz: 2, z: -120, scale: 0.94 },
+    { ry: 0, rx: 0, rz: 0, z: 0, scale: 1 });
+  tl.fromTo('.sus', { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.35, ease: 'expo.out', stagger: 0.08, immediateRender: false }, t2.mid + 0.1);
+  camera.move(t2.mid + 0.15, 1.1, '#traceCard', { zoom: 1.66, dx: -16, ease: 'power3.inOut' });
+
+  const py1 = $('#hop1').offsetTop + 13, py3 = $('#hop3').offsetTop + 13;
+  tl.fromTo('#pulse', { opacity: 0, y: py1 }, { opacity: 1, y: py1, duration: 0.15, immediateRender: false }, 21.05);
+  tl.to('#pulse', { y: py3, duration: 0.95, ease: 'power2.inOut' }, 21.2);
+  tl.to('#pulse', { opacity: 0, duration: 0.3 }, 22.18);
+  sfx('swell', 21.05, { dur: 1.1 });
+  tl.to('#hop3', { borderColor: 'rgba(255,122,112,.65)', backgroundColor: 'rgba(255,122,112,.1)', boxShadow: '0 0 0 2px rgba(255,122,112,.3)' }, 22.2);
+  tl.fromTo('#breakTag', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.28, immediateRender: false }, 22.2);
+  tl.fromTo('#hop3Desc', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.35, immediateRender: false }, 22.26);
+  sfx('rise', 22.2);
+
+  camera.move(22.5, 0.85, '#suspect2', { zoom: 1.62, dx: 30, dy: 10, ease: 'power3.inOut' });
+  tl.to('#suspect2', { borderColor: '#ffc53d', backgroundColor: '#1b1507', boxShadow: '0 0 0 3px rgba(255,197,61,.22)' }, 22.5);
+  sfx('pop', 22.5, { soft: true });
+  tl.fromTo('#evLabel', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.25, immediateRender: false }, 22.55);
+  pop('#evA', 22.62, { from: 0.8, soft: true });
+  pop('#evB', 22.78, { from: 0.8, soft: true });
+  camera.reset(24.55, 0.85, 'power3.inOut');
+  caption('#cDebug', 21.2, 25.5, { enter: 'right', exit: 'up' });
+
+  /* ---------- 26–28s proof ---------- */
+  tl.set('#s4', { opacity: 0 }, 26.0);
+  tl.set('#s5', { opacity: 1 }, 26.0);
+  fx.burst(26.0, { x: 960, y: 540, rays: 64, color: 'rgba(8,20,10,.5)', bg: '#2dd4bf', dur: 0.72, seed: 9 });
+  fx.tiles('#proof1', 26.2, { stagger: 0.045 });
+  fx.tiles('#proof2', 26.42, { stagger: 0.045 });
+  appear('#proofLabel', 26.95, { y: 16, scale: 1, dur: 0.4, sound: false });
+  sfx('pop', 26.97, { soft: true });
+  tl.fromTo('#proofInner', { scale: 1 }, { scale: 1.06, duration: 2.0, ease: 'none' }, 26.0);
+
+  /* ---------- 28–34s end card ---------- */
+  const midEnd = tDots2.mid;
+  tl.set('#s5', { opacity: 0 }, midEnd);
+  tl.set('#end', { visibility: 'visible' }, midEnd);
+  fx.cubes('#end', { n: 8, seed: 13, colors: ['#5be000', '#2dd4bf', '#1a2230'], size: [44, 112] });
+  fx.extrude('#endName', { depth: 15, dx: 0.9, dy: 1.4, side: '#5be000', edge: 'rgba(0,0,0,.55)', glow: 'rgba(91,224,0,.22)' });
+  pop('#endBadge', midEnd + 0.12, { from: 0.4, sound: false });
+  sfx('chime', midEnd + 0.12);
+  fx.swing('#endName', midEnd + 0.22, { dur: 1.0, ry: -55, rx: 16, z: -600 });
+  appear('#endTag', midEnd + 0.82, { y: 22, scale: 1, dur: 0.5, sound: false });
+  fx.pill('#endUrl', midEnd + 1.12, { dur: 0.45 });
+  appear('#endSm', midEnd + 1.42, { y: 16, scale: 1, dur: 0.45, sound: false });
+  tl.fromTo('#endInner', { scale: 1 }, { scale: 1.025, duration: 34 - midEnd - 0.1, ease: 'none' }, midEnd + 0.1);
+});
+</script>
+</body>
+</html>

@@ -1035,6 +1035,42 @@ Append-only. Newest last.
 
 Newest first.
 
+- **2026-12-18 — Match demo Geko icon accents to each pathway.**
+  Files: `src/components/brand/{geko-avatar,speech-bubble}.tsx`,
+  `src/components/demo/project-demo.tsx`, `PROJECT_CONTEXT.md`.
+  Why: the same mood-based Geko icon color did not match each demo pathway's accent.
+  What: added an optional speech-bubble icon color and set Architecture Map to cyan, Foundations
+  to primary lime, and Debug & Learn to skin-3 yellow; other Geko avatars keep their mood color.
+  How to verify: open `/`, view the Geko bubbles in Architecture Map's What section, Foundations,
+  and Debug & Learn, and confirm their icons are cyan, lime, and yellow respectively.
+
+- **2026-12-18 — Show the demo's actual debug fix-step count.**
+  Files: `src/components/demo/project-demo.tsx`, `PROJECT_CONTEXT.md`.
+  Why: the demo rendered the untranslated `{count}` placeholder in its fix-directions heading.
+  What: pass the number of demo fix steps to the shared heading translation; the EN and RU
+  demo datasets each contain six steps.
+  How to verify: open `/`, switch to Debug & Learn, and confirm the heading shows “6 steps”
+  in English or “6 шагов” in Russian.
+
+- **2026-12-18 — Use pointer cursors for interactive controls.**
+  Files: `src/app/globals.css`, `PROJECT_CONTEXT.md`.
+  Why: links and buttons, including the demo's tab and bottom navigation controls, showed the
+  browser's default cursor.
+  What: applied `cursor-pointer` globally to links and enabled buttons; disabled buttons retain
+  their non-interactive behavior.
+  How to verify: hover links and enabled buttons on `/`, including the demo tabs and bottom
+  navigation, and confirm the pointer cursor appears.
+
+- **2026-12-18 — Keep the landing demo window steady across tabs.**
+  Files: `src/components/demo/project-demo.tsx`, `PROJECT_CONTEXT.md`.
+  Why: switching between short and tall demo sections changed the landing demo window height.
+  What: constrained the compact demo to the landing page's 6xl content width and fixed its
+  scrollable content area at 600px on desktop; smaller screens retain the existing adaptive
+  height, and long sections scroll inside the window.
+  How to verify: open `/` signed out, switch between Architecture Map's What and Skill map
+  sections and the Foundations/Debug & Learn tabs, and confirm the window stays the same
+  desktop height while its content scrolls.
+
 - **2026-12-17 — Clear the reported ESLint warnings.**
   Files: `src/app/(auth)/login/page.tsx`, `trailerkit/runtime/trailerkit.js`,
   `PROJECT_CONTEXT.md`.

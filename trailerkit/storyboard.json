@@ -1,0 +1,107 @@
+{
+  "style": "studio",
+  "product": {
+    "name": "Gekonstruct",
+    "promise": "You vibe-coded it. Now own it.",
+    "audience": "Vibe-coders whose AI-built project has outgrown the phase where one fix breaks another file",
+    "surface": "web",
+    "evidence": [
+      "src/lib/i18n/en.ts landing.hero.title1/title2: 'You vibe-coded it.' / 'Now own it.'",
+      "src/lib/i18n/en.ts landing.hero.badge: 'The context wall ends here'",
+      "PROJECT_CONTEXT.md: Architecture Map (3–7 layers, data flow, 5–12 concepts), Foundations (6–10 lessons, quiz per lesson, 20 XP each, +50 completion bonus), Debug & Learn (2–3 causes, audited evidence files, signal trace, 30 XP, bug-whisperer badge)",
+      "PROJECT_CONTEXT.md: 'audits every evidence file and backticked path against the snapshot' and 'validate every codeRef, prose citation and quiz against real snapshot paths'",
+      "PROJECT_CONTEXT.md limits: 'Public GitHub repositories only', '3 projects on Free', 'Explains and teaches — never auto-fixes'",
+      "src/lib/demo/gekonstruct-demo.json: real demo guidebook (6 layers, 11 concepts, 7 data-flow steps), 4 lessons, quiz and debug session for wayne-14e/Gekonstruct"
+    ]
+  },
+  "brand": {
+    "ink": "#e8f0f6",
+    "paper": "#0b0f14",
+    "accent": "#5be000",
+    "second": "#2dd4bf",
+    "amber": "#ffc53d",
+    "danger": "#ff7a70",
+    "muted": "#94a3b3",
+    "card": "#121821",
+    "border": "#253041",
+    "display": "Onest",
+    "ui": "Onest",
+    "mono": "JetBrains Mono",
+    "logo": "src/components/brand/geko-mark.tsx — inline SVG chameleon line-art mark on a lime GekoBadge tile"
+  },
+  "format": { "width": 1920, "height": 1080, "duration": 34 },
+  "music": {
+    "mode": "generate",
+    "bpm": 120,
+    "key": "A",
+    "scale": "minor",
+    "genre": "garage",
+    "drop": 4,
+    "sections": [
+      { "at": 0, "mood": "build" },
+      { "at": 4, "mood": "drive" },
+      { "at": 28, "mood": "resolve" }
+    ]
+  },
+  "beats": [
+    {
+      "at": 0,
+      "end": 4,
+      "role": "hook",
+      "mood": "build",
+      "shows": "Dark halftone grid. Huge typed lines 'ONE FIX.' then 'THREE NEW BUGS.' with a blinking bar cursor. On beats 2–4 three tilted broken-file chips pop in on the right with danger dots: src/app/page.tsx, src/lib/i18n/en.ts, src/app/api/pipeline/ingest/route.ts. Everything leaves before the half-beat of silence.",
+      "camera": "slow 1.045 push, reset before the drop"
+    },
+    {
+      "at": 4,
+      "end": 8,
+      "role": "moment",
+      "mood": "drive",
+      "shows": "Lime flash + speedline burst on the drop. Teal halftone field with floating brand cubes. Extruded 'GEKONSTRUCT' swings in 3D with fx.swing; at 6.0 the promise pill opens: 'You vibe-coded it. Now own it.'",
+      "camera": "static, type fills the frame"
+    },
+    {
+      "at": 8,
+      "end": 14,
+      "role": "moment",
+      "mood": "drive",
+      "caption": "See the whole map",
+      "shows": "fx.stairs opens. Tilted browser at gekonstruct.dev/projects/demo-gekonstruct/overview: six real layers on the skill map, connectors draw, the selected Layer 04 Pipeline API routes and its four audited file chips (src/app/api/pipeline/ingest|architecture|lessons1|lessons2/route.ts) pop while a lime light ring (fx.orbit) frames the detail panel.",
+      "camera": "tilt from ry +26° to -4°; move 1.46× onto the map canvas, then onto the layer 04 detail panel, pull back to 1.08×"
+    },
+    {
+      "at": 14,
+      "end": 20,
+      "role": "moment",
+      "mood": "drive",
+      "caption": "Learn it in order",
+      "shows": "fx.dots opens. Tilted browser at …/learn/what-gekonstruct-is: real lesson 01 of 04 title, goal, Geko tip, quiz and the code workspace showing src/app/page.tsx lines 14–18 highlighted. Cursor picks src/app/api/pipeline/ingest/route.ts, clicks Check answer, 'Correct · +20 XP' pops, XP chip counts 120 → 140.",
+      "camera": "tilt from ry -26° to +4°; move 1.6× to the quiz and follow the cursor, move 1.95× to the XP chip, pull back to 1.08×"
+    },
+    {
+      "at": 20,
+      "end": 26,
+      "role": "moment",
+      "mood": "drive",
+      "caption": "Follow the signal",
+      "shows": "fx.stairs (reverse) opens. Tilted browser at …/debug/demo-debug-en: real reported symptom, detective board with Suspect 02 HIGH (login vs dashboard session helpers) and two audited evidence chips, signal trace where a pulse runs down the rail and hop 03 (redirect to /login) lights up with the WHERE IT BREAKS callout.",
+      "camera": "tilt from ry +24° to -4°; move 1.68× onto the signal trace, then 1.82× onto Suspect 02 and its evidence, pull back to 1.07×"
+    },
+    {
+      "at": 26,
+      "end": 28,
+      "role": "proof",
+      "mood": "drive",
+      "shows": "Teal flash + speedline burst. Dark field with drifting lights. Mono tile lines snap in with fx.tiles: 'EVERY PATH IS' / 'A REAL FILE.' with the small label AUDITED AGAINST YOUR SNAPSHOT.",
+      "camera": "slow 1.06 push on the tiles"
+    },
+    {
+      "at": 28,
+      "end": 34,
+      "role": "end",
+      "mood": "resolve",
+      "shows": "fx.dots (lime) opens. Floating brand cubes (fx.cubes), lime Geko badge pops, extruded 'GEKONSTRUCT' swings in, tagline 'You vibe-coded it. Now own it.', lime pill 'gekonstruct.dev', small line 'public repos only · 3 projects free · explains, never auto-fixes'. Holds 3.5+ seconds.",
+      "camera": "slow 1.0 → 1.035 push to the end frame"
+    }
+  ]
+}

@@ -17,14 +17,26 @@ import {
 } from "@/lib/domain/user";
 import { getDictionary } from "@/lib/i18n";
 import { getLocaleForUser } from "@/lib/i18n/server";
+import { normalizeRepoUrl, parseRepoUrl } from "@/lib/pipeline/ingest";
 import { listProjects } from "@/lib/projects";
 
 export const metadata: Metadata = {
   title: "Dashboard",
 };
 
-export default async function DashboardPage() {
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ repo?: string | string[] }>;
+}) {
   const user = await requireUser("/dashboard");
+  const params = await searchParams;
+  const repoParam = Array.isArray(params.repo) ? params.repo[0] : params.repo;
+  const prefilledRepo = parseRepoUrl(
+    typeof repoParam === "string" ? repoParam : "",
+  );
+  const initialRepoUrl = prefilledRepo ? normalizeRepoUrl(prefilledRepo) : undefined;
+
   const [profile, projects] = await Promise.all([
     getUserProfile(user.uid),
     listProjects(user.uid),
@@ -94,6 +106,7 @@ export default async function DashboardPage() {
             atLimit={atLimit}
             remaining={Math.max(0, projectLimit - connectedCount)}
             limit={projectLimit}
+            initialRepoUrl={initialRepoUrl}
           />
         </div>
       </section>

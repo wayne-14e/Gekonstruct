@@ -1,7 +1,10 @@
 "use server";
 
 import { getCurrentUser } from "@/lib/auth/session";
-import { PricingSurveyInputSchema } from "@/lib/billing/pricing-survey";
+import {
+  PricingSurveyInputSchema,
+  resolveWaitlistEmail,
+} from "@/lib/billing/pricing-survey";
 import { adminDb } from "@/lib/firebase/admin";
 
 export type PricingSurveyResult = { ok: true } | { ok: false; error: string };
@@ -23,6 +26,14 @@ export async function submitPricingSurveyAction(
 
   try {
     const user = await getCurrentUser().catch(() => null);
+    const notifyEmail = resolveWaitlistEmail(parsed.data.notifyEmail, user?.email);
+    if (!notifyEmail) {
+      return {
+        ok: false,
+        error: "Enter your email address to join the paid waitlist.",
+      };
+    }
+
     await adminDb()
       .collection("pricingFeedback")
       .add({
@@ -30,7 +41,7 @@ export async function submitPricingSurveyAction(
         wouldPay: parsed.data.wouldPay,
         reason: parsed.data.reason,
         note: parsed.data.note,
-        notifyEmail: parsed.data.notifyEmail ?? user?.email ?? null,
+        notifyEmail,
         uid: user?.uid ?? null,
         createdAt: Date.now(),
       });

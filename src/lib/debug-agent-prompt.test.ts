@@ -75,6 +75,22 @@ describe("buildDebugAgentPrompt", () => {
     expect(prompt).toContain("Fix Suspect 1 first.");
   });
 
+  it("keeps legal/docs pages out of the agent hand-off evidence", () => {
+    const withLegalPage = buildDebugAgentPrompt({
+      ...baseInput,
+      likelyCauses: [
+        {
+          ...causes[1]!,
+          evidenceFiles: ["src/lib/auth/session.ts", "src/app/privacy/page.tsx"],
+        },
+        ...causes.slice(0, 1),
+      ],
+    });
+
+    expect(withLegalPage).not.toContain("src/app/privacy/page.tsx");
+    expect(withLegalPage).toContain("src/lib/auth/session.ts");
+  });
+
   it("lists every evidence file once in the read-first section", () => {
     const section = prompt.slice(prompt.indexOf("# 5. Read these files"));
     const sessionPathMentions = section.split("- `src/lib/auth/session.ts`").length - 1;

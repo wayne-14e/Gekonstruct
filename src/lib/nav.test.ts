@@ -11,6 +11,9 @@ describe("safeNextPath", () => {
   it("keeps same-site relative paths", () => {
     expect(safeNextPath("/projects/abc")).toBe("/projects/abc");
     expect(safeNextPath("/projects/abc/learn?lesson=1")).toBe("/projects/abc/learn?lesson=1");
+    expect(
+      safeNextPath("/dashboard?repo=https%3A%2F%2Fgithub.com%2Fowner%2Frepo"),
+    ).toBe("/dashboard?repo=https%3A%2F%2Fgithub.com%2Fowner%2Frepo");
   });
 
   it("refuses absolute and protocol-relative destinations", () => {

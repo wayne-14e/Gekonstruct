@@ -55,7 +55,7 @@ export async function runDebugAnalysis(
     user: prompt,
     invalidOutputMessage:
       "The AI couldn't analyze this symptom with verified evidence files. Try rephrasing the symptom or try again in a moment.",
-    validate: (raw) => normalizeDebugOutput(raw, allowedPaths),
+    validate: (raw) => normalizeDebugOutput(raw, allowedPaths, input.symptom),
   });
 
   return {

@@ -168,7 +168,7 @@ export const PLAN_MARKETING: PlanMarketing[] = [
     note: "Each pack adds permanent project slots and 30 days of Flex benefits.",
     features: [
       "Everything in Free",
-      "Unlock 1 additional repository slot",
+      "Additional repository slots",
       "5 debug sessions per project (instead of 2)",
       "Priority queue for the analysis pipeline",
       "PDF export for Architecture Map and Foundations",

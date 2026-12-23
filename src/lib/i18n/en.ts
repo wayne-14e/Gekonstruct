@@ -112,6 +112,30 @@ export const en = {
   "landing.hero.cta": "Start with Google",
   "landing.hero.secondary": "See the three pathways",
   "landing.hero.footnote": "public repos only · 3 projects · read-only",
+  "hero.preview.placeholder": "https://github.com/owner/repo",
+  "hero.preview.aria": "Public GitHub repository URL",
+  "hero.preview.cta": "Preview stack",
+  "hero.preview.loading": "Reading repo…",
+  "hero.preview.hint":
+    "See the detected stack before signing in. We only read public files — nothing is saved.",
+  "hero.preview.detected": "Detected stack in {repo}",
+  "hero.preview.continue": "Continue with Google",
+  "hero.preview.continueHint":
+    "This repo will be prefilled on your dashboard after sign-in.",
+  "hero.preview.errorInvalid":
+    "Use the repository root URL, like https://github.com/owner/repo.",
+  "hero.preview.errorNotFound":
+    "We couldn't find that public repository. Check the URL and try again.",
+  "hero.preview.errorUnavailable":
+    "That repository is empty or isn't publicly readable.",
+  "hero.preview.errorStack":
+    "We couldn't recognize the stack in that repository yet.",
+  "hero.preview.errorRateLimited":
+    "GitHub is rate-limiting previews right now. Try again in a few minutes.",
+  "hero.preview.errorNetwork":
+    "GitHub could not be reached. Check your connection and try again.",
+  "hero.preview.errorGeneric":
+    "We couldn't preview that repository right now. Please try again.",
   "landing.pathways.eyebrow": "Pick your depth",
   "landing.pathways.title": "Three ways in.",
   "landing.pathways.body": "Same repo, same voice. Pick the depth you need today.",
@@ -802,6 +826,7 @@ export const en = {
   "pricing.body":
     "Flex is a one-time project pack with 30 days of benefits. Builder is a subscription for people who want the map, the lessons and a CONTEXT.md for their coding agent.",
   "pricing.secure": "secure checkout by Paddle",
+  "pricing.waitlistBadge": "Paid plans open soon, Free works now.",
   "pricing.signInPrompt": "Sign in to buy a plan — checkout is tied to your Gekonstruct account.",
   "pricing.signInCta": "Sign in to continue",
   "pricing.backDashboard": "Back to dashboard",
@@ -821,6 +846,7 @@ export const en = {
   "pricing.chooseFlex": "Choose a Flex pack",
   "pricing.startBuilder": "Start Builder",
   "pricing.buyFlex": "Buy Flex pack",
+  "pricing.joinWaitlist": "Join the paid waitlist",
   "pricing.currentPlan": "Current plan",
   "pricing.included": "Included in your plan",
   "pricing.free": "Free",
@@ -832,7 +858,7 @@ export const en = {
   "pricing.paddleNote":
     "Checkout, taxes and receipts are handled by Paddle as merchant of record. Available payment methods depend on your region.",
   "pricing.betaNote":
-    "Early access beta — paid checkout opens soon. Click Buy Flex pack or Start Builder to share quick pricing feedback, or email support@gekonstruct.dev.",
+    "Paid checkout isn't open yet. Join the waitlist and share quick pricing feedback — or email support@gekonstruct.dev.",
   "pricing.checkoutError": "Checkout could not open. Please try again or contact support.",
   "pricing.checkoutNoTransaction": "Checkout did not return a transaction. Please try again.",
   "pricing.pricesNote":
@@ -848,7 +874,10 @@ export const en = {
   "pricing.flex.cadence": "one-time pack",
   "pricing.flex.note": "Each pack adds permanent project slots and 30 days of Flex benefits.",
   "pricing.flex.feature1": "Everything in Free",
-  "pricing.flex.feature2": "Unlock 1 additional repository slot",
+  "pricing.flex.feature2": "Additional repository slots",
+  "pricing.flexSlotsUnlock.one": "Unlock {count} additional repository slot",
+  "pricing.flexSlotsUnlock.few": "Unlock {count} additional repository slots",
+  "pricing.flexSlotsUnlock.many": "Unlock {count} additional repository slots",
   "pricing.flex.feature3": "5 debug sessions per project (instead of 2)",
   "pricing.flex.feature4": "Priority queue for the analysis pipeline",
   "pricing.flex.feature5": "PDF export for Architecture Map and Foundations",
@@ -884,26 +913,28 @@ export const en = {
   "pricing.builderMonthlyName": "Builder — Monthly",
   "pricing.builderAnnualName": "Builder — Annual",
 
-  "survey.eyebrow": "Early Access Beta",
-  "survey.thanksTitle": "Thanks for the support!",
+  "survey.eyebrow": "Paid plans waitlist",
+  "survey.thanksTitle": "You're on the paid waitlist!",
   "survey.thanksBody":
-    "Your feedback was saved. Want early beta access to Builder features or to share thoughts? Email support@gekonstruct.dev or say hi in @gekonstruct_chat.",
+    "Your email and feedback were saved. We'll let you know as soon as paid plans open. Questions? Email support@gekonstruct.dev or say hi in @gekonstruct_chat.",
   "survey.backToPricing": "Back to pricing",
-  "survey.title": "{name} ({price})",
-  "survey.titleFallback": "Pricing feedback",
+  "survey.title": "Join the paid waitlist — {name} ({price})",
+  "survey.titleFallback": "Paid plans waitlist",
   "survey.body":
-    "Paid checkout isn't open yet — Gekonstruct is built by a 17-year-old solo founder, and payments launch once I turn 18. Your honest feedback means a lot!",
+    "Paid checkout isn't open yet — Gekonstruct is built by a 17-year-old solo founder, and payments launch once I turn 18. Leave your email and a quick note so we can tell you when paid plans open.",
   "survey.wouldPay": "Would you pay for this once checkout opens?",
   "survey.reason": "What made you click?",
   "survey.reasonOptional": "(optional)",
   "survey.notePlaceholder": "Any quick thoughts on pricing or features? (optional)",
   "survey.noteAria": "Optional pricing feedback note",
-  "survey.emailPlaceholder": "Email to notify you when paid plans open (optional)",
-  "survey.emailAria": "Email for launch notification",
+  "survey.emailPlaceholder": "Email to join the waitlist",
+  "survey.emailAria": "Email for the paid plans waitlist",
+  "survey.emailRequired": "Enter your email address to join the waitlist.",
+  "survey.emailInvalid": "Enter a valid email address.",
   "survey.pickOption": "Pick one option above so your feedback counts.",
   "survey.cancel": "Cancel",
-  "survey.sending": "Sending…",
-  "survey.send": "Send feedback",
+  "survey.sending": "Joining…",
+  "survey.send": "Join the waitlist",
   "survey.willing.yes": "Yes, I would pay",
   "survey.willing.maybe": "Maybe, depending on price",
   "survey.willing.no": "No, Free is enough",

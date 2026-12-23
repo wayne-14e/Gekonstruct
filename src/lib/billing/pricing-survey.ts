@@ -18,6 +18,22 @@ export const SURVEY_REASONS = [
 
 export type SurveyReasonId = (typeof SURVEY_REASONS)[number]["id"];
 
+export function isValidSurveyEmail(value: string): boolean {
+  return z.string().email().safeParse(value.trim()).success;
+}
+
+/**
+ * Resolve the address that will be notified when paid plans open: the explicit
+ * waitlist email wins, otherwise a signed-in account's email is enough.
+ */
+export function resolveWaitlistEmail(
+  notifyEmail: string | null | undefined,
+  accountEmail: string | null | undefined,
+): string | null {
+  const candidate = (notifyEmail ?? accountEmail ?? "").trim();
+  return candidate.length > 0 && isValidSurveyEmail(candidate) ? candidate : null;
+}
+
 export const PricingSurveyInputSchema = z.object({
   productId: z.enum(PRODUCT_IDS as [ProductId, ...ProductId[]]),
   wouldPay: z.enum(["yes", "maybe", "no"]),
@@ -33,8 +49,8 @@ export const PricingSurveyInputSchema = z.object({
     .trim()
     .max(120)
     .optional()
-    .refine((v) => !v || z.string().email().safeParse(v).success, {
-      message: "Enter a valid email address or leave it blank.",
+    .refine((v) => !v || isValidSurveyEmail(v), {
+      message: "Enter a valid email address.",
     })
     .transform((v) => (v && v.length > 0 ? v : null)),
 });

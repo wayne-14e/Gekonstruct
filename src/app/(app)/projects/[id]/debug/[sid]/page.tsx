@@ -25,7 +25,7 @@ import { requireUser } from "@/lib/auth/session";
 import { getUserProfile } from "@/lib/auth/users";
 import { getDebugSession } from "@/lib/debug";
 import { buildDebugAgentPrompt } from "@/lib/debug-agent-prompt";
-import type { Confidence } from "@/lib/domain/debug";
+import { prepareCauses, type Confidence } from "@/lib/domain/debug";
 import { isRemixedProject } from "@/lib/domain/project";
 import { emptyProgressDoc, type ProgressDoc } from "@/lib/domain/progress";
 import { getDictionary, type Translate } from "@/lib/i18n";
@@ -66,6 +66,9 @@ export default async function DebugSessionPage({
   const isCompleted = safeProgress.debug[session.id]?.completed === true;
 
   const fileMap = new Map((snapshot?.files ?? []).map((f) => [f.path, f.content]));
+  const preparedCauses = session.likelyCauses
+    ? prepareCauses(session.likelyCauses, session.symptom)
+    : [];
 
   const agentPrompt =
     session.status === "done" && session.likelyCauses
@@ -74,7 +77,7 @@ export default async function DebugSessionPage({
           repo: project.repo,
           repoUrl: project.repoUrl,
           symptom: session.symptom,
-          likelyCauses: session.likelyCauses,
+          likelyCauses: preparedCauses,
           fixSteps: session.fixSteps,
           dataPath: session.dataPath,
           stack: project.stack,
@@ -136,7 +139,7 @@ export default async function DebugSessionPage({
       </section>
 
       {session.status === "done" && session.likelyCauses ? (
-        <DebugDetective symptom={session.symptom} causes={session.likelyCauses} />
+        <DebugDetective symptom={session.symptom} causes={preparedCauses} />
       ) : null}
 
       {session.status === "done" && session.dataPath ? (
@@ -180,7 +183,7 @@ export default async function DebugSessionPage({
             <div className="flex items-center gap-2">
               <ShieldAlert className="size-5 text-primary" aria-hidden="true" />
               <h2 id="causes-heading" className="text-xl font-semibold text-foreground">
-                {t("debug.session.causesTitle", { count: session.likelyCauses.length })}
+                {t("debug.session.causesTitle", { count: preparedCauses.length })}
               </h2>
             </div>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -188,7 +191,7 @@ export default async function DebugSessionPage({
             </p>
 
             <div className="mt-4 space-y-4">
-              {session.likelyCauses.map((cause, causeIdx) => (
+              {preparedCauses.map((cause, causeIdx) => (
                 <div
                   key={causeIdx}
                   className="rounded-2xl border border-border bg-card p-5 sm:p-6"

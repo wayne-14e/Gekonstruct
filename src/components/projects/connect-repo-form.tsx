@@ -13,13 +13,15 @@ export function ConnectRepoForm({
   atLimit,
   remaining,
   limit,
+  initialRepoUrl,
 }: {
   atLimit: boolean;
   remaining: number;
   limit: number;
+  initialRepoUrl?: string;
 }) {
   const { t } = useTranslation();
-  const [url, setUrl] = useState("");
+  const [url, setUrl] = useState(initialRepoUrl ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const router = useRouter();

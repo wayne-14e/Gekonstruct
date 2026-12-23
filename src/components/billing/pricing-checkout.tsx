@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -55,8 +56,9 @@ export function PricingCheckout({
   const router = useRouter();
   const translator = useTranslation();
   const { t } = translator;
-  const plans = localizedPlanMarketing(translator);
   const [flexPackId, setFlexPackId] = useState<FlexPackId>("flex-1");
+  const flexProduct = PRODUCTS[flexPackId];
+  const plans = localizedPlanMarketing(translator, { flexSlots: flexProduct.slots });
   const [builderInterval, setBuilderInterval] = useState<BuilderInterval>("annual");
   const [pendingProductId, setPendingProductId] = useState<ProductId | null>(null);
   const [surveyProductId, setSurveyProductId] = useState<ProductId | null>(null);
@@ -67,7 +69,6 @@ export function PricingCheckout({
     ensurePaddleInitialized(paddleCustomerId).catch(() => undefined);
   }, [available, paddleCustomerId]);
 
-  const flexProduct = PRODUCTS[flexPackId];
   const builderProduct =
     builderInterval === "annual"
       ? PRODUCTS["builder-annual"]
@@ -151,8 +152,8 @@ export function PricingCheckout({
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {plans.map((plan) => {
-          const isCurrent = plan.id === currentPlan;
-          const isIncluded = plan.id === "free" && currentPlan !== "free";
+          const isCurrent = signedIn && plan.id === currentPlan;
+          const isIncluded = signedIn && plan.id === "free" && currentPlan !== "free";
           const featured = plan.featured === true;
           const productId =
             plan.id === "flex"
@@ -299,13 +300,18 @@ export function PricingCheckout({
 
               <div className="mt-5">
                 {plan.id === "free" ? (
-                  <Button type="button" size="sm" variant="outline" className="w-full" disabled>
-                    {isIncluded
-                      ? t("pricing.included")
-                      : isCurrent
-                        ? t("pricing.currentPlan")
-                        : t("pricing.free")}
-                  </Button>
+                  !signedIn ? (
+                    <Button asChild size="sm" variant="outline" className="w-full">
+                      <Link href={`/login?next=${encodeURIComponent("/pricing")}`}>
+                        {t("pricing.startFree")}
+                        <ArrowRight className="ml-auto" aria-hidden="true" />
+                      </Link>
+                    </Button>
+                  ) : (
+                    <Button type="button" size="sm" variant="outline" className="w-full" disabled>
+                      {isIncluded ? t("pricing.included") : t("pricing.currentPlan")}
+                    </Button>
+                  )
                 ) : isCurrent && plan.id === "builder" ? (
                   <Button type="button" size="sm" variant="outline" className="w-full" disabled>
                     {t("pricing.currentPlan")}
@@ -326,9 +332,11 @@ export function PricingCheckout({
                     )}
                     {busy
                       ? t("pricing.openingCheckout")
-                      : plan.id === "flex"
-                        ? t("pricing.buyFlex")
-                        : t("pricing.startBuilder")}
+                      : !available
+                        ? t("pricing.joinWaitlist")
+                        : plan.id === "flex"
+                          ? t("pricing.buyFlex")
+                          : t("pricing.startBuilder")}
                     {!busy ? <ArrowRight className="ml-auto" aria-hidden="true" /> : null}
                   </Button>
                 )}
@@ -339,16 +347,17 @@ export function PricingCheckout({
       </div>
 
       <div className="mt-5 flex flex-col gap-2 text-xs leading-relaxed text-muted-foreground">
-        <p>
-          {t("pricing.signedInAs", { plan: PLAN_LABELS[currentPlan] })}
-        </p>
-        <p className="inline-flex items-start gap-2">
-          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-          <span>{t("pricing.paddleNote")}</span>
-        </p>
-        {!available ? (
-          <p className="text-[#ffd57a]">{t("pricing.betaNote")}</p>
+        {signedIn ? (
+          <p>{t("pricing.signedInAs", { plan: PLAN_LABELS[currentPlan] })}</p>
         ) : null}
+        {available ? (
+          <p className="inline-flex items-start gap-2">
+            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+            <span>{t("pricing.paddleNote")}</span>
+          </p>
+        ) : (
+          <p className="text-[#ffd57a]">{t("pricing.betaNote")}</p>
+        )}
       </div>
 
       <PricingSurveyDialog

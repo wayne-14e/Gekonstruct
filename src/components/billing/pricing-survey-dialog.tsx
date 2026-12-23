@@ -17,6 +17,7 @@ import { PRODUCTS, formatUsd, type ProductId } from "@/lib/billing/catalog";
 import {
   SURVEY_REASONS,
   WILLINGNESS_OPTIONS,
+  isValidSurveyEmail,
   type SurveyReasonId,
   type WillingnessChoice,
 } from "@/lib/billing/pricing-survey";
@@ -78,6 +79,18 @@ export function PricingSurveyDialog({
       return;
     }
 
+    if (!signedIn) {
+      const trimmedEmail = notifyEmail.trim();
+      if (!trimmedEmail) {
+        setError(t("survey.emailRequired"));
+        return;
+      }
+      if (!isValidSurveyEmail(trimmedEmail)) {
+        setError(t("survey.emailInvalid"));
+        return;
+      }
+    }
+
     setSubmitting(true);
     setError(null);
 
@@ -86,7 +99,7 @@ export function PricingSurveyDialog({
       wouldPay,
       reason,
       note,
-      notifyEmail: signedIn ? undefined : notifyEmail,
+      notifyEmail: signedIn ? undefined : notifyEmail.trim(),
     });
 
     setSubmitting(false);
@@ -125,7 +138,7 @@ export function PricingSurveyDialog({
             </DialogFooter>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <DialogHeader>
               <div className="inline-flex w-fit items-center gap-1.5 rounded border border-[#1e5033] bg-[#0e2a1c] px-2 py-0.5 font-mono text-[0.625rem] tracking-[0.08em] text-[#8ce85f] uppercase">
                 <HeartHandshake className="size-3" aria-hidden="true" />
@@ -211,8 +224,13 @@ export function PricingSurveyDialog({
               {!signedIn ? (
                 <Input
                   type="email"
+                  required
+                  autoComplete="email"
                   value={notifyEmail}
-                  onChange={(e) => setNotifyEmail(e.target.value)}
+                  onChange={(e) => {
+                    setNotifyEmail(e.target.value);
+                    setError(null);
+                  }}
                   maxLength={120}
                   placeholder={t("survey.emailPlaceholder")}
                   aria-label={t("survey.emailAria")}

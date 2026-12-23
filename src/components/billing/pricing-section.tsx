@@ -8,7 +8,7 @@ import { useTranslation } from "@/lib/i18n/client";
 import { localizedPlanMarketing, localizedSavings } from "@/lib/i18n/plans";
 import { cn } from "@/lib/utils";
 
-export function PricingSection() {
+export function PricingSection({ available }: { available: boolean }) {
   const translator = useTranslation();
   const { t, tCount } = translator;
   const plans = localizedPlanMarketing(translator);
@@ -27,7 +27,7 @@ export function PricingSection() {
             </p>
           </div>
           <p className="font-mono text-[0.6875rem] tracking-[0.12em] text-muted-foreground uppercase">
-            {t("pricing.secure")}
+            {available ? t("pricing.secure") : t("pricing.waitlistBadge")}
           </p>
         </div>
 
@@ -104,9 +104,11 @@ export function PricingSection() {
                     <Link href={plan.id === "free" ? "/login" : "/pricing"}>
                       {plan.id === "free"
                         ? t("pricing.startFree")
-                        : plan.id === "flex"
-                          ? t("pricing.chooseFlex")
-                          : t("pricing.startBuilder")}
+                        : !available
+                          ? t("pricing.joinWaitlist")
+                          : plan.id === "flex"
+                            ? t("pricing.chooseFlex")
+                            : t("pricing.startBuilder")}
                       <ArrowRight aria-hidden="true" />
                     </Link>
                   </Button>

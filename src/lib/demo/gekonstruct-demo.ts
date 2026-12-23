@@ -3,7 +3,7 @@ import type { CompleteDebugSessionResult } from "@/app/actions/debug";
 import type { CompleteLessonResult } from "@/app/actions/lessons";
 import { languageForPath } from "@/lib/code-language";
 import type { GuidebookDoc } from "@/lib/domain/architecture";
-import type { DebugSessionContent } from "@/lib/domain/debug";
+import { prepareCauses, type DebugSessionContent } from "@/lib/domain/debug";
 import { LESSON_LIMITS, type LessonDoc, type PublicQuizQuestion } from "@/lib/domain/lesson";
 import type { Stack } from "@/lib/domain/project";
 import type { Locale } from "@/lib/i18n/types";
@@ -105,7 +105,11 @@ export function collectDemoHighlightedPaths(bundle: DemoLocaleBundle): string[] 
     for (const ref of lesson.codeRefs) paths.push(ref.file);
   }
   if (bundle.debugSession.content) {
-    for (const cause of bundle.debugSession.content.likelyCauses) {
+    const causes = prepareCauses(
+      bundle.debugSession.content.likelyCauses,
+      bundle.debugSession.symptom,
+    );
+    for (const cause of causes) {
       for (const file of cause.evidenceFiles) paths.push(file);
     }
   }

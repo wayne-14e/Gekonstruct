@@ -111,6 +111,30 @@ export const ru: Dictionary = {
   "landing.hero.cta": "Начать с Google",
   "landing.hero.secondary": "Посмотреть три пути",
   "landing.hero.footnote": "только публичные репозитории · 3 проекта · без записи в код",
+  "hero.preview.placeholder": "https://github.com/owner/repo",
+  "hero.preview.aria": "Ссылка на публичный репозиторий GitHub",
+  "hero.preview.cta": "Показать стек",
+  "hero.preview.loading": "Читаем репозиторий…",
+  "hero.preview.hint":
+    "Посмотрите стек до входа. Мы читаем только публичные файлы и ничего не сохраняем.",
+  "hero.preview.detected": "Стек в {repo}",
+  "hero.preview.continue": "Продолжить с Google",
+  "hero.preview.continueHint":
+    "После входа эта ссылка уже будет подставлена в дашборде.",
+  "hero.preview.errorInvalid":
+    "Укажите ссылку на корень репозитория, например https://github.com/owner/repo.",
+  "hero.preview.errorNotFound":
+    "Не удалось найти этот публичный репозиторий. Проверьте ссылку и попробуйте снова.",
+  "hero.preview.errorUnavailable":
+    "Репозиторий пуст или недоступен для публичного чтения.",
+  "hero.preview.errorStack":
+    "Пока не удалось распознать стек в этом репозитории.",
+  "hero.preview.errorRateLimited":
+    "GitHub сейчас ограничивает запросы на превью. Попробуйте через несколько минут.",
+  "hero.preview.errorNetwork":
+    "Не удалось связаться с GitHub. Проверьте соединение и попробуйте снова.",
+  "hero.preview.errorGeneric":
+    "Не удалось показать стек этого репозитория. Попробуйте ещё раз.",
   "landing.pathways.eyebrow": "Выберите глубину",
   "landing.pathways.title": "Три входа.",
   "landing.pathways.body": "Тот же репозиторий, тот же голос. Выберите глубину, которая нужна сегодня.",
@@ -800,6 +824,7 @@ export const ru: Dictionary = {
   "pricing.body":
     "Flex — разовый пакет проектов с преимуществами на 30 дней. Builder — подписка для тех, кому нужны карта, уроки и CONTEXT.md для ИИ-агента.",
   "pricing.secure": "безопасная оплата через Paddle",
+  "pricing.waitlistBadge": "Платные тарифы скоро откроются, а Free уже работает.",
   "pricing.signInPrompt": "Войдите, чтобы купить тариф — оплата привязана к аккаунту Gekonstruct.",
   "pricing.signInCta": "Войти и продолжить",
   "pricing.backDashboard": "На дашборд",
@@ -819,6 +844,7 @@ export const ru: Dictionary = {
   "pricing.chooseFlex": "Выбрать пакет Flex",
   "pricing.startBuilder": "Начать с Builder",
   "pricing.buyFlex": "Купить пакет Flex",
+  "pricing.joinWaitlist": "Встать в лист ожидания платных тарифов",
   "pricing.currentPlan": "Текущий тариф",
   "pricing.included": "Включено в ваш тариф",
   "pricing.free": "Бесплатно",
@@ -830,7 +856,7 @@ export const ru: Dictionary = {
   "pricing.paddleNote":
     "Оплату, налоги и чеки обрабатывает Paddle как продавец. Доступные способы оплаты зависят от региона.",
   "pricing.betaNote":
-    "Ранняя бета — платная оплата скоро откроется. Нажмите «Купить пакет Flex» или «Начать с Builder», чтобы поделиться мнением о ценах, или напишите на support@gekonstruct.dev.",
+    "Платная оплата пока не открыта. Встаньте в лист ожидания и поделитесь мнением о ценах — или напишите на support@gekonstruct.dev.",
   "pricing.checkoutError": "Не удалось открыть оплату. Попробуйте ещё раз или напишите в поддержку.",
   "pricing.checkoutNoTransaction": "Оплата не вернула транзакцию. Попробуйте ещё раз.",
   "pricing.pricesNote":
@@ -846,7 +872,10 @@ export const ru: Dictionary = {
   "pricing.flex.cadence": "разовый пакет",
   "pricing.flex.note": "Каждый пакет добавляет постоянные слоты проектов и преимущества Flex на 30 дней.",
   "pricing.flex.feature1": "Всё из Free",
-  "pricing.flex.feature2": "Ещё один слот репозитория",
+  "pricing.flex.feature2": "Дополнительные слоты репозиториев",
+  "pricing.flexSlotsUnlock.one": "Откроет {count} дополнительный слот репозитория",
+  "pricing.flexSlotsUnlock.few": "Откроет {count} дополнительных слота репозиториев",
+  "pricing.flexSlotsUnlock.many": "Откроет {count} дополнительных слотов репозиториев",
   "pricing.flex.feature3": "5 сессий отладки на проект (вместо 2)",
   "pricing.flex.feature4": "Приоритетная очередь пайплайна анализа",
   "pricing.flex.feature5": "Экспорт карты архитектуры и «Основ» в PDF",
@@ -882,26 +911,28 @@ export const ru: Dictionary = {
   "pricing.builderMonthlyName": "Builder — ежемесячно",
   "pricing.builderAnnualName": "Builder — ежегодно",
 
-  "survey.eyebrow": "Ранняя бета",
-  "survey.thanksTitle": "Спасибо за поддержку!",
+  "survey.eyebrow": "Лист ожидания платных тарифов",
+  "survey.thanksTitle": "Вы в листе ожидания платных тарифов!",
   "survey.thanksBody":
-    "Ваш отзыв сохранён. Хотите ранний доступ к функциям Builder или просто поделиться мыслями? Напишите на support@gekonstruct.dev или в @gekonstruct_chat.",
+    "Почта и отзыв сохранены. Напишем, как только откроются платные тарифы. Вопросы? Пишите на support@gekonstruct.dev или в @gekonstruct_chat.",
   "survey.backToPricing": "К тарифам",
-  "survey.title": "{name} ({price})",
-  "survey.titleFallback": "Отзыв о ценах",
+  "survey.title": "Встать в лист ожидания — {name} ({price})",
+  "survey.titleFallback": "Лист ожидания платных тарифов",
   "survey.body":
-    "Платная оплата пока не открыта — Gekonstruct делает 17-летний соло-фаундер, а платежи запустятся, когда ему исполнится 18. Ваш честный отзыв очень важен!",
+    "Платная оплата пока не открыта — Gekonstruct делает 17-летний соло-фаундер, а платежи запустятся, когда ему исполнится 18. Оставьте почту и пару слов, чтобы мы написали вам об открытии платных тарифов.",
   "survey.wouldPay": "Вы бы заплатили за это, когда оплата откроется?",
   "survey.reason": "Что заставило вас нажать?",
   "survey.reasonOptional": "(необязательно)",
   "survey.notePlaceholder": "Любые мысли о ценах или функциях? (необязательно)",
   "survey.noteAria": "Необязательный комментарий о ценах",
-  "survey.emailPlaceholder": "Почта для уведомления об открытии платных тарифов (необязательно)",
-  "survey.emailAria": "Почта для уведомления о запуске",
+  "survey.emailPlaceholder": "Почта для листа ожидания",
+  "survey.emailAria": "Почта для листа ожидания платных тарифов",
+  "survey.emailRequired": "Укажите почту, чтобы попасть в лист ожидания.",
+  "survey.emailInvalid": "Укажите корректный адрес почты.",
   "survey.pickOption": "Выберите один вариант выше, чтобы отзыв засчитался.",
   "survey.cancel": "Отмена",
-  "survey.sending": "Отправляем…",
-  "survey.send": "Отправить отзыв",
+  "survey.sending": "Записываем…",
+  "survey.send": "Встать в лист ожидания",
   "survey.willing.yes": "Да, я бы заплатил",
   "survey.willing.maybe": "Может быть, зависит от цены",
   "survey.willing.no": "Нет, Free достаточно",

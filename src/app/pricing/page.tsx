@@ -46,6 +46,7 @@ export default async function PricingPage({
   const profile = user ? await getUserProfile(user.uid) : null;
   const plan = effectivePlan(profile);
   const until = planUntil(profile);
+  const available = isPaddleConfigured();
   const lang = await getRequestLocale();
   const { t } = getDictionary(lang);
 
@@ -87,7 +88,7 @@ export default async function PricingPage({
               </div>
               <span className="inline-flex items-center gap-2 rounded-md border border-border bg-secondary px-2.5 py-1.5 font-mono text-[0.6875rem] tracking-[0.08em] text-muted-foreground uppercase">
                 <ShieldCheck className="size-3.5 text-primary" aria-hidden="true" />
-                {t("pricing.secure")}
+                {available ? t("pricing.secure") : t("pricing.waitlistBadge")}
               </span>
             </div>
 
@@ -98,7 +99,7 @@ export default async function PricingPage({
                 currentPlanUntil={until}
                 extraProjectSlots={profile?.extraProjectSlots ?? 0}
                 paddleCustomerId={profile?.paddleCustomerId ?? null}
-                available={isPaddleConfigured()}
+                available={available}
                 notice={noticeFor(params.checkout, t)}
               />
             </div>

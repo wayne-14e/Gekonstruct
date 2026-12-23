@@ -35,7 +35,11 @@ const FEATURE_KEYS = {
   ],
 } as const satisfies Record<PlanMarketing["id"], readonly MessageKey[]>;
 
-export function localizedPlanMarketing({ t }: Translator): PlanMarketing[] {
+export function localizedPlanMarketing(
+  { t, tCount }: Translator,
+  options?: { flexSlots?: number },
+): PlanMarketing[] {
+  const flexSlots = options?.flexSlots;
   return PLAN_MARKETING.map((plan) => ({
     ...plan,
     name: t(`plan.${plan.id}`),
@@ -43,7 +47,11 @@ export function localizedPlanMarketing({ t }: Translator): PlanMarketing[] {
     price: t(`pricing.${plan.id}.price`),
     cadence: t(`pricing.${plan.id}.cadence`),
     note: plan.note && plan.id !== "free" ? t(`pricing.${plan.id}.note`) : undefined,
-    features: FEATURE_KEYS[plan.id].map((key) => t(key)),
+    features: FEATURE_KEYS[plan.id].map((key) =>
+      plan.id === "flex" && key === "pricing.flex.feature2" && typeof flexSlots === "number"
+        ? tCount("pricing.flexSlotsUnlock", flexSlots)
+        : t(key),
+    ),
   }));
 }
 

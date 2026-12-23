@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { PricingSurveyInputSchema } from "@/lib/billing/pricing-survey";
+import {
+  PricingSurveyInputSchema,
+  isValidSurveyEmail,
+  resolveWaitlistEmail,
+} from "@/lib/billing/pricing-survey";
 
 describe("PricingSurveyInputSchema", () => {
   it("accepts a valid minimal survey submission", () => {
@@ -50,5 +54,22 @@ describe("PricingSurveyInputSchema", () => {
         note: "x".repeat(301),
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("waitlist email helpers", () => {
+  it("requires a valid email for signed-out waitlist joins", () => {
+    expect(isValidSurveyEmail("dev@example.com")).toBe(true);
+    expect(isValidSurveyEmail("not-an-email")).toBe(false);
+    expect(resolveWaitlistEmail(null, null)).toBeNull();
+    expect(resolveWaitlistEmail("", null)).toBeNull();
+    expect(resolveWaitlistEmail("wait@example.com", null)).toBe("wait@example.com");
+  });
+
+  it("falls back to the signed-in account email", () => {
+    expect(resolveWaitlistEmail(null, "account@example.com")).toBe("account@example.com");
+    expect(resolveWaitlistEmail("wait@example.com", "account@example.com")).toBe(
+      "wait@example.com",
+    );
   });
 });

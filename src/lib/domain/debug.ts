@@ -57,6 +57,127 @@ export const LikelyCauseSchema = z.object({
 
 export type LikelyCause = z.infer<typeof LikelyCauseSchema>;
 
+const CONFIDENCE_RANK: Record<Confidence, number> = {
+  high: 0,
+  medium: 1,
+  low: 2,
+};
+
+/** Suspects are ranked highest-confidence first, preserving model order on ties. */
+export function rankCauses(causes: LikelyCause[]): LikelyCause[] {
+  return causes
+    .map((cause, index) => ({ cause, index }))
+    .sort(
+      (a, b) =>
+        CONFIDENCE_RANK[a.cause.confidence] - CONFIDENCE_RANK[b.cause.confidence] ||
+        a.index - b.index,
+    )
+    .map((entry) => entry.cause);
+}
+
+const DOC_EXTENSIONS = new Set(["md", "mdx", "markdown", "rst", "txt", "adoc"]);
+const LEGAL_OR_DOC_SEGMENTS = new Set([
+  "doc",
+  "docs",
+  "documentation",
+  "legal",
+  "privacy",
+  "terms",
+  "tos",
+  "refund",
+  "refunds",
+  "policy",
+  "policies",
+  "cookies",
+  "imprint",
+  "eula",
+  "dpa",
+  "license",
+  "licenses",
+  "licence",
+  "changelog",
+]);
+const LEGAL_OR_DOC_STEM =
+  /^(readme|changelog|contributing|code[_-]of[_-]conduct|license|licence|privacy|terms|tos|refund|legal|policy|imprint|eula|dpa|acceptable[_-]use)(?:$|[-_.])/i;
+const SYMPTOM_DOC_TOKENS = new Set([
+  ...LEGAL_OR_DOC_SEGMENTS,
+  ...DOC_EXTENSIONS,
+  "readme",
+  "markdown",
+  "contributing",
+  "conduct",
+  "licence",
+]);
+
+function basename(path: string): string {
+  const index = path.lastIndexOf("/");
+  return index === -1 ? path : path.slice(index + 1);
+}
+
+/**
+ * Legal/policy routes and documentation pages describe or market the app; they rarely
+ * cause runtime bugs. They stay out of debug evidence unless the symptom explicitly
+ * targets them.
+ */
+export function isLegalOrDocPath(path: string): boolean {
+  const normalized = path.replace(/^\.\//, "").replace(/\\/g, "/");
+  const parts = normalized.split("/").filter(Boolean);
+  const name = basename(normalized).toLowerCase();
+  const extension = name.includes(".") ? name.slice(name.lastIndexOf(".") + 1) : "";
+
+  if (DOC_EXTENSIONS.has(extension)) return true;
+  if (LEGAL_OR_DOC_STEM.test(name)) return true;
+
+  return parts.some((segment) => {
+    const cleaned = segment.replace(/^\(+|\)+$/g, "").toLowerCase();
+    return LEGAL_OR_DOC_SEGMENTS.has(cleaned);
+  });
+}
+
+/** True when the symptom explicitly names a legal/docs path, so it may be evidence. */
+export function evidenceAllowedForSymptom(path: string, symptom = ""): boolean {
+  if (!isLegalOrDocPath(path)) return true;
+  const haystack = symptom.toLowerCase();
+  if (!haystack.trim()) return false;
+
+  const normalized = path.toLowerCase();
+  if (haystack.includes(normalized)) return true;
+  if (haystack.includes(basename(normalized))) return true;
+
+  const tokens = normalized
+    .replace(/\.[a-z0-9]+$/i, "")
+    .split(/[^a-z0-9]+/)
+    .filter((token) => token.length >= 3 && SYMPTOM_DOC_TOKENS.has(token));
+  return tokens.some((token) =>
+    new RegExp(`(^|[^a-z0-9])${token}([^a-z0-9]|$)`).test(haystack),
+  );
+}
+
+export function filterEvidenceFiles(files: string[], symptom = ""): string[] {
+  const seen = new Set<string>();
+  const allowed: string[] = [];
+  for (const file of files) {
+    if (seen.has(file)) continue;
+    if (!evidenceAllowedForSymptom(file, symptom)) continue;
+    seen.add(file);
+    allowed.push(file);
+  }
+  return allowed;
+}
+
+/**
+ * Prepare stored/model suspects for display: rank by confidence, strip legal/docs
+ * evidence that the symptom does not target, and drop any suspect left without evidence.
+ */
+export function prepareCauses(causes: LikelyCause[], symptom = ""): LikelyCause[] {
+  return rankCauses(causes)
+    .map((cause) => ({
+      ...cause,
+      evidenceFiles: filterEvidenceFiles(cause.evidenceFiles, symptom),
+    }))
+    .filter((cause) => cause.evidenceFiles.length > 0);
+}
+
 export const WhyItWorksSchema = z.object({
   concept: TextSchema(300),
   explanation: TextSchema(5_000),

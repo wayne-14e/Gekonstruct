@@ -1,6 +1,8 @@
 import {
   DEBUG_LIMITS,
   DebugModelSchema,
+  evidenceAllowedForSymptom,
+  rankCauses,
   type DataPathStep,
   type DebugModel,
   type DebugSessionContent,
@@ -196,6 +198,7 @@ function extractBacktickedPaths(text: string): string[] {
 export function normalizeDebugOutput(
   raw: unknown,
   allowedPaths: Set<string>,
+  symptom = "",
 ): ValidationResult<DebugSessionContent> {
   const parsed = DebugModelSchema.safeParse(raw);
   if (!parsed.success) {
@@ -216,14 +219,16 @@ export function normalizeDebugOutput(
 
     for (const file of cause.evidenceFiles) {
       const cleaned = cleanPathToken(file);
-      if (allowedPaths.has(cleaned)) {
-        if (!validEvidence.includes(cleaned)) {
-          validEvidence.push(cleaned);
-        }
-      } else {
+      if (!allowedPaths.has(cleaned)) {
         problems.push(
           `likelyCauses[${i}].evidenceFiles cites "${file}", which is not in this repository's snapshot.`,
         );
+      } else if (!evidenceAllowedForSymptom(cleaned, symptom)) {
+        problems.push(
+          `likelyCauses[${i}].evidenceFiles cites "${cleaned}", which is a legal or documentation page. Cite the implementation file that runs when the bug happens instead.`,
+        );
+      } else if (!validEvidence.includes(cleaned)) {
+        validEvidence.push(cleaned);
       }
     }
 
@@ -251,7 +256,7 @@ export function normalizeDebugOutput(
     );
   }
 
-  const clampedCauses = causes.slice(0, DEBUG_LIMITS.likelyCauses.max);
+  const clampedCauses = rankCauses(causes.slice(0, DEBUG_LIMITS.likelyCauses.max));
 
   // 2. Audit fixSteps
   const fixSteps: string[] = [];

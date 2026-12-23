@@ -29,6 +29,7 @@ import {
   type DemoProjectMeta,
   type HighlightedDemoFile,
 } from "@/lib/demo/gekonstruct-demo";
+import { prepareCauses } from "@/lib/domain/debug";
 import { useTranslation } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 
@@ -121,6 +122,9 @@ export function ProjectDemo({
   const lessons = bundle.lessons;
   const activeLesson = lessons[selectedLessonIndex] ?? lessons[0];
   const debugContent = bundle.debugSession.content;
+  const debugCauses = debugContent
+    ? prepareCauses(debugContent.likelyCauses, bundle.debugSession.symptom)
+    : [];
 
   const tabs: Array<{ id: DemoTab; label: string; icon: typeof Network }> = [
     { id: "map", label: t("demo.tab.map"), icon: Network },
@@ -456,7 +460,7 @@ export function ProjectDemo({
               <div className="[&>section]:mt-0">
                 <DebugDetective
                   symptom={bundle.debugSession.symptom}
-                  causes={debugContent.likelyCauses}
+                  causes={debugCauses}
                 />
               </div>
 
@@ -465,7 +469,7 @@ export function ProjectDemo({
                 <p className="label-mono">{t("demo.evidenceLabel")}</p>
                 <div className="mt-3 space-y-3">
                   {Array.from(
-                    new Set(debugContent.likelyCauses.flatMap((c) => c.evidenceFiles)),
+                    new Set(debugCauses.flatMap((c) => c.evidenceFiles)),
                   )
                     .slice(0, 3)
                     .map((filePath, index) => {

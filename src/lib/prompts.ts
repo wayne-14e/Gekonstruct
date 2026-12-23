@@ -12,7 +12,7 @@ import { ARCHITECTURE_LIMITS } from "@/lib/domain/architecture";
 
 export const ARCHITECTURE_PROMPT_VERSION = "architecture-v3";
 export const LESSONS_PROMPT_VERSION = "lessons-v3";
-export const DEBUG_PROMPT_VERSION = "debug-v5";
+export const DEBUG_PROMPT_VERSION = "debug-v6";
 export const ROAST_PROMPT_VERSION = "roast-v3";
 export const CONTEXT_MD_PROMPT_VERSION = "context-md-v1";
 
@@ -585,8 +585,9 @@ Return one JSON object with exactly this shape:
 }
 
 HARD CONSTRAINTS
-- likelyCauses: ${DEBUG_LIMITS.likelyCauses.min}-${DEBUG_LIMITS.likelyCauses.max} items.
+- likelyCauses: ${DEBUG_LIMITS.likelyCauses.min}-${DEBUG_LIMITS.likelyCauses.max} items, ordered highest confidence first.
   - Each item must have 1-4 evidenceFiles copied exactly from ALLOWED FILE PATHS.
+  - Never use legal, policy, or documentation files (README, LICENSE, changelog, docs/, privacy/terms/refund pages) as evidenceFiles unless the reported symptom is explicitly about those pages. Cite the implementation code that runs when the bug happens.
   - confidence must be "high", "medium", or "low".
 - fixSteps: ${DEBUG_LIMITS.fixSteps.min}-${DEBUG_LIMITS.fixSteps.max} concrete, actionable steps. Each step must reference at least one real path in backticks from ALLOWED FILE PATHS.
 - dataPath: exactly ${DEBUG_LIMITS.dataPath.min}-${DEBUG_LIMITS.dataPath.max} hops, ordered from the trigger to the break.

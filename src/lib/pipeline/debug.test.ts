@@ -163,6 +163,60 @@ describe("normalizeDebugOutput", () => {
     expect(result.value.dataPath.breaksAt).toContain("verifySession");
   });
 
+  it("sorts likely causes from high to low confidence", () => {
+    const unsorted = {
+      ...validRaw,
+      likelyCauses: [validRaw.likelyCauses[1], validRaw.likelyCauses[0]],
+    };
+    const result = normalizeDebugOutput(unsorted, allowed);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    expect(result.value.likelyCauses.map((cause) => cause.confidence)).toEqual([
+      "high",
+      "medium",
+    ]);
+  });
+
+  it("rejects legal or documentation pages cited as evidence", () => {
+    const withLegalAllowed = new Set([...allowed, "src/app/privacy/page.tsx"]);
+    const invalid = {
+      ...validRaw,
+      likelyCauses: [
+        {
+          ...validRaw.likelyCauses[0],
+          evidenceFiles: ["src/lib/auth.ts", "src/app/privacy/page.tsx"],
+        },
+        validRaw.likelyCauses[1],
+      ],
+    };
+    const result = normalizeDebugOutput(invalid, withLegalAllowed);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+
+    expect(result.problems.some((p) => p.includes("legal or documentation page"))).toBe(true);
+  });
+
+  it("allows a legal page as evidence when the symptom explicitly names it", () => {
+    const withLegalAllowed = new Set([...allowed, "src/app/privacy/page.tsx"]);
+    const raw = {
+      ...validRaw,
+      likelyCauses: [
+        {
+          ...validRaw.likelyCauses[0],
+          evidenceFiles: ["src/app/privacy/page.tsx"],
+        },
+        validRaw.likelyCauses[1],
+      ],
+    };
+    const result = normalizeDebugOutput(
+      raw,
+      withLegalAllowed,
+      "The privacy page crashes on load",
+    );
+    expect(result.ok).toBe(true);
+  });
+
   it("rejects a data path hop that lands on a file outside the snapshot", () => {
     const invalid = {
       ...validRaw,

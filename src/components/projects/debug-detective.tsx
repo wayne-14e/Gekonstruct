@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Check, FileCode2, Search, ShieldCheck } from "lucide-react";
-import type { LikelyCause } from "@/lib/domain/debug";
+import { prepareCauses, type LikelyCause } from "@/lib/domain/debug";
 import { useTranslation } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 
@@ -16,6 +16,9 @@ export function DebugDetective({
   const { t } = useTranslation();
   const [selected, setSelected] = useState<number | null>(null);
   const [evidenceOpen, setEvidenceOpen] = useState<number[]>([]);
+  const visibleCauses = prepareCauses(causes, symptom);
+
+  if (visibleCauses.length === 0) return null;
 
   return (
     <section className="mt-8 rounded-2xl border border-border bg-card p-5 sm:p-6">
@@ -34,7 +37,7 @@ export function DebugDetective({
       </div>
 
       <div className="mt-5 grid gap-3">
-        {causes.map((cause, index) => (
+        {visibleCauses.map((cause, index) => (
           <div
             key={`${cause.cause}-${index}`}
             className={cn(
@@ -104,7 +107,7 @@ export function DebugDetective({
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
               {t("debug.detective.compare")}
             </p>
-            {evidenceOpen.length === causes[selected]?.evidenceFiles.length ? (
+            {evidenceOpen.length === visibleCauses[selected]?.evidenceFiles.length ? (
               <p className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary">
                 <Check className="size-3" aria-hidden="true" />
                 {t("debug.detective.reviewed")}

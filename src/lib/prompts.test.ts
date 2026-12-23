@@ -31,7 +31,7 @@ describe("prompt versions", () => {
   it("tracks the language-aware prompt revisions", () => {
     expect(ARCHITECTURE_PROMPT_VERSION).toBe("architecture-v3");
     expect(LESSONS_PROMPT_VERSION).toBe("lessons-v3");
-    expect(DEBUG_PROMPT_VERSION).toBe("debug-v5");
+    expect(DEBUG_PROMPT_VERSION).toBe("debug-v6");
     expect(ROAST_PROMPT_VERSION).toBe("roast-v3");
   });
 });

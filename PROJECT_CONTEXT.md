@@ -70,10 +70,14 @@ key). `completeLesson` re-grades on the server (≥70%), writes progress and
 `/projects/[id]/debug/[sid]`. `/api/debug/run` takes `{ projectId, symptom }`, creates a
 `pending` session document after an atomic per-project usage reservation, extracts keywords and matches the top-10 snapshot files using a
 deterministic overlap function (path segments weighted +20/+10, bounded content frequency
-counts), builds the `debug-v3` prompt over the matched code + guidebook summary + the map's
+counts), builds the `debug-v6` prompt over the matched code + guidebook summary + the map's
 stored data flow, calls DeepSeek
 with repair retry, audits every evidence file and backticked path against the snapshot, and writes
-`projects/{pid}/debugSessions/{sid}` (`done`/`failed`) + `debug_created` event.
+`projects/{pid}/debugSessions/{sid}` (`done`/`failed`) + `debug_created` event. New sessions
+rank `likelyCauses` high → medium → low and reject legal/policy/documentation pages as evidence
+(README, LICENSE, changelog, docs/, privacy/terms/refund pages) unless the symptom explicitly
+targets them; stored sessions and the pre-baked landing demo also pass through
+`prepareCauses` at display time so old data renders filtered and ranked.
 Free-plan users can start at most two debug sessions per project; a reservation counts as used
 even when analysis later fails, since the model call may already incur cost.
 `/projects/[id]/debug` provides the symptom input form with quick suggestion chips and session
@@ -105,6 +109,21 @@ Architecture Map and Foundations (never Debug): `exportToPdf` builds a `pdf-lib`
 hour. Plans and upgrades live on `/pricing` (linked from the landing header's on-page
 pricing anchor, the app nav between Projects and Profile, and the account menu); `/dashboard`
 keeps the Builder-only priority-support link.
+
+**Founder feedback pass — done (2026-12-23).** The landing hero now has a public-repo stack
+preview form backed by `POST /api/preview/stack`: it reuses deterministic ingestion filtering
+and stack detection (no LLM call, no Firestore writes, no slot consumption), fetches only the
+manifest/style contents that affect detection, caches successful previews for five minutes and
+applies fixed-window per-IP and global rate limits. The preview's **Continue with Google** CTA
+carries the normalized repo URL through `/login?next=/dashboard?repo=…`, and `/dashboard`
+validates it with `parseRepoUrl` and prefills `ConnectRepoForm`. On `/pricing` and the landing
+`PricingSection`, signed-out visitors see **Start free** on the Free card (linking into sign-in),
+no current-plan badge or signed-in line, Flex pack selection updates the feature copy with
+EN/RU pluralization while the landing card stays neutral, and closed checkout (`!isPaddleConfigured()`)
+labels paid CTAs **Join the paid waitlist** with the badge **Paid plans open soon, Free works now.**
+The waitlist dialog keeps the willingness/reason/note survey fields and requires an email when
+signed out (a signed-in account's email satisfies it); `submitPricingSurveyAction` enforces the
+same rule server-side.
 
 **Checkout and real entitlements — done (2026-12-13).** Plans are now sold from `/pricing`
 (also linked from the landing page and app nav) through **Paddle only**. Paddle is the
@@ -163,7 +182,7 @@ signed-out landing/pricing headers (cookie-backed) and in `/profile` and the acc
 menu. Dictionaries live in `src/lib/i18n/{en,ru}.ts` with compile-time key parity and
 `Intl.PluralRules` plural forms; server components use `getDictionary`, client components
 use `useTranslation`. DeepSeek prompts are parameterized by the project's stored
-`language`: `architecture-v3`, `lessons-v3`, `debug-v5` and `roast-v3` write
+`language`: `architecture-v3`, `lessons-v3`, `debug-v6` and `roast-v3` write
 learner-facing copy in natural Russian while keeping JSON keys, enum values, slug ids,
 file paths and code identifiers in Latin script. CONTEXT.md and the debug coding-agent
 brief intentionally stay English (they are inputs for English-first coding agents).
@@ -172,7 +191,7 @@ Cyrillic PDF export works through bundled JetBrains Mono (OFL) + `@pdf-lib/fontk
 font cannot draw. Legal prose (`/terms`, `/privacy`, `/refund`) stays English for Paddle
 compliance while its header/footer chrome follows the locale.
 
-Last verified: 2026-12-17 — `npx tsc --noEmit`, `npm run lint` and `npx vitest run` (235/235 across 31 files) green. `npm run build` was last verified green on 2026-12-16. Google Apps Script repos (`.gs`, `appsscript.json`, `.clasp.json`) now ingest, detect as `google-apps-script`/JavaScript, and highlight as JavaScript in Shiki and Monaco; new unit tests cover manifest-free selection and stack detection. Checkout is consolidated on Paddle (`/pricing`, `/api/billing/checkout`, `/api/webhooks/paddle`), plan-aware project/debug limits, CONTEXT.md generation and PDF export are live. Paddle environment consistency is enforced server-side: `isPaddleConfigured()` disables checkout when the `pdl_sdbx_`/`pdl_live_` API key and the `test_`/`live_` client token (or the optional `NEXT_PUBLIC_PADDLE_ENVIRONMENT` override) point at different environments. Live Paddle catalog (2 products, 5 USD prices), live client-side token, and live notification destination (`https://gekonstruct.dev/api/webhooks/paddle`) are created; webhooks verify Paddle's live `/ips` CIDR allowlist alongside `Paddle-Signature` HMAC-SHA256, store `paddleCustomerId` (`ctm_…`) for Paddle Retain (`pwCustomer`), and public legal/contact pages (`/terms`, `/privacy`, `/refund`, plus `support@gekonstruct.dev` in `SiteFooter`) are live. While `PADDLE_API_KEY` is unconfigured for live (founder under 18 / verification pending), `/pricing` keeps **Buy Flex pack** and **Start Builder** clickable and opens a minimal early-access pricing survey saved to `pricingFeedback` via `submitPricingSurveyAction`. Firestore rules for `purchases` and `webhookEvents` are deployed to `gekonstruct-14174`. `PipelineRunner` renders a connected signal-trace rail with circular dot nodes, immediate green state on finished stages, and live pulse/sweep animations. Underlying concept panel removed end-to-end from Debug & Learn pathway. Signal trace in Debug & Learn pathway renders hop text stably without scaling/bouncing animations. Architecture uses a four-section pager, React Flow skill map,
+Last verified: 2026-12-23 — `npm run typecheck`, `npm run lint` and `npm test` (253/253 across 34 files) green. `npm run build` was last verified green on 2026-12-16. Google Apps Script repos (`.gs`, `appsscript.json`, `.clasp.json`) now ingest, detect as `google-apps-script`/JavaScript, and highlight as JavaScript in Shiki and Monaco; new unit tests cover manifest-free selection and stack detection. Checkout is consolidated on Paddle (`/pricing`, `/api/billing/checkout`, `/api/webhooks/paddle`), plan-aware project/debug limits, CONTEXT.md generation and PDF export are live. Paddle environment consistency is enforced server-side: `isPaddleConfigured()` disables checkout when the `pdl_sdbx_`/`pdl_live_` API key and the `test_`/`live_` client token (or the optional `NEXT_PUBLIC_PADDLE_ENVIRONMENT` override) point at different environments. Live Paddle catalog (2 products, 5 USD prices), live client-side token, and live notification destination (`https://gekonstruct.dev/api/webhooks/paddle`) are created; webhooks verify Paddle's live `/ips` CIDR allowlist alongside `Paddle-Signature` HMAC-SHA256, store `paddleCustomerId` (`ctm_…`) for Paddle Retain (`pwCustomer`), and public legal/contact pages (`/terms`, `/privacy`, `/refund`, plus `support@gekonstruct.dev` in `SiteFooter`) are live. While `PADDLE_API_KEY` is unconfigured for live (founder under 18 / verification pending), `/pricing` and the landing pricing cards show waitlist labels and the `/pricing` paid buttons open the waitlist dialog (required email, signed-in account email accepted) plus pricing survey saved to `pricingFeedback` via `submitPricingSurveyAction`; the landing cards link to `/pricing`. Firestore rules for `purchases` and `webhookEvents` are deployed to `gekonstruct-14174`. `PipelineRunner` renders a connected signal-trace rail with circular dot nodes, immediate green state on finished stages, and live pulse/sweep animations. Underlying concept panel removed end-to-end from Debug & Learn pathway. Signal trace in Debug & Learn pathway renders hop text stably without scaling/bouncing animations. Architecture uses a four-section pager, React Flow skill map,
 and a saved, step-by-step request walkthrough;
 Foundations include a progressive Monaco split workspace; Debug includes
 the detective board and the audited signal trace of how data moves between components. Ready projects can be shared via `/remix/[shareId]` so others can remix Architecture Map + Foundations at 0 progress without counting toward the 3-project cap (Debug & Learn and Repo Roast disabled on remixes). Projects include icon-only deletion with confirmation on Queued and remixed projects. Profile sharing renders a branded PNG and uses native file sharing
@@ -236,6 +255,7 @@ not replace missing tester results with synthetic events.
                  updateDisplayName, clearUserProgress, roastProjectAction,
                  generateContextMd, exportToPdf, submitPricingSurveyAction
   route handlers: pipeline stages (idempotent, ≤60s), debug (/api/debug/run),
+                 landing stack preview (/api/preview/stack, public deterministic preview),
                  billing checkout (/api/billing/checkout), Paddle webhook
                  (/api/webhooks/paddle)
   billing: POST /api/billing/checkout creates `purchases/{id}` → Paddle transaction
@@ -243,15 +263,16 @@ not replace missing tester results with synthetic events.
            webhooks verify dynamic `/ips` CIDR allowlist + `Paddle-Signature`, dedupe
            `webhookEvents/{id}`, then fulfill Flex transactions / Builder subscriptions
            and persist `paddleCustomerId` in Firestore transactions (admin SDK only);
-           when `!isPaddleConfigured()`, `/pricing` buttons open `PricingSurveyDialog` →
+           when `!isPaddleConfigured()`, `/pricing` buttons open the waitlist
+           `PricingSurveyDialog` (email required; signed-in email accepted) →
            `submitPricingSurveyAction` → `pricingFeedback/{id}`
   lib: firebase/client (browser), firebase/admin (server), github, projects, debug, llm,
        prompts, lessons, quiz, badges, analytics, context-generator, pdf-generator, pdf-text,
-       i18n/{types,en,ru,index,client,server,cookie,plans} (server + client locale layer),
+       rate-limit, i18n/{types,en,ru,index,client,server,cookie,plans} (server + client locale layer),
        billing/{catalog,purchases,fulfillment,providers,environment,paddle,paddle-ips,paddle-signature,pricing-survey,webhook-events},
        paddle-client (browser),
        domain/{project,architecture,lesson,progress,event,debug,repo-roast,context-md,user},
-       pipeline/{ingest,stack,architecture,lessons,debug,debug-runner}
+       pipeline/{ingest,stack,architecture,lessons,debug,debug-runner,stack-preview-core,stack-preview}
 [Firestore]
   users/{uid}
   projects/{pid}
@@ -260,24 +281,24 @@ not replace missing tester results with synthetic events.
   purchases/{purchaseId}, webhookEvents/{eventId}, pricingFeedback/{feedbackId}
 ```
 
-Routes as built: `/` (landing, signed-out only — a signed-in visitor is redirected to
-`/dashboard`), `/pricing` (public plan comparison + Paddle checkout; sign-in required to
-buy), `/terms`, `/privacy`, `/refund` (public legal & policy pages), `/login`, `/remix/[shareId]` (public share preview + remix CTA), `/dashboard` (greeting + latest activity, guarded in
+Routes as built: `/` (landing, signed-out only — hero repo stack preview + pre-baked demo;
+a signed-in visitor is redirected to `/dashboard`), `/pricing` (public plan comparison +
+Paddle checkout or waitlist when checkout is closed; sign-in required to buy), `/terms`, `/privacy`, `/refund` (public legal & policy pages), `/login`, `/remix/[shareId]` (public share preview + remix CTA), `/dashboard` (greeting + latest activity, guarded in
 `src/app/(app)/layout.tsx`), `/profile`,
 `/projects` (owned + remixed project list + pathway progress + share button), `/projects/[id]` (pipeline runner + guidebook hub or snapshot panel),
 `/projects/[id]/overview` (architecture pathway), `/projects/[id]/learn` (Foundations list),
 `/projects/[id]/learn/[lessonId]` (lesson + quiz), `/projects/[id]/debug` (debug symptom form + session list),
 `/projects/[id]/debug/[sid]` (debug session walkthrough + quiz), `/api/pipeline/ingest`,
 `/api/pipeline/architecture`, `/api/pipeline/lessons1`, `/api/pipeline/lessons2`,
-`/api/debug/run` (all POST), `/api/billing/checkout` (POST),
-`/api/webhooks/paddle` (POST),
+`/api/debug/run` (all POST), `/api/preview/stack` (POST, public stack preview),
+`/api/billing/checkout` (POST), `/api/webhooks/paddle` (POST),
 `not-found`, `error`, plus `projects/[id]/loading.tsx` and `projects/[id]/error.tsx`.
 
 Key modules as built: `src/lib/firebase/{config,client,admin}.ts`, `src/lib/auth/{session,users}.ts`,
 `src/lib/domain/{user,project,architecture,lesson,progress,event,debug}.ts`,
 `src/lib/pipeline/{ingest,stack,ingest-runner,architecture,architecture-runner,
-lessons,lessons-runner,lessons-route,debug,debug-runner,runner-state}.ts`,
-`src/lib/{github,projects,debug,debug-agent-prompt,activity,llm,prompts,lessons,quiz,badges,analytics,code-language,context-generator,pdf-generator,pdf-text}.ts`,
+lessons,lessons-runner,lessons-route,debug,debug-runner,runner-state,stack-preview-core,stack-preview}.ts`,
+`src/lib/{github,projects,debug,debug-agent-prompt,activity,llm,prompts,lessons,quiz,badges,analytics,code-language,context-generator,pdf-generator,pdf-text,rate-limit}.ts`,
 `src/lib/billing/{catalog,purchases,fulfillment,providers,environment,paddle,paddle-ips,paddle-signature,webhook-events}.ts`,
 `src/lib/paddle-client.ts`,
 `src/lib/domain/{activity,context-md,user}.ts`,
@@ -286,7 +307,8 @@ lessons,lessons-runner,lessons-route,debug,debug-runner,runner-state}.ts`,
 compile-time RU parity, `Intl.PluralRules` counts, server `getDictionary` / client
 `LocaleProvider`+`useTranslation`),
 `src/app/api/billing/checkout/route.ts`, `src/app/api/webhooks/paddle/route.ts`,
-`src/components/{brand,auth,app,projects,billing}/*` (incl. `badge-shelf.tsx`, `pathway-nav.tsx`,
+`src/components/{brand,auth,app,projects,billing,landing}/*` (incl. `landing/stack-preview.tsx`,
+`badge-shelf.tsx`, `pathway-nav.tsx`,
 `profile-actions.tsx`, `app-nav.tsx`, `project-progress-card.tsx`, `overview-tracker.tsx`,
 `request-flow.tsx`, `recent-activity-feed.tsx`, `guidebook-parts.tsx`, `code-block.tsx`,
 `lesson-markdown.tsx`, `quiz.tsx`, `debug-quiz.tsx`, `debug-symptom-form.tsx`,
@@ -305,7 +327,8 @@ Client/server boundary: server components by default; `"use client"` only for th
 button, account menu, route-aware app navigation, profile forms/confirmation dialog and
 progress sharing, Repo Roast UI/sharing, connect form, pipeline runner, overview tracker,
 request walkthrough, quizzes, the debug detective board, the debug signal trace, the
-collapsible agent-prompt card, the language picker/toggle, and the pricing checkout buttons.
+collapsible agent-prompt card, the language picker/toggle, the landing stack preview form,
+and the pricing checkout/waitlist buttons.
 `LocaleProvider` wraps the `(app)` group (locale from the profile + cookie), the public
 landing/login/pricing/remix pages, and the legal shell; the root layout remains
 locale-neutral so `/_not-found` stays static.
@@ -412,6 +435,9 @@ As built through 2026-12-12 (all timestamps are epoch **milliseconds**, not Fire
   gekoTip: string, xp: 30, createdAt, analyzedAt, model, promptVersion }`, validated by
   `DebugSessionDocSchema`. Created as `pending` on `/api/debug/run`, updated to `done` or `failed`.
   `evidenceFiles` and every `dataPath.steps[].file` always contain real snapshot paths.
+  New `debug-v6` sessions store `likelyCauses` ordered high → medium → low and do not cite
+  legal/policy/documentation pages unless the symptom explicitly targets them; older stored
+  docs and the pre-baked demo are ranked/filtered through `prepareCauses` at render time.
   `dataPath` and legacy `whyItWorks` are optional on the stored doc so sessions created before
   `debug-v3` or `debug-v4` still render; new sessions carry 3–6 audited hops across at least two distinct files.
 - `purchases/{purchaseId}` — server-only purchase ledger (admin SDK; browser rules deny all).
@@ -424,10 +450,12 @@ As built through 2026-12-12 (all timestamps are epoch **milliseconds**, not Fire
 - `webhookEvents/{eventId}` — processed Paddle event ids (`paddle_evt_…`).
   `{ provider, eventId, processedAt }`; a webhook is skipped when the id
   already exists, and marked only after successful processing so a thrown handler is retried.
-- `pricingFeedback/{feedbackId}` — admin-only early-access pricing intent responses
+- `pricingFeedback/{feedbackId}` — admin-only waitlist/pricing intent responses
   (unmatched by browser rules so clients cannot read others' emails/notes).
   `{ productId, wouldPay: 'yes'|'maybe'|'no', reason: string|null, note: string|null,
-  notifyEmail: string|null, uid: string|null, createdAt }`.
+  notifyEmail: string, uid: string|null, createdAt }`. New waitlist joins require a valid
+  email: the explicit dialog email for signed-out visitors, or the signed-in account email
+  when no explicit address is sent. Legacy documents may still have `notifyEmail: null`.
 
 ## Env & Secrets
 
@@ -461,7 +489,7 @@ Prompts live in `src/lib/prompts.ts` only. Version constant + last change:
 |---|---|---|---|
 | `architecture-v3` | architecture | 2026-12-16 | Adds a language parameter: English uses the original voice rules, Russian uses natural developer Russian (вебхук, эндпоинт, токен, мидлвар, стейт) while JSON keys, enum values, ids and file paths stay unchanged. Real-path and JSON constraints retained. |
 | `lessons-v3` | lessons1 / lessons2 | 2026-12-16 | Same language parameter for both lesson halves; learner-facing titles, goals, explanations, quiz options and tips follow the project language, while the 250–500-word, real-codeRef and JSON constraints are unchanged. |
-| `debug-v5` | debug | 2026-12-16 | Adds the language parameter to causes, fix steps, signal-trace narration and quiz copy. Still omits whyItWorks, keeps audited data paths and requires real evidence files. |
+| `debug-v6` | debug | 2026-12-23 | Orders `likelyCauses` highest confidence first and bans legal/policy/documentation pages from `evidenceFiles` unless the symptom explicitly targets them. Keeps the language parameter, audited data paths, real evidence files and no `whyItWorks`. Supersedes `debug-v5`. |
 | `roast-v3` | repo roast | 2026-12-16 | Adds the language parameter while keeping VERIFIED FACTS grounding, one-sentence output, a real file reference and the no-fabrication rules. |
 | `context-md-v1` | contextMd | 2026-12-11 | Builder-only CONTEXT.md writer. Requires five sections (overview, file structure, conventions, architecture decisions, pitfalls), real snapshot paths only, and under 2,000 tokens. |
 
@@ -1030,10 +1058,89 @@ Append-only. Newest last.
   (with explicit sans-serif fallbacks), and updated `design-system.md` and `docs/smm/design-system.md`.
   Rejected: keeping Space Grotesk for Latin and mixing a separate Cyrillic fallback font
   (inconsistent letterforms/metrics across languages).
+- **2026-12-23 — Debug suspects are confidence-ranked and legal/docs pages are not evidence (`debug-v6`).**
+  Founder feedback flagged suspects appearing out of confidence order and legal/docs pages
+  showing up as bug evidence (e.g. the demo's privacy page for a login redirect bug).
+  `rankCauses` now orders high → medium → low with stable ties, and `evidenceAllowedForSymptom`
+  excludes legal/policy/documentation paths unless the reported symptom explicitly names that
+  path or its legal/docs topic. `normalizeDebugOutput` treats disallowed evidence as a
+  validation problem (leaving the existing one-repair retry in charge), `debug-runner` passes
+  the symptom through, and the `debug-v6` prompt tells the model the order and ban up front.
+  Stored sessions, the real session page, `buildDebugAgentPrompt`, and the landing demo all
+  run `prepareCauses` so old data renders cleanly; the demo JSON was intentionally not
+  regenerated (deferred to the two-sample carousel work). Rejected: regenerating the demo
+  dataset now (scope), silently filtering invalid model evidence in the normalizer (hides a
+  fixable generation error), and mutating existing Firestore session documents.
+- **2026-12-23 — Landing hero previews a public repo stack deterministically before sign-in.**
+  `POST /api/preview/stack` reuses `parseRepoUrl`, `selectSnapshotFiles` and `detectStack`
+  without an LLM call, Firestore write, or project-slot spend. A small core helper fetches
+  only manifest/dependency and stylesheet contents (the rest of stack detection needs paths
+  only), with a five-minute in-memory success cache, concurrency cap, and fixed-window
+  rate limits (10/min per IP, 120/min global per instance). The preview CTA carries the
+  canonical repo URL through `/login?next=/dashboard?repo=…`; `/dashboard` re-validates it
+  with `parseRepoUrl` before prefilling `ConnectRepoForm`. Rejected: an LLM preview (cost,
+  latency and a new failure surface), creating a project/snapshot before auth (consumes
+  slots and leaves cleanup work), making the dashboard trust an arbitrary URL, and adding a
+  Redis/rate-limit dependency (module limiter matches the existing per-instance PDF cache).
+- **2026-12-23 — Closed checkout uses an honest paid waitlist and visitor-aware pricing.**
+  Paid CTAs on `/pricing` and the landing pricing section say **Join the paid waitlist** when
+  Paddle is unconfigured, and both surfaces show **Paid plans open soon, Free works now.**
+  instead of the secure-checkout badge. The dialog keeps the willingness/reason/note survey
+  signal and now requires an email for signed-out visitors; signed-in account emails satisfy
+  the requirement, and `submitPricingSurveyAction` enforces it server-side. Signed-out Free
+  cards say **Start free** and link to `/login?next=/pricing` without current-plan badges or
+  a signed-in line; signed-in states are unchanged. Flex's feature line follows the selected
+  pack (`tCount("pricing.flexSlotsUnlock", slots)` with `.one/.few/.many`), while the landing
+  card stays neutral (“Additional repository slots”) so it cannot contradict the selectable
+  packs. Supersedes the 2026-12-13 survey decision's optional email and old button labels.
+  Rejected: disabling paid buttons (still hides intent), keeping “Buy Flex pack”/“Start
+  Builder” labels while no checkout exists (misleading), optional email (not a real waitlist),
+  and keeping the hard-coded “1 additional repository slot” line (contradicts pack choices).
 
 ## Change Log
 
 Newest first.
+
+- **2026-12-23 — Founder feedback pass: hero stack preview, Debug suspect filtering, honest waitlist pricing.**
+  Files: `src/app/api/preview/stack/route.ts`, `src/components/landing/stack-preview.tsx`,
+  `src/lib/pipeline/stack-preview-core.ts`, `src/lib/pipeline/stack-preview.ts`,
+  `src/lib/rate-limit.ts`, `src/app/page.tsx`, `src/app/(app)/dashboard/page.tsx`,
+  `src/components/projects/connect-repo-form.tsx`, `src/app/(auth)/login/page.tsx` (flow
+  unchanged; verified `next` passthrough), `src/lib/domain/debug.ts`,
+  `src/lib/pipeline/{debug.ts,debug-runner.ts}`, `src/lib/debug-agent-prompt.ts`,
+  `src/lib/prompts.ts`, `src/lib/demo/gekonstruct-demo.ts`,
+  `src/components/demo/project-demo.tsx`, `src/components/projects/debug-detective.tsx`,
+  `src/app/(app)/projects/[id]/debug/[sid]/page.tsx`,
+  `src/components/billing/{pricing-checkout,pricing-section,pricing-survey-dialog}.tsx`,
+  `src/app/pricing/page.tsx`, `src/app/actions/pricing-survey.ts`,
+  `src/lib/billing/{catalog,pricing-survey}.ts`, `src/lib/i18n/{en,ru,plans}.ts`,
+  tests (`src/lib/domain/debug.test.ts`, `src/lib/pipeline/debug.test.ts`,
+  `src/lib/debug-agent-prompt.test.ts`, `src/lib/demo/gekonstruct-demo.test.ts`,
+  `src/lib/billing/pricing-survey.test.ts`, `src/lib/i18n/plans.test.ts`,
+  `src/lib/pipeline/stack-preview-core.test.ts`, `src/lib/rate-limit.test.ts`,
+  `src/lib/prompts.test.ts`, `src/lib/nav.test.ts`), `PROJECT_CONTEXT.md`.
+  Why: founder feedback asked for the hero URL to preview the stack and prefill after
+  sign-in, Debug suspects sorted/filtered without touching demo JSON, accurate `/pricing`
+  visitor state and dynamic Flex copy, and honest waitlist labeling/email capture while
+  Paddle checkout is closed.
+  What: added the public deterministic stack preview endpoint/form with cache and rate
+  limits plus repo prefill through sign-in → dashboard; added `prepareCauses` confidence
+  ranking and legal/docs evidence guard across normalizer, prompt (`debug-v6`), real session
+  page, agent prompt and landing demo; fixed signed-out Free card/current-plan/signed-in
+  copy, added pack-aware Flex feature pluralization, renamed closed-checkout CTAs/badge and
+  made the waitlist dialog + server action require a valid email while keeping survey fields.
+  How to verify: signed out on `/`, paste a public repo root URL (for example
+  `https://github.com/wayne-14e/Gekonstruct`) and click **Preview stack** → chips appear;
+  **Continue with Google** carries the repo and after sign-in `/dashboard` shows it
+  prefilled in ConnectRepoForm; try an invalid/private URL to see the error state. On the
+  landing demo's Debug & Learn tab (and a real debug session), confirm suspects are ordered
+  high → medium → low and no legal/docs path appears as evidence. On `/pricing` signed out,
+  confirm Free shows **Start free** linking to sign-in with no current-plan badge or
+  "Signed in as" line; select Flex 5 projects and confirm “Unlock 5 additional repository
+  slots” (switch RU to check plural forms); with checkout closed confirm paid buttons say
+  **Join the paid waitlist**, badge says **Paid plans open soon, Free works now.**, and the
+  dialog requires an email before submitting. Repeat signed-in states for Free/Flex/Builder.
+  Run `npm run typecheck`, `npm run lint`, `npm test` (253/253 across 34 files).
 
 - **2026-12-23 — Add LaunchNest badge to landing page.**
   Files: `src/app/page.tsx`, `src/lib/i18n/{en,ru}.ts`, `PROJECT_CONTEXT.md`.
@@ -2242,12 +2349,21 @@ Older entries, one line each (full detail in git history):
 - **Generated CONTEXT.md can go stale.** It is a snapshot of the repo at generation time and
   is only refreshed when the user clicks **Regenerate CONTEXT.md**. There is no automatic
   invalidation when GitHub changes or the project is re-ingested.
-- **Plans cannot be sold until Paddle is configured.** Checkout returns 503 and the
-  buttons are disabled until `PADDLE_API_KEY`, `PADDLE_WEBHOOK_SECRET`,
-  `NEXT_PUBLIC_PADDLE_CLIENT_TOKEN` and all five price ids exist. The webhook secret is part
-  of the gate on purpose: taking money without a working webhook would never grant a plan.
-  The Paddle account must also be approved for live payments, and the five dashboard prices
-  must match the catalog amounts.
+- **Plans cannot be sold until Paddle is configured.** Checkout returns 503 and paid CTAs
+  open the waitlist dialog instead of Paddle checkout until `PADDLE_API_KEY`,
+  `PADDLE_WEBHOOK_SECRET`, `NEXT_PUBLIC_PADDLE_CLIENT_TOKEN` and all five price ids exist.
+  The webhook secret is part of the gate on purpose: taking money without a working webhook
+  would never grant a plan. The Paddle account must also be approved for live payments, and
+  the five dashboard prices must match the catalog amounts.
+- **Hero stack preview cache and rate limits are per server instance.** The five-minute
+  preview cache and fixed-window limits live in module memory like the PDF cache, so cold
+  instances or multiple regions can each admit their own quota and recompute the same preview.
+  Fine for MVP abuse/cost control; a durable store is needed if preview traffic becomes large.
+- **Old debug prose may still mention legal/docs pages.** New `debug-v6` sessions reject them
+  as evidence, and display-time filtering removes them from evidence and the landing demo,
+  but stored prose and the intentionally untouched pre-baked demo JSON can still mention a
+  privacy/terms page in explanatory text or quiz copy. Regenerating the demo belongs to the
+  later two-sample carousel pass.
 - **The Paddle webhook secret's environment cannot be checked in code.** Paddle never returns
   a notification destination secret, so a stale sandbox `PADDLE_WEBHOOK_SECRET` still passes
   the configuration gate after a sandbox → live swap. The API-key/client-token guard catches
@@ -2390,6 +2506,10 @@ Older entries, one line each (full detail in git history):
   IDE pane plus connection/dependency graphs and other visuals, instead of long prose. Needs a
   page-architecture and prompt-shape change (code refs, graph data, narrow-viewport fallback),
   so it was deliberately deferred out of M6.
+- **Two-sample landing demo carousel and regenerated demo JSON.** Founder feedback mentioned
+  adding more sample repos; this pass intentionally left the single-sample demo layout and
+  data untouched (only display-time suspect ranking/evidence filtering applies). Plan the
+  carousel + freshly generated demo data together later.
 - **Reduce architecture prompt cost/latency** if testers connect very large repos: per-file
   budget for prose-heavy files, or split the call into "layers" and "concepts".
 - **Cache the built prompt** (or the raw model answer) per snapshot so a failed repair does

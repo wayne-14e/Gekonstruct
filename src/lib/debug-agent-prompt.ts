@@ -1,5 +1,13 @@
-import type { Confidence, DataPath, LikelyCause } from "@/lib/domain/debug";
+import {
+  prepareCauses,
+  rankCauses,
+  type Confidence,
+  type DataPath,
+  type LikelyCause,
+} from "@/lib/domain/debug";
 import type { Stack } from "@/lib/domain/project";
+
+export { rankCauses };
 
 /**
  * Builds the copy-paste "fix this bug" prompt shown before the Debug quiz.
@@ -12,12 +20,6 @@ import type { Stack } from "@/lib/domain/project";
  * Pure and deterministic on purpose: the stored debug session already holds everything an
  * agent needs, so assembling it must never spend another model call or a debug reservation.
  */
-
-const CONFIDENCE_RANK: Record<Confidence, number> = {
-  high: 0,
-  medium: 1,
-  low: 2,
-};
 
 const CONFIDENCE_LABEL: Record<Confidence, string> = {
   high: "HIGH",
@@ -70,20 +72,8 @@ function uniqueFiles(causes: LikelyCause[], dataPath: DataPath | undefined): str
   return [...seen];
 }
 
-/** Suspects are ranked so the agent starts with the most trustworthy evidence. */
-export function rankCauses(causes: LikelyCause[]): LikelyCause[] {
-  return causes
-    .map((cause, index) => ({ cause, index }))
-    .sort(
-      (a, b) =>
-        CONFIDENCE_RANK[a.cause.confidence] - CONFIDENCE_RANK[b.cause.confidence] ||
-        a.index - b.index,
-    )
-    .map((entry) => entry.cause);
-}
-
 export function buildDebugAgentPrompt(input: DebugAgentPromptInput): string {
-  const causes = rankCauses(input.likelyCauses);
+  const causes = prepareCauses(input.likelyCauses, input.symptom);
   const fixSteps = (input.fixSteps ?? []).map((step) => step.trim()).filter(Boolean);
   const files = uniqueFiles(causes, input.dataPath);
   const detection = stackLine(input.stack);

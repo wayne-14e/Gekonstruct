@@ -6,8 +6,10 @@ import { SiteFooter } from "@/components/app/site-footer";
 import { PricingSection } from "@/components/billing/pricing-section";
 import { GekoAvatar } from "@/components/brand/geko-avatar";
 import { ProjectDemo } from "@/components/demo/project-demo";
+import { StackPreview } from "@/components/landing/stack-preview";
 import { Button } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth/session";
+import { isPaddleConfigured } from "@/lib/billing/providers";
 import {
   collectDemoHighlightedPaths,
   getDemoLocaleBundle,
@@ -142,6 +144,8 @@ export default async function LandingPage() {
                     <Link href="#pathways">{t("landing.hero.secondary")}</Link>
                   </Button>
                 </div>
+
+                <StackPreview />
               </div>
 
               <div className="mt-12 sm:mt-14">
@@ -271,7 +275,7 @@ export default async function LandingPage() {
           </section>
 
           {/* Pricing */}
-          <PricingSection />
+          <PricingSection available={isPaddleConfigured()} />
 
           {/* Closing CTA */}
           <section className="py-16 sm:py-20">

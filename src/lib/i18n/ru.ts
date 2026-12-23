@@ -139,6 +139,7 @@ export const ru: Dictionary = {
   "landing.badge.producthunt": "На Product Hunt",
   "landing.badge.indie": "На IndieTools",
   "landing.badge.fazier": "На Fazier",
+  "landing.badge.launchnest": "Gekonstruct на LaunchNest",
 
   "login.eyebrow": "Аккаунт",
   "login.title": "Войти в Gekonstruct",

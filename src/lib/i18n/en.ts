@@ -140,6 +140,7 @@ export const en = {
   "landing.badge.producthunt": "Featured on Product Hunt",
   "landing.badge.indie": "Listed on IndieTools",
   "landing.badge.fazier": "Featured on Fazier",
+  "landing.badge.launchnest": "Gekonstruct on LaunchNest",
 
   "login.eyebrow": "Account",
   "login.title": "Sign in to Gekonstruct",

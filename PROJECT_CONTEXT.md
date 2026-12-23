@@ -149,7 +149,7 @@ Landing page is a signed-out-only surface: a centred hero (badge, display headli
 short subtitle, two CTAs, limits line) above an interactive `ProjectDemo` window
 (`Architecture Map` / `Foundations` / `Debug & Learn` tabs powered by pre-baked
 `wayne-14e/Gekonstruct` pipeline output in EN & RU), followed by the pathways,
-how-it-works and closing CTA (with the Product Hunt, IndieTools and Fazier listing badges
+how-it-works and closing CTA (with the Product Hunt, IndieTools, Fazier and LaunchNest listing badges
 on elevated plates, centred below it). Signed-in visitors are redirected to `/dashboard`;
 signing out returns them to `/`.
 
@@ -1034,6 +1034,19 @@ Append-only. Newest last.
 ## Change Log
 
 Newest first.
+
+- **2026-12-23 — Add LaunchNest badge to landing page.**
+  Files: `src/app/page.tsx`, `src/lib/i18n/{en,ru}.ts`, `PROJECT_CONTEXT.md`.
+  Why: display the LaunchNest featured directory badge alongside the existing Product Hunt,
+  IndieTools, and Fazier badges.
+  What: added the LaunchNest badge link (`https://launchnest.io/p/gekonstruct`) and image
+  (`https://launchnest.io/badge/gekonstruct.svg?variant=featured`, `220x56`) directly after
+  the Fazier badge using the shared `BADGE_LINK_CLASS` elevated plate, plus localized alt text
+  under `landing.badge.launchnest`.
+  How to verify: open `/` signed out, scroll to the closing CTA badge row, confirm the
+  LaunchNest badge appears immediately after Fazier on the same elevated plate style and links
+  to `https://launchnest.io/p/gekonstruct` in a new tab; run `npm run typecheck`, `npm run lint`,
+  and `npm test` (235/235 across 31 files pass).
 
 - **2026-12-18 — Exclude vendored TrailerKit assets from ESLint.**
   Files: `eslint.config.mjs`, `PROJECT_CONTEXT.md`.

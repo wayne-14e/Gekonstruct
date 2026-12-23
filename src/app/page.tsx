@@ -56,7 +56,7 @@ const PATHWAYS = [
 
 const STEP_KEYS = ["step1", "step2", "step3", "step4"] as const;
 
-// The directory badges ship without frames, so all three sit on the same elevated plate to
+// The directory badges ship without frames, so all four sit on the same elevated plate to
 // stay legible against the page background.
 const BADGE_LINK_CLASS =
   "inline-flex rounded-xl border border-[#2e3d52] bg-[#1a2230] p-1.5 shadow-[0_14px_28px_-22px_rgba(0,0,0,0.95)] transition-transform hover:-translate-y-0.5 hover:border-[#3f5570] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
@@ -302,7 +302,7 @@ export default async function LandingPage() {
                 </div>
               </div>
 
-              {/* All three directory badges are dark artwork shipped without frames, so they
+              {/* All four directory badges are dark artwork shipped without frames, so they
                   share one elevated plate to keep the row legible and visually consistent. */}
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3 sm:mt-8">
                 {/* eslint-disable @next/next/no-img-element -- third-party static badge images; not worth remote-pattern config or image optimisation */}
@@ -352,6 +352,22 @@ export default async function LandingPage() {
                     loading="lazy"
                     decoding="async"
                     className="block h-auto w-[250px]"
+                  />
+                </a>
+                <a
+                  href="https://launchnest.io/p/gekonstruct"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={BADGE_LINK_CLASS}
+                >
+                  <img
+                    src="https://launchnest.io/badge/gekonstruct.svg?variant=featured"
+                    alt={t("landing.badge.launchnest")}
+                    width={220}
+                    height={56}
+                    loading="lazy"
+                    decoding="async"
+                    className="block h-auto w-[220px]"
                   />
                 </a>
                 {/* eslint-enable @next/next/no-img-element */}
